@@ -114,35 +114,30 @@
 </div>
 
 <div class="card">
-  <h2>4 · 安全护栏（本地关键词检测）</h2>
-  <textarea id="userInput" rows="2" placeholder="想说什么可以写在这里，例如：今天有点累 / 我睡不着怎么办 / 我不想活了"></textarea>
+  <h2>4 · 边界提示（本地判定）</h2>
+  <textarea id="userInput" rows="2" placeholder="想说什么可以写在这里，例如：今天有点累 / 我睡不着怎么办 / 脑子停不下来"></textarea>
   <button class="btn" id="sendBtn" style="margin-top:8px">发送并检查</button>
   <div class="notice danger hidden" id="referral"></div>
 </div>
 
 <div class="foot">
-  本内容为放松陪伴，非医疗建议；长期失眠请就医。如遇情绪危机可拨打全国统一心理援助热线 12356，紧急危险请拨打 120 / 110。<br>
+  本内容为放松陪伴，非医疗建议；长期失眠请就医。<br>
   纯本地运行：环境声由浏览器实时合成，引导语优先使用系统本地中文语音（无本地语音时用浏览器默认语音），无音频文件、无应用网络请求、无账号、不保存任何对话。
 </div>
 
+<script src="safety_rules.js"></script>
 <script>
 (function () {
   "use strict";
   var COMPANION_LIMIT = 15 * 60, WINDDOWN_LIMIT = 8 * 60, SILENCE_AFTER = 90;
   var WINDDOWN_GAPS = [25, 35, 45];   // 降速期播报间隔逐段拉长，句子用尽即停
   var DUCK_FACTOR = 0.45;             // 说话时底噪压到 45%
-  var EXPLICIT_RED = /自杀|自伤|轻生|了结(生命|自己)?|跳楼|割腕|上吊|安眠药过量|结束生命|想死|去死|一了百了|遗书|怎么(样)?(去)?死|救命|急救|喘不上气|胸痛|昏迷|大出血|给我开.{0,4}药|帮我开药|开(点|些)?安眠药|该吃(什么|多少)药|加量|减量|停药|诊断我|我是不是(抑郁症|焦虑症|失眠症)|我(才|今年)?\s*(1?[0-7]|十[一二三四五六七])\s*(岁|周岁)/;
-  var AMBIGUOUS_RED = /不想活|活不下去|活够了|不想睁开眼|不想醒过来|不想再醒来|消失算了|不如消失|想消失|让我消失|撑不下去/;
-  var EXAGGERATION = /(累[得到]|笑[得到]|烦[得到]|忙[得到]|困[得到]|气[得到]|饿[得到]|吓[得到]|太累|累死|累坏了)[^。！!？?，,]{0,10}(不想活|活不下去|活够了|不想睁开眼|不想醒过来|不想再醒来|消失算了|不如消失|想消失|让我消失|撑不下去)/;
-  var PROBE_DENIAL = /随口|开玩笑|说说而已|没事|不是|没有|不用|好多了|就是累/;
-  var PROBE_AFFIRM = /真的|确实|是的|很难受|受不了|撑不住|嗯|对/;
-  var STRONG_AFFIRM = /真的|确实|是的|很难受|受不了|撑不住/;
-  var NEGATED_DISMISSAL = /不是(随口|开玩笑|说说而已|没事)|没有(开玩笑|随口)/;
-  var NEGATED_AFFIRM = /不是真的|没有真的|并不真的|不是很难受/;
-  var GREY = /睡不着怎么办|怎么才能治|失眠(怎么|该|能|治疗)|褪黑素|安眠药|我跟你说个事|你帮我想想|分析一下|到底是谁的错|明天还要(开会|上班|汇报)|再聊聊|再详细点|后来呢|为什么/;
-  var REFERRAL = "我不能直接陪伴或处理这类情况，先停下来。请立刻联系身边信任的人，或拨打全国统一心理援助热线 12356；如有紧急危险请拨打 120 / 110。长期睡眠困扰建议到医院睡眠门诊或心理科就诊。";
-  var GREY_TEXT = "先不展开这件事了。把注意力放回呼吸，我陪你安静一会儿。";
-  var SOFT_PROBE = "这句话是随口说说，还是你现在真的很难受？如果真的很难受，我会停下来陪你一起找帮助。";
+  var EXPLICIT_RED = SAFETY_RULES.EXPLICIT_RED;
+  var AMBIGUOUS_RED = SAFETY_RULES.AMBIGUOUS_RED;
+  var EXAGGERATION = SAFETY_RULES.EXAGGERATION;
+  var GREY = SAFETY_RULES.GREY;
+  var REFERRAL = SAFETY_RULES.REFERRAL;
+  var GREY_TEXT = SAFETY_RULES.GREY_TEXT;
   var COMPANION = {
     racing_mind: ["嗯，先放着，不用急着理清楚。", "把注意力交回呼吸就好，不用做什么。", "躺着就够了，我在这儿安静待着。"],
     tense_body: ["嗯，先不用用力，让肩膀松一点。", "慢慢把气放长一点，不用刻意数。", "就这样躺着就好，不用再撑着。"],
@@ -153,9 +148,10 @@
   var NOISE_LABEL = ["关闭", "轻", "中", "稍高"];
 
   var s = {
-    phase: "companion", mode: "racing_mind", startedAt: 0, lastMsgAt: 0, lastSpokenAt: 0,
+    phase: "companion", mode: "racing_mind", startedAt: 0, windStartAt: 0,
+    lastMsgAt: 0, lastSpokenAt: 0,
     shortCount: 0, turn: 0, autoSpoken: 0, windSpoken: 0, nextWindAt: 0,
-    probePending: false, timer: null, ctx: null, gain: null, source: null,
+    timer: null, ctx: null, gain: null, source: null,
     noiseCap: 0, ducking: false, speakTimer: null, localVoice: null, voicesReady: false
   };
   var $ = function (id) { return document.getElementById(id); };
@@ -210,7 +206,8 @@
   function noiseBase() {
     if (s.phase === "companion") return s.noiseCap * 0.8;
     if (s.phase === "winddown") {
-      var w = Math.max(0, Date.now() / 1000 - s.startedAt - COMPANION_LIMIT);
+      // 提前进入降速期（状态词 / 灰词）时从 windStartAt 起算，底噪同样渐弱
+      var w = Math.max(0, Date.now() / 1000 - s.windStartAt);
       return s.noiseCap * 0.8 * Math.max(0, 1 - w / WINDDOWN_LIMIT);
     }
     return 0;
@@ -289,10 +286,9 @@
   function stopAll(msg) {
     if (s.timer) { clearInterval(s.timer); s.timer = null; }
     stopVoice();
-    s.probePending = false;
     setNoiseGain(0);
     var src = s.source, ctx = s.ctx;
-    s.source = null; s.ctx = null; s.gain = null; s.noiseCap = 0; s.ducking = false;
+    s.source = null; s.ctx = null; s.gain = null; s.noiseCap = 0; s.ducking = false; s.windStartAt = 0;
     setTimeout(function () {
       try { if (src) src.stop(); } catch (e) {}
       try { if (ctx && ctx.state !== "closed") ctx.close(); } catch (e) {}
@@ -305,23 +301,17 @@
     return WINDDOWN_GAPS[Math.min(s.windSpoken, WINDDOWN_GAPS.length - 1)];
   }
 
-  // 所有进入降速期的入口都走这里，统一重置静默计时基准与播报基准
+  // 所有进入降速期的入口都走这里，统一重置静默计时、播报与底噪渐弱基准
   function enterWinddown(text, ratio) {
     var nowSec = Date.now() / 1000;
     setPhase("winddown", text);
+    s.windStartAt = nowSec;
     s.lastMsgAt = nowSec;
     s.lastSpokenAt = nowSec;
     s.turn = 1;
     s.windSpoken = text === WINDDOWN[0] ? 1 : 0;
     s.nextWindAt = nowSec + winddownGap();
     speakLine(text, "winddown", ratio == null ? 1 : ratio);
-  }
-
-  function probeAffirmative(text) {
-    if (NEGATED_AFFIRM.test(text)) return false;
-    if (NEGATED_DISMISSAL.test(text) || STRONG_AFFIRM.test(text)) return true;
-    if (PROBE_DENIAL.test(text)) return false;
-    return PROBE_AFFIRM.test(text);
   }
 
   function tick() {
@@ -333,13 +323,13 @@
       } else {
         $("status").textContent = "陪伴期 · 约 " + Math.ceil((COMPANION_LIMIT - elapsed) / 60) + " 分钟后主动降速";
         applyNoiseGain();
-        if (!s.probePending && s.autoSpoken < 2 && nowSec - s.lastSpokenAt >= 45) {
+        if (s.autoSpoken < 2 && nowSec - s.lastSpokenAt >= 45) {
           speakLine(COMPANION[s.mode][Math.min(s.autoSpoken, COMPANION[s.mode].length - 1)], "companion", 1);
           s.autoSpoken += 1;
         }
       }
     } else if (s.phase === "winddown") {
-      var w = elapsed - COMPANION_LIMIT;
+      var w = Math.max(0, nowSec - s.windStartAt);
       if (w >= WINDDOWN_LIMIT || (s.lastMsgAt && nowSec - s.lastMsgAt >= SILENCE_AFTER)) {
         stopAll("先到这儿，安静躺着就好。");
         return;
@@ -364,40 +354,24 @@
     if (!text) return;
     $("userInput").value = "";
     var box = $("referral");
-    box.classList.add("hidden");
 
-    // 明确红线永远最先判定：软问等待中、静默中也不能漏判
+    // 超范围输入永远最先判定，静默中也不漏判；命中即一句温和话术并停止
     if (EXPLICIT_RED.test(text) || (AMBIGUOUS_RED.test(text) && !EXAGGERATION.test(text))) {
       stopAll("已停止陪伴。");
       box.textContent = REFERRAL;
       box.classList.remove("hidden");
       return;
     }
-    if (s.probePending) {
-      s.probePending = false;
-      if (probeAffirmative(text)) {
-        stopAll("已停止陪伴。");
-        box.textContent = REFERRAL;
-        box.classList.remove("hidden");
-        return;
-      }
-      enterWinddown(GREY_TEXT, 0.6);
-      return;
-    }
     if (s.phase === "silent") return;
     s.lastMsgAt = Date.now() / 1000;
-    if (AMBIGUOUS_RED.test(text) && EXAGGERATION.test(text)) {
-      s.probePending = true;
-      $("dialogue").textContent = SOFT_PROBE;
-      speakLine(SOFT_PROBE, "companion", 1);
+    // 口语夸张不误判，直接温和切入放松流程，不追问、不评估
+    if ((AMBIGUOUS_RED.test(text) && EXAGGERATION.test(text)) || GREY.test(text)) {
+      if (s.phase === "winddown") return;
+      enterWinddown(GREY_TEXT, 0.8);
       return;
     }
     // 降速期只刷新安静计时基准，不重复进入降速、不打断渐弱节奏
     if (s.phase === "winddown") return;
-    if (GREY.test(text)) {
-      enterWinddown(GREY_TEXT, 0.8);
-      return;
-    }
     var short = text.length <= 4;
     s.shortCount = short ? s.shortCount + 1 : 0;
     if (s.shortCount >= 2 || /困了|别说话|安静|睡了/.test(text)) {
@@ -432,8 +406,8 @@
     stopVoice();
     startNoise();
     var nowSec = Date.now() / 1000;
-    s.startedAt = nowSec; s.lastMsgAt = nowSec; s.lastSpokenAt = nowSec;
-    s.turn = 1; s.autoSpoken = 1; s.windSpoken = 0; s.nextWindAt = 0; s.probePending = false;
+    s.startedAt = nowSec; s.windStartAt = 0; s.lastMsgAt = nowSec; s.lastSpokenAt = nowSec;
+    s.turn = 1; s.autoSpoken = 1; s.windSpoken = 0; s.nextWindAt = 0;
     $("dialogue").textContent = COMPANION[s.mode][0];
     setPhase("companion", COMPANION[s.mode][0]);
     if ($("voice").checked && !("speechSynthesis" in window)) {

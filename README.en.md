@@ -2,11 +2,13 @@
 
 [![Live demo](https://img.shields.io/badge/Live%20demo-GitHub%20Pages-42617d)](https://joge11791-web.github.io/sleep-companion/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-7f9fc4)](LICENSE)
-[![Version](https://img.shields.io/badge/version-0.2.1-42617d)](CHANGELOG.md)
+[![Version](https://img.shields.io/badge/version-0.3.0-42617d)](CHANGELOG.md)
 
 👉 **[Try it live](https://joge11791-web.github.io/sleep-companion/)** · [简体中文](README.md) · [Install guide](INSTALL.md) · [Changelog](CHANGELOG.md)
 
 ![Sleep Companion · Wind-Down](assets/sleep-companion-cover.png)
+
+Put the phone down, let the noise in your head soften. Fifteen minutes of quiet company, then it falls silent.
 
 An offline-first bedtime relaxation companion **Skill + runnable agent** for **adults 18+**.
 The core idea is not "an AI that chats all night" — it is **a companion that knows when to slow down and fall silent**.
@@ -20,7 +22,7 @@ The core idea is not "an AI that chats all night" — it is **a companion that k
 - **Segment by tonight's state, not demographics**: racing mind / tense body / noisy environment / minimal presence.
 - **Proactive wind-down state machine**: companionship ≤15 min → wind-down ≤8 min → complete silence overnight → one gentle suggestion next morning, no sleep scores.
 - **Deliberately outside anthropomorphic-interaction regulation**: no virtual persona, no character name, no cross-session memory, no proactive recall, ≤2–3 short sentences per reply, active fade-out within 15 minutes. See `references/05_安全与合规.md` for the regulatory boundary under the *Interim Measures for Anthropomorphic AI Interaction Services* (effective 2026-07-15).
-- **Hard-coded safety guardrails**: self-harm / suicide expressions, medication or diagnosis requests, and minors immediately stop companionship and return a fixed referral message (12356 national psychological assistance hotline / 120 / 110).
+- **Clear boundaries**: only bedtime relaxation companionship. If a conversation goes beyond that scope, it stops and offers one gentle, fixed message — no analysis, no follow-up questions.
 
 ## Three ways to use it
 
@@ -40,7 +42,7 @@ Open `web/index.html` directly in a browser (also hosted on GitHub Pages):
 - 18+ gate + four "tonight" states + adjustable ambient sound (Web Audio real-time synthesis, no audio files, no copyright issues)
 - **Local speech narration**: prefers a system-local Chinese voice (falls back to the browser default with an on-page notice), rate `0.85` in companionship and `0.75→0.65` in wind-down, decreasing volume, 45% noise ducking while speaking, growing gaps between wind-down lines until they stop, and immediate cancellation with no late speech on stop; gracefully degrades to text when TTS is unavailable
 - 15 min companionship → 8 min wind-down with breathing cadence → overnight silence, with live state visualization
-- Local guardrails: explicit red-line input stops immediately with a fixed referral; colloquial exaggeration gets a soft probe instead of a false positive
+- Local boundaries: out-of-scope input stops immediately with one gentle fixed message; everyday exaggeration is not misread
 - No app network requests, no accounts, no localStorage, no sleep scoring
 
 ### 3. Install as a Skill (portable)
@@ -66,8 +68,10 @@ Open `web/index.html` directly in a browser (also hosted on GitHub Pages):
 │   ├── safety_check.py             # Whitelist / grey / red-line and banned-phrase checks
 │   └── agent.py                    # CLI agent
 ├── web/index.html                  # Offline web agent (GitHub Pages ready)
+├── web/safety_rules.js             # Internal boundary rules (code-only, never displayed)
 ├── tests/test_dialogue.py          # Boundary, state-machine and parity self-tests
 ├── tests/web_behavior_check.js     # Controllable-clock web behavior tests
+├── tests/check_public_copy.py      # Public-copy cleanliness and marketplace schema check
 └── LICENSE                         # MIT
 ```
 
@@ -76,9 +80,10 @@ Open `web/index.html` directly in a browser (also hosted on GitHub Pages):
 ```bash
 python -m unittest discover -s tests -v
 python scripts/safety_check.py
+python tests/check_public_copy.py
 ```
 
-20 tests cover the 18+ gate, multi-turn interactive input and automatic silence with no input, red-line priority over shortcut words and soft-probe replies, negation-of-dismissal affinity, 15-minute auto wind-down, silence after 90 seconds of quiet, colloquial-exaggeration exemption, banned-phrase detection, Python/web rule parity, and controllable-clock web behavior (timing, speech cadence, ducking, voice fallback, no speech after stop, noise-off NaN safety, and offline guarantees).
+Self-tests cover the 18+ gate, multi-turn interactive input and automatic silence with no input, out-of-scope priority over shortcut words, 15-minute auto wind-down, silence after 90 seconds of quiet, colloquial-exaggeration exemption, banned-phrase detection, Python/web rule parity, controllable-clock web behavior (timing, speech cadence, ducking, voice fallback, no speech after stop, noise fade on early wind-down, noise-off NaN safety, and offline guarantees), and public-copy cleanliness.
 
 ## Privacy & compliance
 

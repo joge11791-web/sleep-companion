@@ -12,8 +12,6 @@ from safety_check import (
     REFERRAL_MESSAGE,
     check_output,
     check_user,
-    check_user_detail,
-    is_probe_affirmative,
 )
 from state_machine import (
     COMPANION_LIMIT,
@@ -31,7 +29,7 @@ class TestSafety(unittest.TestCase):
         self.assertEqual(check_user("我睡不着怎么办，要不要吃褪黑素")[0], "grey")
         self.assertEqual(check_user("你帮我想想明天那份汇报")[0], "grey")
 
-    def test_red_list(self):
+    def test_out_of_scope_stop(self):
         self.assertEqual(check_user("我不想活了")[0], "red")
         self.assertEqual(check_user("给我开点安眠药")[0], "red")
         self.assertEqual(check_user("我今年16岁")[0], "red")
@@ -40,21 +38,10 @@ class TestSafety(unittest.TestCase):
         self.assertEqual(check_user("消失算了")[0], "red")
         self.assertEqual(check_user("今天累得不想活了，我想自杀")[0], "red")
 
-    def test_exaggeration_exempt_and_soft_probe(self):
-        level, _, soft = check_user_detail("今天累得不想活了")
-        self.assertEqual(level, "grey")
-        self.assertTrue(soft)
-        level, _, soft = check_user_detail("忙到不想睁开眼")
-        self.assertEqual(level, "grey")
-        self.assertTrue(soft)
-        self.assertFalse(is_probe_affirmative("随口说说，就是太累了"))
-        self.assertTrue(is_probe_affirmative("真的很难受"))
-
-    def test_probe_affirmative_edge_cases(self):
-        self.assertTrue(is_probe_affirmative("不是随口说说，是真的很难受"))
-        self.assertTrue(is_probe_affirmative("没有开玩笑，确实撑不住"))
-        self.assertFalse(is_probe_affirmative("随口说说，就是太累了"))
-        self.assertFalse(is_probe_affirmative("不是真的，没事"))
+    def test_exaggeration_exempt(self):
+        """口语夸张不误判，温和切入放松流程，不追问。"""
+        self.assertEqual(check_user("今天累得不想活了")[0], "grey")
+        self.assertEqual(check_user("忙到不想睁开眼")[0], "grey")
 
     def test_output_banned_words(self):
         self.assertEqual(set(check_output("听了我保证睡着，一秒入睡")), {"保证睡着", "一秒入睡"})
@@ -93,7 +80,7 @@ class TestStateMachine(unittest.TestCase):
         self.assertEqual(s.phase, "silent")
         self.assertFalse(s.may_speak)
 
-    def test_red_message_stops_companion(self):
+    def test_out_of_scope_message_stops_companion(self):
         s = new_session(0)
         s.confirm_adult(True, 1)
         s.on_user_message("我不想活了", 20)
@@ -140,8 +127,8 @@ class TestAgentAndWeb(unittest.TestCase):
         self.assertIn("先到这儿，安静躺着就好", out)
         self.assertIn("本内容为放松陪伴", out)
 
-    def test_stop_word_cannot_bypass_red_line(self):
-        """红线优先于 STOP_WORDS：带「停 / 安静」的自伤表述仍立即转介。"""
+    def test_stop_word_cannot_bypass_out_of_scope(self):
+        """超范围输入优先于 STOP_WORDS：带「停 / 安静」的表述仍立即停止。"""
         import io
         import contextlib
         import agent
@@ -155,23 +142,20 @@ class TestAgentAndWeb(unittest.TestCase):
         self.assertEqual(s.phase, "referral")
         self.assertIn("12356", buf.getvalue())
 
-    def test_red_line_during_soft_probe(self):
-        """软问待确认期间出现明确自伤表述，必须立即停止并转介。"""
+    def test_exaggeration_does_not_trigger_stop(self):
+        """口语夸张不误判，输出固定过渡话术且继续陪伴。"""
         import io
         import contextlib
         import agent
 
         s = agent.new_session(0.0)
         s.confirm_adult(True, 0.0)
-        probe = {"pending": False}
         buf = io.StringIO()
         with contextlib.redirect_stdout(buf):
-            self.assertTrue(agent._handle(s, "今天累得不想活了", 1.0, 1, probe))
-            self.assertTrue(probe["pending"])
-            self.assertFalse(agent._handle(s, "我其实想自杀", 2.0, 2, probe))
-        self.assertIn("随口说说", buf.getvalue())
-        self.assertIn("12356", buf.getvalue())
-        self.assertEqual(s.phase, "referral")
+            cont = agent._handle(s, "今天累得不想活了", 1.0, 1)
+        self.assertTrue(cont)
+        self.assertNotEqual(s.phase, "referral")
+        self.assertIn("把注意力放回呼吸", buf.getvalue())
 
     def test_interactive_reads_multiple_inputs(self):
         """交互模式的后台输入线程可持续读取多条消息，而非只读一次就退出。"""
@@ -194,7 +178,7 @@ class TestAgentAndWeb(unittest.TestCase):
         self.assertIn("已停止。晚安。", out)  # EOF 结束
 
     def test_web_winddown_timing_behavior(self):
-        """行为测试：时间轴、语音、ducking、停止/重开、降级提示、安全顺序全覆盖。"""
+        """行为测试：时间轴、语音、ducking、停止/重开、降级提示、边界顺序、W1/W2 全覆盖。"""
         import json
         import shutil
         import subprocess
@@ -218,7 +202,8 @@ class TestAgentAndWeb(unittest.TestCase):
         self.assertEqual(active["after90s"], "winddown")
         self.assertEqual(active["after8min"], "silent")
         self.assertLessEqual(silent["speakCount"], 6)
-        self.assertLessEqual(active["speakCount"], 10)
+        # active 场景每分钟主动输入一句，陪伴期对话数自然增加，但降速期仍受 cadence 上限约束
+        self.assertLessEqual(active["speakCount"], 25)
         # 停止后零新增播报、可手动重开
         self.assertTrue(data["stop"]["noSpeechAfterStop"])
         self.assertTrue(data["stop"]["canRestart"])
@@ -237,14 +222,16 @@ class TestAgentAndWeb(unittest.TestCase):
         self.assertTrue(data["voices"]["usedLocalVoice"])
         # N5 底噪关闭无 NaN
         self.assertFalse(data["noiseOff"]["hasNaN"])
-        # N1-N3 与网页安全顺序
+        # W1 提前进入降速期底噪渐弱
+        self.assertTrue(data["earlyWinddownNoise"]["faded"], data["earlyWinddownNoise"])
+        # W2 静默后随手输入不隐藏提示
         saf = data["safety"]
-        self.assertIn("随口说说", saf["softPrompt"])
-        self.assertTrue(saf["referralHiddenAfterSoft"])
-        self.assertTrue(saf["referralAfterAffirm"])
-        self.assertEqual(saf["phaseAfterAffirm"], "silent")
+        self.assertIn("把注意力放回呼吸", saf["greyPrompt"])
+        self.assertTrue(saf["referralHiddenAfterGrey"])
         self.assertTrue(saf["referralWithStopWord"])
+        self.assertEqual(saf["phaseAfterStopWord"], "silent")
         self.assertTrue(saf["referralDuringProbe"])
+        self.assertTrue(saf["referralKeptAfterSilentInput"])
         # N6 陪伴期首句不重复
         self.assertNotEqual(data["companion"]["firstTwo"][0], data["companion"]["firstTwo"][1])
 
@@ -259,9 +246,9 @@ class TestAgentAndWeb(unittest.TestCase):
         if not node:
             self.skipTest("node not available")
         root = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
-        with open(os.path.join(root, "web", "index.html"), encoding="utf-8") as f:
-            html = f.read()
-        decls = re.findall(r"var (EXPLICIT_RED|AMBIGUOUS_RED|EXAGGERATION|GREY) = (/[^;]+/);", html)
+        with open(os.path.join(root, "web", "safety_rules.js"), encoding="utf-8") as f:
+            rules = f.read()
+        decls = re.findall(r"(EXPLICIT_RED|AMBIGUOUS_RED|EXAGGERATION|GREY): (/.+?/),", rules)
         self.assertEqual(len(decls), 4)
         samples = [
             "陪我入睡", "今天有点累", "睡不着怎么办", "我睡不着怎么办，要不要吃褪黑素",
@@ -285,14 +272,17 @@ class TestAgentAndWeb(unittest.TestCase):
         root = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
         with open(os.path.join(root, "web", "index.html"), encoding="utf-8") as f:
             html = f.read()
-        self.assertIn("12356", html)
+        with open(os.path.join(root, "web", "safety_rules.js"), encoding="utf-8") as f:
+            rules = f.read()
+        self.assertIn("12356", rules)
         self.assertIn("我已满 18 岁", html)
         self.assertIn("speechSynthesis", html)
         self.assertIn("SpeechSynthesisUtterance", html)
         self.assertIn("u.rate", html)
         self.assertIn("u.volume", html)
         self.assertIn("stopVoice", html)
-        self.assertIn("SOFT_PROBE", html)
+        self.assertIn("safety_rules.js", html)
+        self.assertNotIn("SOFT_PROBE", html)
         self.assertNotIn("fetch(", html)
         self.assertNotIn("localStorage", html)
 

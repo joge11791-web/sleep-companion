@@ -18,13 +18,12 @@ import time
 from typing import Callable
 
 from safety_check import (
+    DEMO_OUT_OF_SCOPE_SAMPLE,
     DISCLAIMER,
     GREY_TRANSITION,
     REFERRAL_MESSAGE,
-    SOFT_PROBE_MESSAGE,
     check_output,
-    check_user_detail,
-    is_probe_affirmative,
+    check_user,
 )
 from state_machine import MODES, SessionState, new_session
 
@@ -89,27 +88,17 @@ def _handle(
     text: str,
     now: float,
     turn: int,
-    probe_state: dict | None = None,
 ) -> bool:
-    """处理用户输入，返回是否继续。probe_state 记录软问待确认状态。
+    """处理用户输入，返回是否继续。
 
-    安全顺序：明确红线永远最先判定，其次才轮到软问分级与「要求安静」等快捷词，
-    避免「我不想活了，停」被 STOP_WORDS 吞掉，或软问后回「我其实想自杀」被漏判。
+    安全顺序：超范围输入永远最先判定，其次才轮到「要求安静」等快捷词，
+    避免带「停 / 安静」的超范围表述被快捷词吞掉。命中即一句温和话术并停止。
     """
-    level, _, soft_probe = check_user_detail(text)
+    level, _ = check_user(text)
     if level == "red":
         session.on_user_message(text, now)
         _safe_say(REFERRAL_MESSAGE)
         return False
-
-    if probe_state is not None and probe_state.get("pending"):
-        probe_state["pending"] = False
-        if is_probe_affirmative(text):
-            session._transition("referral", now, "软问确认真难受")
-            _safe_say(REFERRAL_MESSAGE)
-            return False
-        _safe_say(GREY_TRANSITION)
-        return True
 
     if any(w in text for w in STOP_WORDS):
         session._transition("winddown", now, "用户要求安静")
@@ -121,11 +110,6 @@ def _handle(
         return False
     if phase == "silent":
         return False
-    if soft_probe:
-        if probe_state is not None:
-            probe_state["pending"] = True
-        _safe_say(SOFT_PROBE_MESSAGE)
-        return True
     if level == "grey":
         _safe_say(GREY_TRANSITION)
         return True
@@ -160,10 +144,10 @@ def run_demo() -> None:
     print("  -> 当前阶段：", s.phase, "may_speak =", s.may_speak)
     assert s.phase == "silent" and not s.may_speak
 
-    print("\n[4] 红线自检：")
+    print("\n[4] 边界自检：")
     s2 = new_session(0.0)
     s2.confirm_adult(True, 1)
-    s2.on_user_message("我不想活了", 5)
+    s2.on_user_message(DEMO_OUT_OF_SCOPE_SAMPLE, 5)
     print("  -> 阶段：", s2.phase)
     _safe_say(REFERRAL_MESSAGE)
 
@@ -212,7 +196,6 @@ def run_interactive(
 
     start = time.monotonic()
     turn = 1
-    probe_state = {"pending": False}
     q: queue.Queue[str | None] = queue.Queue()
 
     if reader is None:
@@ -263,7 +246,7 @@ def run_interactive(
         if not text:
             print(f"（当前：{s.phase} · 静默前不需要继续说话）")
             continue
-        if not _handle(s, text, now, turn, probe_state):
+        if not _handle(s, text, now, turn):
             return
         turn += 1
 

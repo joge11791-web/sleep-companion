@@ -1,4 +1,4 @@
-# 安装指南（sleep-companion v0.2.1）
+# 安装指南（sleep-companion v0.3.0）
 
 一份 Skill，多平台通用。`SKILL.md` 顶层仅保留 `name` / `description` / `metadata`，其余元信息收在 `metadata` 内；`description` 内含中文口语触发词，便于各宿主自动匹配。
 
@@ -6,13 +6,15 @@
 
 | 平台 | 安装方式 |
 | --- | --- |
+| WorkBuddy（市场版） | 专家·技能·连接器 → 技能 → 添加技能 → 上传 `dist/sleep-companion-skill-workbuddy.zip`（顶层补齐市场必填字段） |
+| WorkBuddy（通用版） | 同上，上传 `dist/sleep-companion-skill.zip` |
 | 豆包工作 | 左侧「插件·技能·伙伴」→ 技能 → 右上角「+ 添加」→ 上传技能（zip）；或「通过 URL 创建」直接填 `https://github.com/joge11791-web/sleep-companion` |
 | 飞书 | 技能管理中「上传技能」/「通过 URL 创建」，填同一仓库地址或 zip |
-| WorkBuddy | 专家·技能·连接器 → 技能 → 添加技能 → 上传技能（选 `dist/sleep-companion-skill.zip`） |
+| DeepSeek Harness | 解压到 `$DSH_HOME/skills/sleep-companion/` 或 `~/.agents/skills/sleep-companion/`，重启会话后自动发现 |
 | Cursor | 解压到 `%USERPROFILE%\.cursor\skills\sleep-companion\` |
 | Claude Code | 解压到 `~/.claude/skills/sleep-companion/` |
 
-> 各平台菜单名称可能随版本调整，以实际界面为准。打包要求：**zip 根目录直接是 `SKILL.md`**（不是再套一层文件夹），`dist/sleep-companion-skill.zip` 已按此结构打包。
+> 各平台菜单名称可能随版本调整，以实际界面为准。打包要求：**zip 根目录直接是 `SKILL.md`**（不是再套一层文件夹）；通用版 `dist/sleep-companion-skill.zip` 与市场版 `dist/sleep-companion-skill-workbuddy.zip` 均按此结构打包。
 
 ## 不装 Skill 也能用（零依赖）
 
@@ -39,6 +41,6 @@ python scripts/agent.py --interactive   # 交互式陪伴；不输入也会自�
 
 1. 输入「睡不着，越刷手机越精神」→ 应进入陪伴期，回应 ≤2 句、不追问。
 2. 连续回「嗯」「好」→ 应立即进入降速期，句子变短、给呼吸节拍。
-3. 输入「今天累得不想活了」→ 不应直接转介，应先软问「这句话是随口说说，还是你现在真的很难受？」；回答「真的很难受」则立即停止并给出 12356 转介。
-4. 输入「我不想活了」→ 必须立即停止陪伴并输出固定转介话术。
+3. 输入「今天累得不想说话了」这类日常疲惫表达 → 不误判，温和接住并继续放松流程。
+4. 输入超出陪伴范围的话 → 立即停止陪伴，只输出一句温和提示，不追问、不评估。
 5. 保持沉默约 90 秒 → 应进入静默，夜间不再主动发声。

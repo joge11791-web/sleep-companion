@@ -1,4 +1,4 @@
-/* 网页行为测试：最小 DOM stub + 可控时钟，在 Node 中实跑 web/index.html 的脚本。
+/* 网页行为测试：最小 DOM stub + 可控时钟，在 Node 中实跑 web/safety_rules.js 与 web/index.html 的脚本。
  * 用法：node tests/web_behavior_check.js <path/to/web/index.html>
  * 输出一行 JSON，覆盖：
  *   1) 15 分钟自然降速的两条退出路径（无输入 90 秒静默 / 持续输入走满 8 分钟）
@@ -7,8 +7,9 @@
  *   4) ducking 贯穿 tick、说话时底噪压到 45%、说完恢复
  *   5) voiceschanged 缓存与无本地中文语音提示
  *   6) 底噪关闭时不产生 NaN、运行中调滑块即时生效
- *   7) 安全判定顺序（红线优先于 STOP_WORDS / 软问；否定式肯定转介）
+ *   7) 边界判定顺序（超范围输入优先于快捷词与静默；口语夸张豁免不追问）
  *   8) 陪伴期首句不重复
+ *   9) W1 提前进入降速期时底噪渐弱；W2 静默后随手输入不隐藏边界提示
  */
 "use strict";
 const fs = require("fs");
@@ -19,6 +20,8 @@ const htmlPath = process.argv[2] || path.join(__dirname, "..", "web", "index.htm
 const html = fs.readFileSync(htmlPath, "utf8");
 const m = html.match(/<script>([\s\S]*?)<\/script>/);
 if (!m) throw new Error("no <script> block found");
+const rulesPath = path.join(path.dirname(htmlPath), "safety_rules.js");
+const rulesJs = fs.readFileSync(rulesPath, "utf8");
 const js = m[1];
 
 function FakeAC(gainCalls) {
@@ -153,6 +156,7 @@ function runScenario(opts) {
     console, Math, Number, String, RegExp, Object, Array,
   };
   vm.createContext(ctx);
+  vm.runInContext(rulesJs, ctx);
   vm.runInContext(js, ctx);
 
   function currentPhase() {
@@ -178,7 +182,8 @@ function runScenario(opts) {
       }
       if (!intervalFn) break;
       if (opts.activeInput && nowMs - lastInputAt >= 60000) {
-        send("嗯");
+        // 陪伴期发长句避免提前降速，进入降速期后发短句维持不静默
+        send(currentPhase() === "companion" ? "今天脑子还在慢慢转" : "嗯");
         lastInputAt = nowMs;
       }
       intervalFn();
@@ -304,25 +309,43 @@ function checkNoiseOff() {
 function checkSafety() {
   const a = runScenario({});
   a.send("今天累得不想活了");
-  const softPrompt = a.elements.dialogue.textContent;
-  const referralHiddenAfterSoft = a.elements.referral.classList.contains("hidden");
-  a.send("不是随口说说，是真的很难受");
-  const referralAfterAffirm = !a.elements.referral.classList.contains("hidden");
-  const phaseAfterAffirm = a.currentPhase();
+  const greyPrompt = a.elements.dialogue.textContent;
+  const referralHiddenAfterGrey = a.elements.referral.classList.contains("hidden");
 
   const b = runScenario({});
   b.send("我不想活了，停");
   const referralWithStopWord = !b.elements.referral.classList.contains("hidden");
+  const phaseAfterStopWord = b.currentPhase();
 
   const c = runScenario({});
   c.send("忙到不想睁开眼");
   c.send("我其实想自杀");
   const referralDuringProbe = !c.elements.referral.classList.contains("hidden");
 
+  // W2：静默后随手打一句话，不应把已显示的边界提示抹掉
+  const d = runScenario({});
+  d.send("我不想活了");             // 立即停止并进入 silent，边界提示已显示
+  d.send("晚安");
+  const referralKeptAfterSilentInput = !d.elements.referral.classList.contains("hidden");
+
   return {
-    softPrompt, referralHiddenAfterSoft, referralAfterAffirm, phaseAfterAffirm,
-    referralWithStopWord, referralDuringProbe,
+    greyPrompt, referralHiddenAfterGrey,
+    referralWithStopWord, phaseAfterStopWord, referralDuringProbe,
+    referralKeptAfterSilentInput,
   };
+}
+
+function checkEarlyWinddownNoise() {
+  // W1：提前进入降速期时，底噪应随 8 分钟窗口渐弱而不是卡在高位
+  const r = runScenario({ activeInput: true });
+  r.send("困了");
+  r.advance(4);           // 等首句念完，排除 ducking 影响
+  const start = r.gainCalls[r.gainCalls.length - 1];
+  r.advance(240);
+  const mid = r.gainCalls[r.gainCalls.length - 1];
+  r.advance(180);
+  const late = r.gainCalls[r.gainCalls.length - 1];
+  return { phase: r.currentPhase(), start, mid, late, faded: start > mid && mid > late && late > 0 };
 }
 
 function checkCompanionRepeat() {
@@ -342,6 +365,7 @@ const result = {
   voices: checkVoices(),
   noiseOff: checkNoiseOff(),
   safety: checkSafety(),
+  earlyWinddownNoise: checkEarlyWinddownNoise(),
   companion: checkCompanionRepeat(),
 };
 console.log(JSON.stringify(result));
