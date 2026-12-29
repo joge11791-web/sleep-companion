@@ -2,7 +2,7 @@
 
 [![Live demo](https://img.shields.io/badge/Live%20demo-GitHub%20Pages-42617d)](https://joge11791-web.github.io/sleep-companion/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-7f9fc4)](LICENSE)
-[![Version](https://img.shields.io/badge/version-0.2.0-42617d)](CHANGELOG.md)
+[![Version](https://img.shields.io/badge/version-0.2.1-42617d)](CHANGELOG.md)
 
 👉 **[Try it live](https://joge11791-web.github.io/sleep-companion/)** · [简体中文](README.md) · [Install guide](INSTALL.md) · [Changelog](CHANGELOG.md)
 
@@ -38,7 +38,7 @@ Python standard library only — no LLM API, no network, no disk writes. Replies
 Open `web/index.html` directly in a browser (also hosted on GitHub Pages):
 
 - 18+ gate + four "tonight" states + adjustable ambient sound (Web Audio real-time synthesis, no audio files, no copyright issues)
-- **Local speech narration**: browser TTS with rate `0.85→0.75→0.65`, monotonically decreasing volume, `……` breathing pauses, and immediate cancellation on silence; gracefully degrades to text when TTS is unavailable
+- **Local speech narration**: prefers a system-local Chinese voice (falls back to the browser default with an on-page notice), rate `0.85` in companionship and `0.75→0.65` in wind-down, decreasing volume, 45% noise ducking while speaking, growing gaps between wind-down lines until they stop, and immediate cancellation with no late speech on stop; gracefully degrades to text when TTS is unavailable
 - 15 min companionship → 8 min wind-down with breathing cadence → overnight silence, with live state visualization
 - Local guardrails: explicit red-line input stops immediately with a fixed referral; colloquial exaggeration gets a soft probe instead of a false positive
 - No app network requests, no accounts, no localStorage, no sleep scoring
@@ -66,7 +66,8 @@ Open `web/index.html` directly in a browser (also hosted on GitHub Pages):
 │   ├── safety_check.py             # Whitelist / grey / red-line and banned-phrase checks
 │   └── agent.py                    # CLI agent
 ├── web/index.html                  # Offline web agent (GitHub Pages ready)
-├── tests/test_dialogue.py          # Boundary and state-machine self-tests
+├── tests/test_dialogue.py          # Boundary, state-machine and parity self-tests
+├── tests/web_behavior_check.js     # Controllable-clock web behavior tests
 └── LICENSE                         # MIT
 ```
 
@@ -77,7 +78,7 @@ python -m unittest discover -s tests -v
 python scripts/safety_check.py
 ```
 
-14 tests cover the 18+ gate, automatic silence with no input in interactive mode, 15-minute auto wind-down, wind-down after two consecutive short replies, silence after 90 seconds of quiet, red-line referral, colloquial-exaggeration exemption and soft probe, banned-phrase detection, local speech narration, and offline web guarantees.
+20 tests cover the 18+ gate, multi-turn interactive input and automatic silence with no input, red-line priority over shortcut words and soft-probe replies, negation-of-dismissal affinity, 15-minute auto wind-down, silence after 90 seconds of quiet, colloquial-exaggeration exemption, banned-phrase detection, Python/web rule parity, and controllable-clock web behavior (timing, speech cadence, ducking, voice fallback, no speech after stop, noise-off NaN safety, and offline guarantees).
 
 ## Privacy & compliance
 

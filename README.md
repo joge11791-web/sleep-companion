@@ -2,7 +2,7 @@
 
 [![在线试玩](https://img.shields.io/badge/在线试玩-GitHub%20Pages-42617d)](https://joge11791-web.github.io/sleep-companion/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-7f9fc4)](LICENSE)
-[![Version](https://img.shields.io/badge/version-0.2.0-42617d)](CHANGELOG.md)
+[![Version](https://img.shields.io/badge/version-0.2.1-42617d)](CHANGELOG.md)
 
 👉 **[立即在线试玩](https://joge11791-web.github.io/sleep-companion/)** · [English](README.en.md) · [安装指南](INSTALL.md) · [更新日志](CHANGELOG.md)
 
@@ -10,7 +10,7 @@
 
 一个面向 **18 岁及以上成年人** 的睡前放松陪伴 Skill + 可运行智能体。核心不是「会聊天的 AI」，而是「**会闭嘴、会降速的入睡引导者**」。
 
-> **v0.2.0**：补齐网页语音朗读（语速/音量递减、呼吸节拍、静默即停）、修复交互模式沉默不静默、优化红线误杀与漏判、frontmatter 去平台化并新增多平台安装指南。
+> **v0.2.1**：一次修完 3 处安全判定漏洞、CLI 多轮输入与网页状态 bug；语音改为渐长播报间隔 + ducking + 本地音色缓存与降级提示，停止后零新增播报且可手动重开；20 项自检含网页行为测试与 Python/网页规则对拍。
 
 > **定位边界**：睡前放松陪伴工具，输出的是「安静」，不是「疗效」。**不是医疗器械**，不诊断、不治疗、不缓解失眠障碍，不提供 CBT-I 处方疗程。长期失眠请就医。
 
@@ -39,7 +39,7 @@ python scripts/agent.py --interactive   # 交互式走一遍今晚的陪伴
 直接用浏览器打开 `web/index.html`（也可通过 GitHub Pages 托管）：
 
 - 18+ 门禁 + 四种今晚状态 + 可调环境底噪（Web Audio 实时合成，无音频文件、无版权问题）
-- **语音朗读引导语**：浏览器本地 TTS，语速 `0.85→0.75→0.65`、音量单调递减、省略号作呼吸节拍，静默时立刻停止；不支持时自动降级为文字
+- **语音朗读引导语**：优先系统本地中文语音（无本地语音时用浏览器默认语音并提示），陪伴期 `0.85`、降速期 `0.75→0.65`、音量单调递减、说话时底噪压到 45%、降速期播报间隔逐段拉长至句子用尽即停；停止时立刻静音且不再补播，不支持时自动降级为文字
 - 15 分钟陪伴 → 8 分钟降速 + 呼吸节奏 → 夜间静默，状态可视化
 - 本地安全护栏：明确红线立即停止并输出固定转介话术；口语夸张先软问分级，不误杀
 - 无应用网络请求、无账号、无 localStorage、不打分
@@ -66,7 +66,8 @@ python scripts/agent.py --interactive   # 交互式走一遍今晚的陪伴
 │   ├── safety_check.py             # 白/灰/红线与禁用语检测
 │   └── agent.py                    # 命令行智能体
 ├── web/index.html                  # 离线网页智能体（GitHub Pages 可直接托管）
-├── tests/test_dialogue.py          # 边界与状态机自检
+├── tests/test_dialogue.py          # 边界、状态机与规则对拍自检
+├── tests/web_behavior_check.js     # 网页时间轴/语音/安全行为测试（可控时钟）
 └── LICENSE                         # MIT
 ```
 
@@ -77,7 +78,7 @@ python -m unittest discover -s tests -v
 python scripts/safety_check.py
 ```
 
-14 项自检覆盖 18+ 门禁、交互模式无输入自动静默、15 分钟主动降速、连续两次短回复降速、安静 90 秒静默、红线转介、口语夸张豁免与软问分级、漏判词、禁用语、网页语音与无网络保证。
+20 项自检覆盖 18+ 门禁、交互模式多轮输入与无输入自动静默、红线优先于快捷词与软问分支、否定式肯定转介、15 分钟主动降速、连续两次短回复降速、安静 90 秒静默、口语夸张豁免与漏判词、禁用语、Python/网页规则对拍、网页时间轴/播报间隔/ducking/语音降级/停止后零补播/底噪关闭无 NaN 与无网络保证。
 
 ## 数据与合规
 

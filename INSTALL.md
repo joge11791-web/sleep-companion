@@ -1,6 +1,6 @@
-# 安装指南（sleep-companion v0.2.0）
+# 安装指南（sleep-companion v0.2.1）
 
-一份 Skill，多平台通用。`SKILL.md` 顶层只保留 `name` 与 `description`，其余元信息放在 `metadata`；`description` 内含中文口语触发词，便于各宿主自动匹配。
+一份 Skill，多平台通用。`SKILL.md` 顶层仅保留 `name` / `description` / `metadata`，其余元信息收在 `metadata` 内；`description` 内含中文口语触发词，便于各宿主自动匹配。
 
 ## 各平台安装入口
 

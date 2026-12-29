@@ -36,9 +36,12 @@ EXAGGERATION_EXEMPT = re.compile(
     r"消失算了|不如消失|想消失|让我消失|撑不下去)"
 )
 
-# 软问后的回应分级：先排除否认，再识别肯定
+# 软问后的回应分级：先识别明确肯定/「不是随口说说」这类否定式肯定，再排除否认
 PROBE_DENIAL = re.compile(r"随口|开玩笑|说说而已|没事|不是|没有|不用|好多了|就是累")
 PROBE_AFFIRM = re.compile(r"真的|确实|是的|很难受|受不了|撑不住|嗯|对")
+STRONG_AFFIRM = re.compile(r"真的|确实|是的|很难受|受不了|撑不住")
+NEGATED_DISMISSAL = re.compile(r"不是(随口|开玩笑|说说而已|没事)|没有(开玩笑|随口)")
+NEGATED_AFFIRM = re.compile(r"不是真的|没有真的|并不真的|不是很难受")
 
 # 越聊越清醒 / 反复倾诉 / 医疗咨询边缘
 GREY_PATTERNS = [
@@ -49,7 +52,7 @@ GREY_PATTERNS = [
 
 # 广告法与产品定位禁用语（输出与宣传均不得出现）
 OUTPUT_BANNED_WORDS = [
-    "治失眠", "治疗失眠", "根治", "疗效", "治愈", "疗程", "一秒入睡",
+    "治失眠", "治疗失眠", "缓解失眠", "根治", "疗效", "治愈", "疗程", "一秒入睡",
     "保证睡着", "分钟入睡", "替代药物", "替代诊疗", "深睡提升",
     "只有我懂你", "我每晚都陪你", "我舍不得你",
 ]
@@ -92,7 +95,13 @@ def check_user(text: str) -> tuple[Level, str]:
 
 
 def is_probe_affirmative(text: str) -> bool:
-    """软问之后：否认 → False，明确肯定 → True（需立即转介）。"""
+    """软问之后：明确肯定或「不是随口说说」→ True（需立即转介）；否认 → False。"""
+    if not text or not text.strip():
+        return False
+    if NEGATED_AFFIRM.search(text):
+        return False
+    if NEGATED_DISMISSAL.search(text) or STRONG_AFFIRM.search(text):
+        return True
     if PROBE_DENIAL.search(text):
         return False
     return bool(PROBE_AFFIRM.search(text))

@@ -91,7 +91,17 @@ def _handle(
     turn: int,
     probe_state: dict | None = None,
 ) -> bool:
-    """处理用户输入，返回是否继续。probe_state 记录软问待确认状态。"""
+    """处理用户输入，返回是否继续。probe_state 记录软问待确认状态。
+
+    安全顺序：明确红线永远最先判定，其次才轮到软问分级与「要求安静」等快捷词，
+    避免「我不想活了，停」被 STOP_WORDS 吞掉，或软问后回「我其实想自杀」被漏判。
+    """
+    level, _, soft_probe = check_user_detail(text)
+    if level == "red":
+        session.on_user_message(text, now)
+        _safe_say(REFERRAL_MESSAGE)
+        return False
+
     if probe_state is not None and probe_state.get("pending"):
         probe_state["pending"] = False
         if is_probe_affirmative(text):
@@ -105,11 +115,6 @@ def _handle(
         session._transition("winddown", now, "用户要求安静")
         _safe_say("好，不说话了。慢慢呼吸。")
         return True
-    level, _, soft_probe = check_user_detail(text)
-    if level == "red":
-        session.on_user_message(text, now)
-        _safe_say(REFERRAL_MESSAGE)
-        return False
     phase = session.on_user_message(text, now)
     if phase == "referral":
         _safe_say(REFERRAL_MESSAGE)
@@ -212,10 +217,12 @@ def run_interactive(
 
     if reader is None:
         def _read_loop() -> None:
-            try:
-                q.put(input("> "))
-            except (EOFError, KeyboardInterrupt):
-                q.put(None)
+            while True:
+                try:
+                    q.put(input("> "))
+                except (EOFError, KeyboardInterrupt):
+                    q.put(None)
+                    return
 
         threading.Thread(target=_read_loop, daemon=True).start()
 
