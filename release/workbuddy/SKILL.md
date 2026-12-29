@@ -13,7 +13,7 @@ examples_en:
 - "Help me wind down"
 - "I can't stop scrolling"
 - "Just be quiet for a while"
-version: 0.4.1
+version: 1.0.0
 author: Feng
 ---
 

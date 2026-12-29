@@ -23,7 +23,10 @@ REQUIRED_FIELDS = [
 
 def public_files():
     for dirpath, dirnames, filenames in os.walk(ROOT):
-        dirnames[:] = [d for d in dirnames if d not in (".git", "tests", "dist", "assets", "__pycache__")]
+        dirnames[:] = [
+            d for d in dirnames
+            if d not in (".git", "tests", "dist", "assets", "__pycache__", "prototype")
+        ]
         for name in filenames:
             full = os.path.join(dirpath, name)
             rel = os.path.relpath(full, ROOT).replace("\\", "/")
@@ -71,7 +74,7 @@ def check_marketplace_skill() -> list[str]:
         if not fields.get(key):
             errors.append(f"上架版 frontmatter 缺少 {key}")
     if fields.get("version") and not re.fullmatch(r"\d+\.\d+\.\d+", fields["version"]):
-        errors.append("上架版 version 需为三段式，如 0.4.1")
+        errors.append("上架版 version 需为三段式，如 1.0.0")
     # YAML 冒号炸弹：未加引号的值里出现「半角冒号 + 空格」
     for key, val in fields.items():
         if ": " in val and not (val.startswith('"') and val.endswith('"')):

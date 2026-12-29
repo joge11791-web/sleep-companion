@@ -8,7 +8,8 @@ __pycache__/
 *.miora
 dist/
 
-# 本地音频样片与 prototype 不入库
+# 本地样片与 prototype 不入库
 prototype/
-audio/*.mp3
 audio/*.wav
+# 试听小样只留本机，不进仓库；正式音频 story_rain.mp3 / bed_rain.mp3 入库，Pages 同源直接播放
+audio/audition.mp3

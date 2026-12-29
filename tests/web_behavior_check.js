@@ -1,6 +1,6 @@
 /* 网页行为测试：最小 DOM stub + 可控时钟，在 Node 中实跑 web/safety_rules.js 与 web/index.html 的脚本。
  * 用法：node tests/web_behavior_check.js <path/to/web/index.html>
- * 覆盖 v0.4.1 播放器：
+ * 覆盖 v1.0.0 播放器：
  *   1) 一键开始 / 暂停 / 重播，无模式选择
  *   2) 播完自动停、不自动重播，点「再放一遍」才重播
  *   3) 入口一句话：复述片段、最多三句、超范围优先停止且不被后续输入抹掉
