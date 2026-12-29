@@ -271,6 +271,28 @@ class TestAgentAndWeb(unittest.TestCase):
         # 全页不用 setInterval 倒计时，不靠定时切阶段
         self.assertFalse(data["flags"]["intervalUsed"])
 
+        # P0-1：门口一句话说满三句后，停止再重开必须能继续说
+        vr = data["ventReset"]
+        self.assertTrue(vr["blocked"]["disabled"])
+        self.assertFalse(vr["afterStop"]["disabled"])
+        self.assertEqual(vr["afterStop"]["placeholder"], "一句话就好，不保存")
+        self.assertEqual(vr["afterStop"]["echo"], "")
+        self.assertIn("第四句", vr["reopened"]["echo"])
+        self.assertFalse(vr["reopened"]["disabled"])
+
+        # P0-2：被电话/系统打断后，页面不能还显示「正在播放」
+        ep = data["externalPause"]
+        self.assertEqual(ep["paused"]["label"], "继续")
+        self.assertIn("已暂停", ep["paused"]["status"])
+        self.assertEqual(ep["resumed"]["label"], "停止")
+        self.assertEqual(ep["resumed"]["playCount"], 2)
+        self.assertFalse(ep["resumed"]["paused"])
+        self.assertIn("正在播放", ep["resumed"]["status"])
+        self.assertEqual(ep["ambientPaused"]["label"], "继续")
+        self.assertIn("已暂停", ep["ambientPaused"]["status"])
+        self.assertEqual(ep["ambientResumed"]["label"], "停止")
+        self.assertEqual(ep["ambientResumed"]["bedPlays"], 2)
+
     def test_python_web_safety_parity(self):
         """Python 与网页两套本地正则对同一组样本给出一致的风险等级。"""
         import json
@@ -324,6 +346,26 @@ class TestAgentAndWeb(unittest.TestCase):
         self.assertNotIn("localStorage", html)
         self.assertNotIn("sessionStorage", html)
         self.assertNotIn("data-mode", html)
+
+    def test_audio_manifest_matches_page(self):
+        """清单与页面必须指向同一份音频，换文件名时不会只剩一边生效。"""
+        import json
+
+        root = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
+        with open(os.path.join(root, "audio", "manifest.json"), encoding="utf-8") as f:
+            manifest = json.load(f)
+        with open(os.path.join(root, "web", "index.html"), encoding="utf-8") as f:
+            html = f.read()
+
+        stories = manifest.get("stories")
+        self.assertIsInstance(stories, list)
+        self.assertGreaterEqual(len(stories), 1)
+        first = stories[0]
+        self.assertIn(first["file"], html)
+        self.assertIn(first["title"], html)
+        self.assertIn(manifest["ambient"]["file"], html)
+        self.assertIn(manifest["ambient"]["title"], html)
+        self.assertEqual(manifest["spec"]["channels"], 1)
 
 
 if __name__ == "__main__":

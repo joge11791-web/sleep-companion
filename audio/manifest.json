@@ -1,12 +1,14 @@
 {
-  "version": "0.4.0",
-  "story": {
-    "id": "rain",
-    "title": "雨夜客栈",
-    "file": "story_rain.mp3",
-    "dur": 1150,
-    "note": "人声 + 雨声已混成一轨，说话时底噪自动压低，语速与音量已按曲线递减，结尾淡出到静音"
-  },
+  "version": "0.4.1",
+  "stories": [
+    {
+      "id": "rain",
+      "title": "雨夜客栈",
+      "file": "story_rain.mp3",
+      "dur": 1150,
+      "note": "人声 + 雨声已混成一轨，说话时底噪自动压低，语速与音量已按曲线递减，结尾淡出到静音"
+    }
+  ],
   "ambient": {
     "id": "bed_rain",
     "title": "轻雨声",

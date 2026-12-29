@@ -2,7 +2,7 @@
 
 [![在线试玩](https://img.shields.io/badge/在线试玩-GitHub%20Pages-42617d)](https://joge11791-web.github.io/sleep-companion/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-7f9fc4)](LICENSE)
-[![Version](https://img.shields.io/badge/version-0.4.0-42617d)](CHANGELOG.md)
+[![Version](https://img.shields.io/badge/version-0.4.1-42617d)](CHANGELOG.md)
 
 👉 **[立即在线试玩](https://joge11791-web.github.io/sleep-companion/)** · [English](README.en.md) · [安装指南](INSTALL.md) · [更新日志](CHANGELOG.md)
 
@@ -11,6 +11,8 @@
 点一下，听一集，然后它自己安静下来。
 
 一个面向 **18 岁及以上成年人** 的睡前放松陪伴 Skill + 离线播放器。核心不是「会聊天的 AI」，而是**一个让你把手机放下、不用动脑的声音入口**。
+
+> **v0.4.1**：修三处实测问题——门口一句话说满三句后点「重新开始」输入框仍被锁死；锁屏被电话打断后页面仍显示「正在播放」；音频清单改成数组并加页面一致性校验。
 
 > **v0.4.0**：从「话术播放器」重做为「一键 + 一集 + 锁屏 + 自己停」。界面只剩一个按钮；约 20 分钟的人声与雨声混成一轨，降速做进声音里；四选一模式、可见倒计时、晨间复盘全部取消；新增可选的「门口一句话」与「只想听雨声」；音频缺失时自动退为本地合成的轻雨声。
 

@@ -1,6 +1,6 @@
 /* 网页行为测试：最小 DOM stub + 可控时钟，在 Node 中实跑 web/safety_rules.js 与 web/index.html 的脚本。
  * 用法：node tests/web_behavior_check.js <path/to/web/index.html>
- * 覆盖 v0.4.0 播放器：
+ * 覆盖 v0.4.1 播放器：
  *   1) 一键开始 / 暂停 / 重播，无模式选择
  *   2) 播完自动停、不自动重播，点「再放一遍」才重播
  *   3) 入口一句话：复述片段、最多三句、超范围优先停止且不被后续输入抹掉
@@ -323,6 +323,55 @@ function checkMediaSessionAndFlags() {
   };
 }
 
+function checkVentReset() {
+  // P0-1：三句用完后输入框被锁；停止再重开必须解锁，否则重开后永远说不了话
+  const r = runScenario({});
+  r.send("第一句");
+  r.send("第二句");
+  r.send("第三句");
+  const blocked = { disabled: r.elements.userInput.disabled, placeholder: r.elements.userInput.placeholder };
+  r.elements.startBtn.click();
+  const afterStop = {
+    disabled: r.elements.userInput.disabled,
+    sendDisabled: r.elements.sendBtn.disabled,
+    placeholder: r.elements.userInput.placeholder,
+    echo: r.elements.echo.textContent,
+  };
+  r.elements.startBtn.click();
+  r.send("第四句");
+  const reopened = {
+    echo: r.elements.echo.textContent,
+    disabled: r.elements.userInput.disabled,
+    playing: !r.audios.player.paused,
+  };
+  return { blocked, afterStop, reopened };
+}
+
+function checkExternalPause() {
+  // P0-2：电话或系统打断后，页面显示要与实际一致；点「继续」能接上
+  const r = runScenario({});
+  r.elements.startBtn.click();
+  r.audios.player.paused = true;
+  r.audios.player.dispatch("pause");
+  const paused = { label: r.elements.startBtn.textContent, status: r.elements.status.textContent };
+  r.elements.startBtn.click();
+  const resumed = {
+    label: r.elements.startBtn.textContent,
+    playCount: r.audios.player.playCount,
+    paused: r.audios.player.paused,
+    status: r.elements.status.textContent,
+  };
+
+  const a = runScenario({});
+  a.elements.ambientBtn.click();
+  a.audios.bed.paused = true;
+  a.audios.bed.dispatch("pause");
+  const ambientPaused = { label: a.elements.startBtn.textContent, status: a.elements.status.textContent };
+  a.elements.startBtn.click();
+  const ambientResumed = { label: a.elements.startBtn.textContent, bedPlays: a.audios.bed.playCount, paused: a.audios.bed.paused };
+  return { paused, resumed, ambientPaused, ambientResumed };
+}
+
 const result = {
   startStop: checkStartAndStop(),
   ended: checkEnded(),
@@ -331,5 +380,7 @@ const result = {
   fallback: checkFallback(),
   errorFallback: checkErrorEventFallback(),
   flags: checkMediaSessionAndFlags(),
+  ventReset: checkVentReset(),
+  externalPause: checkExternalPause(),
 };
 console.log(JSON.stringify(result));

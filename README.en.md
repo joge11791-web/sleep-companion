@@ -2,7 +2,7 @@
 
 [![Try it live](https://img.shields.io/badge/try%20live-GitHub%20Pages-42617d)](https://joge11791-web.github.io/sleep-companion/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-7f9fc4)](LICENSE)
-[![Version](https://img.shields.io/badge/version-0.4.0-42617d)](CHANGELOG.md)
+[![Version](https://img.shields.io/badge/version-0.4.1-42617d)](CHANGELOG.md)
 
 👉 **[Try it live](https://joge11791-web.github.io/sleep-companion/)** · [简体中文](README.md) · [Install guide](INSTALL.md) · [Changelog](CHANGELOG.md)
 
@@ -11,6 +11,8 @@
 One tap. One episode. Then it goes quiet on its own.
 
 A bedtime wind-down **Skill + offline player** for **adults 18+**. The core idea is not "an AI that chats all night" — it is **a sound entrance that helps you put the phone down without thinking**.
+
+> **v0.4.1**: three real-world fixes — after three lines at the door, tapping "restart" left the input locked; after a phone call interrupted playback the page still said "playing"; the audio manifest is now a list with a parity test against the page.
 
 > **v0.4.0**: rebuilt as "one tap, one episode, lockscreen-safe, stops itself". The page has a single button. A ~20-minute mixed voice-and-rain track has the slowdown baked in. Mode selection, visible countdowns and morning reviews are gone; an optional one-line "leave it at the door" and an ambient-only rain toggle are in. If the audio is missing, it falls back to locally synthesized soft rain.
 
