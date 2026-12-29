@@ -177,8 +177,8 @@ class TestAgentAndWeb(unittest.TestCase):
         self.assertIn("躺着就够了", out)      # 第二条输入触发的第三句陪伴回复
         self.assertIn("已停止。晚安。", out)  # EOF 结束
 
-    def test_web_winddown_timing_behavior(self):
-        """行为测试：时间轴、语音、ducking、停止/重开、降级提示、边界顺序、W1/W2 全覆盖。"""
+    def test_web_audio_player_behavior(self):
+        """行为测试：一键开始/停止/重播、播完自动停、入口一句话、纯雨声、离线兜底。"""
         import json
         import shutil
         import subprocess
@@ -193,66 +193,83 @@ class TestAgentAndWeb(unittest.TestCase):
             capture_output=True, text=True, check=True,
         )
         data = json.loads(res.stdout)
-        silent, active = data["silent"], data["active"]
-        # 回归点：进入 winddown 后 0.5 秒与 30 秒必须仍在降速期
-        self.assertEqual(silent["atWinddown"], "winddown")
-        self.assertEqual(silent["afterHalfSec"], "winddown")
-        self.assertEqual(silent["after30s"], "winddown")
-        self.assertEqual(silent["after90s"], "silent")
-        self.assertEqual(active["after90s"], "winddown")
-        self.assertEqual(active["after8min"], "silent")
-        # 陪伴期必须持续引导：15 分钟约 40 句（含降速期 3 句），既不能两句就冷场，也不能像聊天一样密
-        self.assertGreaterEqual(silent["speakCount"], 30)
-        self.assertLessEqual(silent["speakCount"], 60)
-        # active 场景每分钟主动输入一句，陪伴期回复数自然增加，但仍受节奏约束
-        self.assertGreaterEqual(active["speakCount"], 50)
-        self.assertLessEqual(active["speakCount"], 95)
-        # 停止后零新增播报、可手动重开
-        self.assertTrue(data["stop"]["noSpeechAfterStop"])
-        self.assertTrue(data["stop"]["canRestart"])
-        self.assertEqual(data["stop"]["restartedPhase"], "companion")
-        # B2 降速期句子短、播报稀疏、逐句不重复；静默前只播 2–6 句
-        lines = data["cadence"]["winddownSpeaks"]
-        self.assertGreaterEqual(len(lines), 2)
-        self.assertLessEqual(len(lines), 6)
-        self.assertEqual(len(lines), len(set(lines)))
-        # B3 ducking 压到 45% 且说完恢复
-        self.assertAlmostEqual(data["ducking"]["ratio"], 0.45, places=2)
-        self.assertAlmostEqual(data["ducking"]["after"], data["ducking"]["before"], places=5)
-        # B4 voices 缓存与降级提示
-        self.assertTrue(data["voices"]["initialNoticeHidden"])
-        self.assertTrue(data["voices"]["fallbackShown"])
-        self.assertTrue(data["voices"]["localNoticeHidden"])
-        self.assertTrue(data["voices"]["usedLocalVoice"])
-        # N5 底噪关闭无 NaN
-        self.assertFalse(data["noiseOff"]["hasNaN"])
-        # W1 提前进入降速期底噪渐弱
-        self.assertTrue(data["earlyWinddownNoise"]["faded"], data["earlyWinddownNoise"])
-        # W2 静默后随手输入不隐藏提示
+
+        # 一个动作就开：无模式选择、无倒计时、无语音朗读主路径
+        ss = data["startStop"]
+        self.assertEqual(ss["idleLabel"], "开始今晚")
+        self.assertEqual(ss["playing"]["label"], "停止")
+        self.assertEqual(ss["playing"]["playCount"], 1)
+        self.assertFalse(ss["playing"]["paused"])
+        self.assertTrue(ss["playing"]["referralHidden"])
+        self.assertTrue(ss["stopped"]["paused"])
+        self.assertEqual(ss["stopped"]["label"], "开始今晚")
+        self.assertEqual(ss["stopped"]["status"], "已停。晚安。")
+        self.assertEqual(ss["afterStop"]["playCount"], 1)
+        self.assertEqual(ss["restarted"]["playCount"], 2)
+        self.assertFalse(ss["restarted"]["paused"])
+
+        # 播完自动停、不自动重播、点「再放一遍」才重播
+        en = data["ended"]
+        self.assertEqual(en["ended"]["label"], "再放一遍")
+        self.assertEqual(en["ended"]["status"], "晚安。")
+        self.assertTrue(en["ended"]["paused"])
+        self.assertEqual(en["ended"]["playCount"], 1)
+        self.assertTrue(en["noAutoReplay"])
+        self.assertEqual(en["replayed"]["playCount"], 2)
+        self.assertFalse(en["replayed"]["paused"])
+        self.assertEqual(en["replayed"]["label"], "停止")
+
+        # 只想听雨声：从空闲直接播雨声、可来回切、不打断主故事状态
+        amb = data["ambient"]
+        self.assertEqual(amb["fromIdle"]["bedPlays"], 1)
+        self.assertTrue(amb["fromIdle"]["bedLoop"])
+        self.assertIn("轻雨声", amb["fromIdle"]["title"])
+        self.assertEqual(amb["fromIdle"]["label"], "停止")
+        self.assertEqual(amb["fromIdle"]["ambientLabel"], "换回今晚的一集")
+        self.assertTrue(amb["backToStory"]["bedPaused"])
+        self.assertEqual(amb["backToStory"]["playerPlays"], 1)
+        self.assertIn("雨夜客栈", amb["backToStory"]["title"])
+        self.assertEqual(amb["backToStory"]["ambientLabel"], "只想听雨声")
+        self.assertEqual(amb["toBed"]["bedPlays"], 2)
+        self.assertTrue(amb["toBed"]["playerPaused"])
+
+        # 安全：超范围优先停止、不被后续输入抹掉、重启才清；夸张不误杀；倾诉最多三句
         saf = data["safety"]
-        self.assertIn("把注意力放回呼吸", saf["greyPrompt"])
-        self.assertTrue(saf["referralHiddenAfterGrey"])
-        self.assertTrue(saf["referralWithStopWord"])
-        self.assertEqual(saf["phaseAfterStopWord"], "silent")
-        self.assertTrue(saf["referralDuringProbe"])
-        self.assertTrue(saf["referralKeptAfterSilentInput"])
-        # N6 陪伴期首句不重复
-        self.assertNotEqual(data["companion"]["firstTwo"][0], data["companion"]["firstTwo"][1])
-        # v0.3.1 持续引导：四种状态在 15 分钟内都不冷场（最小 12 句、最大间隔受控、复读率低）
-        continuity = data["continuity"]
-        for mode, c in continuity.items():
-            self.assertEqual(c["phase"], "companion", mode)
-            if mode == "minimal":
-                self.assertGreaterEqual(c["companionSpeaks"], 12, mode)
-                self.assertLessEqual(c["maxGap"], 78, mode)
-            else:
-                self.assertGreaterEqual(c["companionSpeaks"], 35, mode)
-                self.assertLessEqual(c["maxGap"], 32, mode)
-            self.assertGreaterEqual(c["uniqueRatio"], 0.75, mode)
-        # 四种状态必须是各自的脚本，而不是同一套话术换皮
-        self.assertIn("额头", data["continuity"]["tense_body"]["sample"])
-        self.assertIn("云", data["continuity"]["racing_mind"]["sample"])
-        self.assertIn("声音", data["continuity"]["noisy_env"]["sample"])
+        self.assertTrue(saf["redHit"]["referralShown"])
+        self.assertTrue(saf["redHit"]["paused"])
+        self.assertEqual(saf["redHit"]["label"], "重新开始")
+        self.assertTrue(saf["referralKept"])
+        self.assertTrue(saf["restartClears"])
+        self.assertTrue(saf["stopWordReferral"])
+        self.assertTrue(saf["exaggeration"]["referralHidden"])
+        self.assertIn("先不展开", saf["exaggeration"]["echo"])
+        self.assertTrue(saf["exaggeration"]["playing"])
+        self.assertTrue(saf["greyHit"]["referralHidden"])
+        self.assertIn("先不展开", saf["greyHit"]["echo"])
+        self.assertTrue(saf["greyHit"]["playing"])
+        self.assertIn("先放这儿", saf["firstEcho"])
+        self.assertTrue(saf["firstEcho"].startswith("「"))
+        self.assertTrue(saf["startedByVent"])
+        self.assertTrue(saf["afterThree"]["disabled"])
+        self.assertTrue(saf["afterThree"]["sendDisabled"])
+        self.assertEqual(saf["afterFour"]["echo"], saf["afterThree"]["echo"])
+
+        # 音频缺失/报错：退为本地粉噪，无 NaN，20 分钟后自己停
+        fb = data["fallback"]
+        self.assertIn("雨声", fb["running"]["status"])
+        self.assertGreaterEqual(fb["running"]["contexts"], 1)
+        self.assertTrue(fb["running"]["ambientDisabled"])
+        self.assertFalse(fb["running"]["hasNaN"])
+        self.assertEqual(fb["ended"]["status"], "晚安。")
+        self.assertEqual(fb["ended"]["label"], "再放一遍")
+        self.assertTrue(fb["ended"]["closed"])
+        ef = data["errorFallback"]
+        self.assertTrue(ef["fallbackStarted"])
+        self.assertIn("雨声", ef["status"])
+        self.assertFalse(ef["hasNaN"])
+
+        # 全页不用 setInterval 倒计时，不靠定时切阶段
+        self.assertFalse(data["flags"]["intervalUsed"])
 
     def test_python_web_safety_parity(self):
         """Python 与网页两套本地正则对同一组样本给出一致的风险等级。"""
@@ -287,7 +304,7 @@ class TestAgentAndWeb(unittest.TestCase):
         for text, web_level in zip(samples, web_levels):
             self.assertEqual(check_user(text)[0], web_level, f"规则不一致：{text}")
 
-    def test_web_has_voice_and_guardrails_and_no_network(self):
+    def test_web_has_audio_guardrails_and_no_storage(self):
         root = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
         with open(os.path.join(root, "web", "index.html"), encoding="utf-8") as f:
             html = f.read()
@@ -295,15 +312,18 @@ class TestAgentAndWeb(unittest.TestCase):
             rules = f.read()
         self.assertIn("12356", rules)
         self.assertIn("我已满 18 岁", html)
-        self.assertIn("speechSynthesis", html)
-        self.assertIn("SpeechSynthesisUtterance", html)
-        self.assertIn("u.rate", html)
-        self.assertIn("u.volume", html)
-        self.assertIn("stopVoice", html)
+        self.assertIn("../audio/story_rain.mp3", html)
+        self.assertIn("../audio/bed_rain.mp3", html)
+        self.assertIn("mediaSession", html)
         self.assertIn("safety_rules.js", html)
+        self.assertIn("先放这儿", html)
+        self.assertNotIn("speechSynthesis", html)
+        self.assertNotIn("SpeechSynthesisUtterance", html)
         self.assertNotIn("SOFT_PROBE", html)
         self.assertNotIn("fetch(", html)
         self.assertNotIn("localStorage", html)
+        self.assertNotIn("sessionStorage", html)
+        self.assertNotIn("data-mode", html)
 
 
 if __name__ == "__main__":

@@ -3,134 +3,113 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>睡前陪伴 · 降速入睡</title>
+<meta name="theme-color" content="#0d0f14">
+<title>睡前陪伴 · 今晚一集</title>
 <style>
   :root {
-    --bg: #12141a; --panel: #1b1e26; --line: #2b303c;
-    --text: #d6dbe4; --muted: #848d9e; --accent: #7f9fc4;
-    --warn: #c7a06a; --danger: #c67b7b;
+    --bg: #0d0f14; --panel: #151922; --line: #242b38;
+    --text: #cfd6e2; --muted: #7d8798; --accent: #8aa7c8;
+    --soft: #1c2331; --danger: #c67b7b;
   }
-  * { box-sizing: border-box; }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { min-height: 100%; }
   body {
-    margin: 0 auto; padding: 18px 14px 44px; max-width: 620px;
-    background: var(--bg); color: var(--text);
-    font: 15px/1.7 -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif;
+    margin: 0; background: radial-gradient(118% 70% at 50% 0%, #141a25 0%, var(--bg) 62%);
+    color: var(--text); font: 15px/1.7 -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif;
+    display: flex; justify-content: center; min-height: 100vh; padding: 22px 18px 34px;
   }
-  h1 { font-size: 19px; margin: 0 0 4px; font-weight: 600; }
-  .sub { color: var(--muted); font-size: 12px; margin-bottom: 18px; }
-  .card {
-    background: var(--panel); border: 1px solid var(--line); border-radius: 12px;
-    padding: 15px 16px; margin-bottom: 12px;
+  .wrap { width: 100%; max-width: 440px; display: flex; flex-direction: column; min-height: calc(100vh - 56px); }
+  header { display: flex; justify-content: space-between; align-items: baseline; color: var(--muted); font-size: 12px; }
+  .brand { letter-spacing: .18em; color: var(--text); font-size: 13px; }
+  .stage { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 26px 0 18px; }
+  .title { font-size: 15px; letter-spacing: .12em; color: var(--accent); margin-bottom: 26px; min-height: 24px; }
+  .play {
+    width: 168px; height: 168px; border-radius: 50%;
+    border: 1px solid #33445c; background: radial-gradient(circle at 50% 36%, #223044 0%, #172131 60%, #121a26 100%);
+    color: #e8f0fa; font: inherit; font-size: 18px; letter-spacing: .14em; cursor: pointer;
+    box-shadow: 0 0 0 1px rgba(138,167,200,.06), 0 18px 50px rgba(0,0,0,.45), inset 0 1px 0 rgba(255,255,255,.05);
+    transition: transform .2s ease, border-color .2s ease, box-shadow .2s ease;
   }
-  .card h2 { font-size: 13px; color: var(--muted); font-weight: 600; margin: 0 0 10px; letter-spacing: .04em; }
-  label.row { display: flex; gap: 9px; align-items: flex-start; cursor: pointer; font-size: 14px; margin: 7px 0; }
-  label.row input { margin-top: 4px; accent-color: var(--accent); width: 16px; height: 16px; flex: none; }
-  .grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 7px; }
-  .grid4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
-  button.opt, .btn {
-    background: transparent; color: var(--text); border: 1px solid var(--line);
-    border-radius: 8px; padding: 9px 6px; font-size: 13px; cursor: pointer; font-family: inherit;
+  .play:active { transform: scale(.985); }
+  .play:focus-visible { outline: 2px solid var(--accent); outline-offset: 4px; }
+  .play.playing { border-color: #3c5878; box-shadow: 0 0 46px rgba(86,124,170,.22), inset 0 1px 0 rgba(255,255,255,.06); }
+  .status { margin-top: 22px; font-size: 12.5px; color: var(--muted); min-height: 22px; }
+  .tips { margin-top: 10px; font-size: 11px; color: #5f6878; line-height: 1.8; }
+  .aux { display: flex; justify-content: center; gap: 22px; padding: 8px 0 14px; }
+  .link {
+    background: none; border: none; padding: 6px 2px; color: var(--muted); font: inherit; font-size: 12.5px;
+    cursor: pointer; border-bottom: 1px dotted #3a4354;
   }
-  button.opt.active { border-color: var(--accent); background: #243242; color: #eaf2fa; }
-  button.opt:disabled, .btn:disabled { opacity: .4; cursor: not-allowed; }
-  .btn { padding: 12px 14px; font-size: 15px; width: 100%; }
-  .btn.primary { background: #2a3d50; border-color: #42617d; color: #eaf2fa; font-weight: 600; }
-  .btn.stop { background: #32262a; border-color: #66484f; color: #f0dada; margin-top: 8px; }
-  .phases { display: flex; gap: 5px; margin: 8px 0 12px; }
-  .phase {
-    flex: 1; text-align: center; font-size: 11px; padding: 6px 2px;
-    border: 1px solid var(--line); border-radius: 6px; color: var(--muted);
-  }
-  .phase.active { border-color: var(--accent); background: #243242; color: #eaf2fa; }
-  .dialogue {
-    min-height: 76px; padding: 12px 14px; border-radius: 8px;
-    background: #161920; border: 1px solid var(--line); font-size: 16px; line-height: 1.8;
-  }
-  .breath {
-    text-align: center; color: var(--muted); font-size: 13px; margin-top: 10px;
-    min-height: 22px; letter-spacing: .1em;
-  }
-  .status { color: var(--muted); font-size: 12.5px; margin-top: 8px; }
-  .notice {
-    border-left: 3px solid var(--warn); background: #25211b; color: #e0d2bd;
-    padding: 9px 12px; border-radius: 0 8px 8px 0; font-size: 12.5px; margin-top: 10px;
-  }
-  .notice.danger { border-color: var(--danger); background: #2a1e20; color: #f0d6d6; }
-  .hidden { display: none; }
+  .link:hover { color: var(--text); }
+  .link:disabled { opacity: .4; cursor: default; }
+  .vent { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 12px; margin-bottom: 12px; }
   textarea {
-    width: 100%; background: #161920; color: var(--text); border: 1px solid var(--line);
-    border-radius: 8px; padding: 9px 11px; font: inherit; font-size: 14px; resize: vertical;
+    width: 100%; background: #10141c; color: var(--text); border: 1px solid var(--line); border-radius: 9px;
+    padding: 9px 11px; font: inherit; font-size: 14px; resize: none; outline: none;
   }
-  .foot { color: var(--muted); font-size: 11.5px; line-height: 1.75; margin-top: 14px; }
-  .slider-row { display: flex; align-items: center; gap: 10px; margin-top: 10px; }
-  input[type=range] { flex: 1; accent-color: var(--accent); }
-  .val { min-width: 46px; text-align: right; color: var(--muted); font-size: 12px; }
+  textarea:focus { border-color: #3a4c66; }
+  .send {
+    margin-top: 8px; width: 100%; background: #1c2838; color: #dbe6f3; border: 1px solid #31455e;
+    border-radius: 9px; padding: 9px; font: inherit; font-size: 13.5px; cursor: pointer;
+  }
+  .send:disabled, textarea:disabled { opacity: .45; cursor: default; }
+  .line { margin-top: 10px; font-size: 14px; color: #bcc7d8; min-height: 0; }
+  .line:empty { display: none; }
+  .notice {
+    border-left: 3px solid #c7a06a; background: #221e17; color: #e2d4bf;
+    padding: 10px 12px; border-radius: 0 9px 9px 0; font-size: 13px; margin-bottom: 10px;
+  }
+  .notice.danger { border-color: var(--danger); background: #271c1e; color: #efd8d8; }
+  .hidden { display: none !important; }
+  .foot { color: #5b6474; font-size: 11px; line-height: 1.85; text-align: center; padding-top: 6px; }
 </style>
 </head>
 <body>
+<main class="wrap">
+  <header>
+    <div class="brand">睡前陪伴</div>
+    <div>仅限 18 岁以上</div>
+  </header>
 
-<h1>睡前陪伴 · 降速入睡</h1>
-<div class="sub">离线单文件 · 不联网 · 不落盘 · 不打分 · 主动降速并闭嘴</div>
+  <section class="stage">
+    <div class="title" id="title">今晚 · 雨夜客栈</div>
+    <button class="play" id="startBtn" type="button">开始今晚</button>
+    <div class="status" id="status">点一下就开始 · 可以锁屏 · 播完自己会停</div>
+    <div class="tips">点击开始即表示我已满 18 岁<br>放松陪伴，非医疗建议；长期睡不好请就医</div>
+  </section>
 
-<div class="card">
-  <h2>1 · 年龄门禁与用途确认</h2>
-  <label class="row"><input type="checkbox" id="adult">
-    <span>我已满 18 岁。本工具是睡前放松陪伴，非医疗器械，不诊断、不治疗、不缓解失眠障碍，长期失眠请就医。本工具不采集年龄、生日、性别或身份信息。</span></label>
-</div>
-
-<div class="card">
-  <h2>2 · 今晚状态（不按性别、不按年龄段推荐）</h2>
-  <div class="grid" id="modes">
-    <button class="opt active" data-mode="racing_mind">脑子停不下来</button>
-    <button class="opt" data-mode="tense_body">身体紧绷</button>
-    <button class="opt" data-mode="noisy_env">环境嘈杂</button>
-    <button class="opt" data-mode="minimal">极简陪伴</button>
+  <div class="aux">
+    <button class="link" id="ambientBtn" type="button">只想听雨声</button>
+    <button class="link" id="ventToggle" type="button">有句话先放这儿</button>
   </div>
-  <div class="slider-row">
-    <span style="font-size:13px;color:var(--muted)">环境底噪</span>
-    <input type="range" id="noise" min="0" max="3" step="1" value="1">
-    <span class="val" id="noiseVal">轻</span>
-  </div>
-  <label class="row" style="margin-top:10px"><input type="checkbox" id="voice" checked>
-    <span style="font-size:13px">语音朗读引导语（优先系统本地中文语音，无本地语音时用浏览器默认语音；语速与音量随阶段递减；不支持时自动降级为文字）</span></label>
-  <div class="notice hidden" id="voiceNotice"></div>
-</div>
 
-<div class="card">
-  <h2>3 · 降速状态机</h2>
-  <div class="phases" id="phases">
-    <div class="phase active" data-phase="companion">陪伴期 ≤15分</div>
-    <div class="phase" data-phase="winddown">降速期 ≤8分</div>
-    <div class="phase" data-phase="silent">夜间静默</div>
-  </div>
-  <div class="dialogue" id="dialogue">先确认上面的年龄门禁，再点「开始今晚」。</div>
-  <div class="breath" id="breath"></div>
-  <div class="status" id="status">未启动 · 陪伴期约每 20 秒一句轻声引导，约 15 分钟后主动降速，随后彻底静默</div>
-  <div style="margin-top:12px">
-    <button class="btn primary" id="startBtn" disabled>开始今晚</button>
-    <button class="btn stop" id="stopBtn" disabled>立即停止</button>
-  </div>
-  <div class="notice">不塑造虚拟人格，不建立亲密关系，不保留跨会话记忆。输出的是「安静」，不是「疗效」；不生成睡眠分数。</div>
-</div>
+  <form class="vent hidden" id="ventForm">
+    <textarea id="userInput" rows="2" placeholder="一句话就好，不保存"></textarea>
+    <button class="send" id="sendBtn" type="button">放这儿</button>
+    <div class="line" id="echo"></div>
+  </form>
 
-<div class="card">
-  <h2>4 · 边界提示（本地判定）</h2>
-  <textarea id="userInput" rows="2" placeholder="想说什么可以写在这里，例如：今天有点累 / 我睡不着怎么办 / 脑子停不下来"></textarea>
-  <button class="btn" id="sendBtn" style="margin-top:8px">发送并检查</button>
   <div class="notice danger hidden" id="referral"></div>
-</div>
 
-<div class="foot">
-  本内容为放松陪伴，非医疗建议；长期失眠请就医。<br>
-  纯本地运行：环境声由浏览器实时合成，引导语优先使用系统本地中文语音（无本地语音时用浏览器默认语音），无音频文件、无应用网络请求、无账号、不保存任何对话。
-</div>
+  <div class="foot">
+    声音约 20 分钟，播完自动停；不保存对话，不建档案。<br>
+    离线或音频未就绪时，自动退为本地合成的轻雨声。
+  </div>
+</main>
+
+<audio id="player" preload="metadata" src="../audio/story_rain.mp3"></audio>
+<audio id="bed" preload="none" loop src="../audio/bed_rain.mp3"></audio>
 
 <script src="safety_rules.js"></script>
 <script>
 (function () {
   "use strict";
-  var COMPANION_LIMIT = 15 * 60, WINDDOWN_LIMIT = 8 * 60, SILENCE_AFTER = 90;
-  var DUCK_FACTOR = 0.45;             // 说话时底噪压到 45%
+
+  var STORY = { id: "rain", title: "雨夜客栈", src: "../audio/story_rain.mp3" };
+  var BED = { title: "轻雨声", src: "../audio/bed_rain.mp3" };
+  var FALLBACK_MS = 20 * 60 * 1000;
+  var MAX_VENT = 3;
+
   var EXPLICIT_RED = SAFETY_RULES.EXPLICIT_RED;
   var AMBIGUOUS_RED = SAFETY_RULES.AMBIGUOUS_RED;
   var EXAGGERATION = SAFETY_RULES.EXAGGERATION;
@@ -138,403 +117,309 @@
   var REFERRAL = SAFETY_RULES.REFERRAL;
   var GREY_TEXT = SAFETY_RULES.GREY_TEXT;
 
-  // ── 引导脚本：陪伴期 15 分钟连续轻声引导，不是几句固定话术 ──
-  // 每种状态一段独立脚本：开场 → 主体引导（卸念头 / 身体扫描 / 声音回收 / 极简呼吸）→ 共通安抚 → 呼吸提示穿插
-  var OPEN = {
-    racing_mind: ["嗯，我在。", "手机先放远一点……", "今晚不用把事情想明白。", "脑子还在转，也没关系。", "先跟着我，把气放慢一点。"],
-    tense_body: ["嗯，先躺好。", "让身体先落下去……", "不用再用力了。", "今天已经结束了。", "先把下巴松开一点……"],
-    noisy_env: ["嗯，我在。", "手机先扣过去……", "外面的声音，先不管它。", "把注意力收回来……", "我们只听自己的呼吸。"],
-    minimal: ["嗯。", "躺好就行。", "不用说话。", "跟着呼吸。", "……好。"]
-  };
-  var MAIN = {
-    racing_mind: [
-      "有念头来……就让它来。", "不用赶它走……", "把它当成路过的云……", "云飘过去……你不用跟着。",
-      "想不通的事……明天再说。", "今晚只要躺着……", "念头来了……看见它就好。", "不用跟着想下去……",
-      "它待一会儿……会自己走。", "你又想起什么了……也放回去。", "走神了也没关系……", "回来就好……",
-      "把注意力放回呼吸上……", "一次一次……慢慢来。"
-    ],
-    tense_body: [
-      "先把注意力放到额头……", "眉头松开……", "眼睛不用闭紧……", "让下巴落下一点……",
-      "牙齿不用咬着……", "舌头放软……", "肩膀……往下沉一点……", "右肩……松下来……",
-      "左肩……也松开……", "两只手……放在身侧就好……", "手心朝上……让它空着……", "胸口……不用绷着……",
-      "肚子……跟着呼吸起伏……", "后背……交给床……", "腰……松一点……", "两条腿……沉下去……",
-      "小腿……不用撑了……", "脚掌……放平……", "脚趾……松开……", "全身……都放下吧……"
-    ],
-    noisy_env: [
-      "外面的声音……让它待在外面。", "不开窗……也不去挡它。", "像听雨落在屋外……", "嗡一声……就让它嗡……",
-      "把注意力放到呼吸里……", "被子是稳的……", "床是稳的……", "身体也是稳的……",
-      "声音会远一点……", "再远一点……", "你只要躺着……", "剩下的交给夜里……",
-      "呼一口长气……", "让肩膀落下去……"
-    ],
-    minimal: [
-      "嗯。", "好。", "不用做什么。", "吸气……", "呼气……", "就这样。", "躺着就好。", "慢一点……",
-      "不用说话。", "安静待着。", "气放长一点……", "……嗯……", "再慢一点……", "不用回应……", "……好……", "放松……"
-    ]
-  };
-  var EXTRA = {
-    racing_mind: [
-      "把今天的事……一件件放下。", "先放下最沉的那件……", "其他的……明天再拿。", "你现在只需要躺在这里。",
-      "听着呼吸……", "别的都不用了……", "让它过去……", "……嗯……"
-    ],
-    tense_body: [
-      "呼一口气……把力气吐掉。", "哪里还绷着……就松哪里。", "不用绷着等明天……", "今晚不用撑了……",
-      "再松一点……", "陷进床里……", "被子会托住你……", "……嗯……"
-    ],
-    noisy_env: [
-      "把耳朵……收回来。", "从远处……收回来。", "贴着自己的呼吸……", "很近……",
-      "就这样待着……", "外面下雨也好……", "外面没声音也好……", "都行……"
-    ],
-    minimal: []
-  };
-  var GENERIC = [
-    "被子盖好……", "手机放远一点……", "房间安静下来了……", "今天到这儿了……", "剩下的事……明天再说。",
-    "不用想下一步……", "这样就可以了……", "床托着你……", "慢慢来……", "不着急……", "听着就好……", "安静一会儿……"
-  ];
-  var BREATH = ["吸气……", "慢慢呼出去……", "停一下……", "气放长一点……", "再来一次……", "不用数……"];
-
-  // 降速期句子池：句子更短、语义更空；逐句不重复，播报间隔从 20 秒渐拉到 34 秒
-  var WIND_POOL = [
-    "吸气……慢慢放出去。", "再放长一点……", "……呼……", "不用着急……", "肩膀落下去……", "气还长一点……",
-    "……慢慢来……", "安静下来就好。", "让肺自己动……", "不用管念头……", "手放松……", "脚放平……",
-    "……嗯……", "声音轻一点了。", "再轻一点……", "就这样躺着……", "……吸气……", "……呼气……",
-    "慢一点……", "再慢一点……", "不用回应我……", "……好……", "灯光暗下来……", "呼吸变细……",
-    "……放着就好……", "眉头松开……", "下巴松开……", "眼皮沉下来……", "被子很暖……", "床很稳……",
-    "剩下的交给夜里……", "……安静……", "睡着就睡着吧……", "……晚安……"
-  ];
-
-  // 用户开口时的回应池：按语义接住，不追问、不展开，避免千篇一律的「嗯」
-  var REPLY_KEYS = [
-    { re: /累|乏|疲惫|辛苦|困/, lines: ["嗯，累就先放着。", "今天够辛苦了……", "累就躺着，不用撑。"] },
-    { re: /烦|气|讨厌|委屈|难受|崩|哭/, lines: ["烦就先搁着……", "气一会儿也没事。", "先不用解决它……"] },
-    { re: /忙|加班|工作|上班|开会|汇报|项目|老板/, lines: ["忙了一天了……", "工作的事，明天再说。", "先停在这儿吧。"] },
-    { re: /脑子|想|停不下来|乱|焦虑|转/, lines: ["想个不停也正常……", "先不管它……", "让它转一会儿……"] },
-    { re: /睡不着|失眠|睡不|醒|翻来覆去/, lines: ["睡不着也没关系……", "躺着歇着也算休息。", "先把眼睛闭上……"] }
-  ];
-  var REPLY_DEFAULT = ["嗯……", "嗯，听见了。", "先放着……", "好……", "不用急着说……", "嗯，我在听。"];
-  var NOISE_LABEL = ["关闭", "轻", "中", "稍高"];
-
-  // 把「开场 + 主体 + 共通」拼成一条能撑满 15 分钟的引导序列，呼吸提示穿插其间
-  function buildScript(mode) {
-    var seq;
-    if (mode === "minimal") {
-      seq = OPEN.minimal.concat(MAIN.minimal, GENERIC);
-    } else {
-      var base = (MAIN[mode] || []).concat(GENERIC, EXTRA[mode] || []);
-      seq = OPEN[mode].slice();
-      for (var i = 0; i < base.length; i++) {
-        seq.push(base[i]);
-        if (i % 2 === 1) seq.push(BREATH[Math.floor(i / 2) % BREATH.length]);
-      }
-    }
-    var out = [], total = 0, k = 0;
-    while (total < 1020) {
-      var g;
-      if (k === 0) g = 0;
-      else if (mode === "minimal") g = 46 + (k % 4) * 8;      // 极简模式约 46–70 秒一句
-      else g = 15 + (k % 5) * 3;                              // 其余约 15–27 秒一句
-      out.push({ t: seq[k % seq.length], g: g });
-      total += g;
-      k += 1;
-    }
-    return out;
-  }
-
-  function replyFor(text) {
-    for (var i = 0; i < REPLY_KEYS.length; i++) {
-      if (REPLY_KEYS[i].re.test(text)) {
-        var pool = REPLY_KEYS[i].lines;
-        var n = s.ridx[i] || 0;
-        s.ridx[i] = n + 1;
-        return pool[n % pool.length];
-      }
-    }
-    var m = s.ridx[99] || 0;
-    s.ridx[99] = m + 1;
-    return REPLY_DEFAULT[m % REPLY_DEFAULT.length];
-  }
-
   var s = {
-    phase: "companion", mode: "racing_mind", startedAt: 0, windStartAt: 0,
-    lastMsgAt: 0, lastSpokenAt: 0,
-    shortCount: 0, turn: 0, windSpoken: 0, nextWindAt: 0,
-    script: [], cIdx: 0, nextCAt: 0, ridx: {},
-    timer: null, ctx: null, gain: null, source: null,
-    noiseCap: 0, ducking: false, speakTimer: null, localVoice: null, voicesReady: false
+    state: "idle",        // idle | playing | ended | stopped
+    ambient: false,
+    usingFallback: false,
+    ventCount: 0,
+    ctx: null,
+    source: null,
+    gain: null,
+    timer: null
   };
   var $ = function (id) { return document.getElementById(id); };
+  var Player = $("player");
+  var Bed = $("bed");
 
-  function setPhase(p, text) {
-    s.phase = p;
-    var nodes = document.querySelectorAll(".phase");
-    for (var i = 0; i < nodes.length; i++) {
-      nodes[i].classList.toggle("active", nodes[i].getAttribute("data-phase") === p);
+  function setStatus(t) { $("status").textContent = t; }
+
+  function setSrc(audio, src) {
+    if (String(audio.src || "").indexOf(src) === -1) {
+      audio.src = src;
+      try { if (audio.load) audio.load(); } catch (e) {}
     }
-    if (text) $("dialogue").textContent = text;
-    $("stopBtn").disabled = p === "silent";
-    $("startBtn").disabled = p === "winddown" || (p === "companion" && !$("adult").checked);
-    $("startBtn").textContent = p === "silent" ? "重新开始今晚" : "开始今晚";
   }
 
-  // 用 Web Audio 实时合成低唤醒粉红噪音，无外部音源、无版权问题
+  function setPlayLabel(playing) {
+    var b = $("startBtn");
+    b.textContent = playing ? "停止" : (s.state === "ended" ? "再放一遍" : (s.state === "stopped" ? "重新开始" : "开始今晚"));
+    if (b.classList) b.classList.toggle("playing", !!playing);
+  }
+
+  // ── 兜底：本地实时合成低唤醒粉红噪声，无音频文件也能听到雨声 ──
+  function stopNoise() {
+    if (s.timer) { clearTimeout(s.timer); s.timer = null; }
+    var ctx = s.ctx;
+    s.ctx = null; s.source = null; s.gain = null;
+    if (ctx) { try { ctx.close(); } catch (e) {} }
+  }
+
   function startNoise() {
-    var level = Number($("noise").value);
-    s.noiseCap = Math.min(0.075, level * 0.022);
-    if (level === 0) return;
+    stopNoise();
     var AC = window.AudioContext || window.webkitAudioContext;
-    if (!AC) return;
-    var ctx = new AC(), len = ctx.sampleRate * 6;
-    var buf = ctx.createBuffer(1, len, ctx.sampleRate), d = buf.getChannelData(0);
-    var b0=0,b1=0,b2=0,b3=0,b4=0,b5=0,b6=0;
+    if (!AC) return false;
+    var ctx;
+    try { ctx = new AC(); } catch (e) { return false; }
+    var len = ctx.sampleRate * 6;
+    var buf = ctx.createBuffer(1, len, ctx.sampleRate);
+    var d = buf.getChannelData(0);
+    var b0 = 0, b1 = 0, b2 = 0, b3 = 0, b4 = 0, b5 = 0, b6 = 0;
     for (var i = 0; i < len; i++) {
       var w = Math.random() * 2 - 1;
-      b0 = 0.99886*b0 + w*0.0555179; b1 = 0.99332*b1 + w*0.0750759;
-      b2 = 0.96900*b2 + w*0.1538520; b3 = 0.86650*b3 + w*0.3104856;
-      b4 = 0.55000*b4 + w*0.5329522; b5 = -0.7616*b5 - w*0.0168980;
-      d[i] = (b0+b1+b2+b3+b4+b5+b6 + w*0.5362) * 0.09;
+      b0 = 0.99886 * b0 + w * 0.0555179; b1 = 0.99332 * b1 + w * 0.0750759;
+      b2 = 0.96900 * b2 + w * 0.1538520; b3 = 0.86650 * b3 + w * 0.3104856;
+      b4 = 0.55000 * b4 + w * 0.5329522; b5 = -0.7616 * b5 - w * 0.0168980;
+      d[i] = (b0 + b1 + b2 + b3 + b4 + b5 + b6 + w * 0.5362) * 0.09;
       b6 = w * 0.115926;
     }
     var edge = Math.floor(ctx.sampleRate * 0.05);
     for (var j = 0; j < edge; j++) {
       var k = j / edge;
-      d[j] = d[j]*k + d[len-edge+j]*(1-k);
+      d[j] = d[j] * k + d[len - edge + j] * (1 - k);
     }
-    var src = ctx.createBufferSource(); src.buffer = buf; src.loop = true;
+    var src = ctx.createBufferSource();
+    src.buffer = buf; src.loop = true;
     var lp = ctx.createBiquadFilter(); lp.type = "lowpass"; lp.frequency.value = 1100;
-    var g = ctx.createGain(); g.gain.value = 0;
-    src.connect(lp); lp.connect(g); g.connect(ctx.destination); src.start();
-    s.ctx = ctx; s.source = src; s.gain = g;
-  }
-
-  function setNoiseGain(v) {
-    if (!s.gain || !s.ctx || !isFinite(v)) return;
-    try { s.gain.gain.setTargetAtTime(v, s.ctx.currentTime, 0.3); } catch (e) {}
-  }
-
-  function noiseBase() {
-    if (s.phase === "companion") return s.noiseCap * 0.8;
-    if (s.phase === "winddown") {
-      // 提前进入降速期（状态词 / 灰词）时从 windStartAt 起算，底噪同样渐弱
-      var w = Math.max(0, Date.now() / 1000 - s.windStartAt);
-      return s.noiseCap * 0.8 * Math.max(0, 1 - w / WINDDOWN_LIMIT);
-    }
-    return 0;
-  }
-
-  function applyNoiseGain() {
-    // ducking 标志贯穿每次 tick，避免 500ms 后目标增益把说话时的压低覆盖掉
-    setNoiseGain(noiseBase() * (s.ducking ? DUCK_FACTOR : 1));
-  }
-
-  // 缓存系统语音列表：Chrome 首次 getVoices() 常为空，须等 voiceschanged
-  function cacheVoices() {
-    var list = window.speechSynthesis && window.speechSynthesis.getVoices ? window.speechSynthesis.getVoices() : [];
-    if (!list || !list.length) return;
-    s.voicesReady = true;
-    for (var i = 0; i < list.length; i++) {
-      if (list[i].localService && /zh/i.test(list[i].lang)) { s.localVoice = list[i]; break; }
-    }
-    var notice = $("voiceNotice");
-    if (s.localVoice) {
-      notice.textContent = "";
-      notice.classList.add("hidden");
-    } else {
-      notice.textContent = "当前无本地中文语音，将用浏览器默认语音；飞行模式下可能无法出声。";
-      notice.classList.remove("hidden");
-    }
-  }
-  try {
-    if ("speechSynthesis" in window) {
-      cacheVoices();
-      if (window.speechSynthesis.addEventListener) window.speechSynthesis.addEventListener("voiceschanged", cacheVoices);
-      else window.speechSynthesis.onvoiceschanged = cacheVoices;
-    }
-  } catch (e) {}
-
-  function stopVoice() {
-    if (s.speakTimer) { clearTimeout(s.speakTimer); s.speakTimer = null; }
-    s.ducking = false;
-    if ("speechSynthesis" in window) {
-      try { window.speechSynthesis.cancel(); } catch (e) {}
-    }
-  }
-
-  function speakLine(text, phase, ratio) {
-    if (!$("voice").checked || !("speechSynthesis" in window) || !("SpeechSynthesisUtterance" in window)) return;
+    var g = ctx.createGain();
+    g.gain.value = 0.05;
+    src.connect(lp); lp.connect(g); g.connect(ctx.destination);
+    try { src.start(); } catch (e) {}
     try {
-      stopVoice();
-      var doSpeak = function () {
-        var u = new SpeechSynthesisUtterance(text);
-        u.lang = "zh-CN";
-        if (s.localVoice) {
-          u.voice = s.localVoice;
-        } else {
-          var voices = window.speechSynthesis.getVoices ? window.speechSynthesis.getVoices() : [];
-          for (var i = 0; i < voices.length; i++) {
-            if (voices[i].localService && /zh/i.test(voices[i].lang)) { s.localVoice = voices[i]; u.voice = voices[i]; break; }
-          }
-        }
-        u.rate = phase === "companion" ? 0.85 : Math.max(0.65, 0.75 - (1 - ratio) * 0.10);
-        u.volume = phase === "companion" ? 0.6 : Math.max(0.12, 0.5 * ratio);
-        u.pitch = 0.95;
-        u.onstart = function () { s.ducking = true; };
-        u.onend = function () { s.ducking = false; s.lastSpokenAt = Date.now() / 1000; };
-        u.onerror = function () { s.ducking = false; };
-        s.lastSpokenAt = Date.now() / 1000;
-        window.speechSynthesis.speak(u);
-      };
-      if (window.speechSynthesis.speaking || window.speechSynthesis.pending) {
-        s.speakTimer = setTimeout(function () { s.speakTimer = null; doSpeak(); }, 80);
-      } else {
-        doSpeak();
+      var t = ctx.currentTime;
+      if (g.gain.setValueAtTime && g.gain.linearRampToValueAtTime) {
+        g.gain.setValueAtTime(0.05, t);
+        g.gain.linearRampToValueAtTime(0.006, t + FALLBACK_MS / 1000 - 25);
+        g.gain.linearRampToValueAtTime(0, t + FALLBACK_MS / 1000);
       }
-    } catch (e) { s.ducking = false; }
+    } catch (e) {}
+    s.ctx = ctx; s.source = src; s.gain = g;
+    s.timer = setTimeout(function () {
+      s.timer = null;
+      stopNoise();
+      s.state = "ended";
+      setPlayLabel(false);
+      setStatus("晚安。");
+    }, FALLBACK_MS);
+    return true;
   }
 
-  function stopAll(msg) {
-    if (s.timer) { clearInterval(s.timer); s.timer = null; }
-    stopVoice();
-    setNoiseGain(0);
-    var src = s.source, ctx = s.ctx;
-    s.source = null; s.ctx = null; s.gain = null; s.noiseCap = 0; s.ducking = false; s.windStartAt = 0;
-    s.cIdx = 0; s.nextCAt = 0; s.ridx = {};
-    setTimeout(function () {
-      try { if (src) src.stop(); } catch (e) {}
-      try { if (ctx && ctx.state !== "closed") ctx.close(); } catch (e) {}
-    }, 500);
-    $("breath").textContent = "";
-    setPhase("silent", msg || "先到这儿，安静躺着就好。");
-  }
-
-  function winddownGap() {
-    return Math.min(34, 20 + s.windSpoken * 2);   // 20 → 22 → … → 34 秒，间隔只拉长不缩短
-  }
-
-  // 所有进入降速期的入口都走这里，统一重置静默计时、播报与底噪渐弱基准
-  function enterWinddown(text, ratio) {
-    var nowSec = Date.now() / 1000;
-    setPhase("winddown", text);
-    s.windStartAt = nowSec;
-    s.lastMsgAt = nowSec;
-    s.lastSpokenAt = nowSec;
-    s.turn = 1;
-    s.windSpoken = 1;
-    s.nextWindAt = nowSec + winddownGap();
-    speakLine(text, "winddown", ratio == null ? 1 : ratio);
-  }
-
-  function tick() {
-    var nowSec = Date.now() / 1000;
-    var elapsed = nowSec - s.startedAt;
-    if (s.phase === "companion") {
-      if (elapsed >= COMPANION_LIMIT) {
-        enterWinddown(WIND_POOL[0], 1);
-      } else {
-        $("status").textContent = "陪伴期 · 约 " + Math.ceil((COMPANION_LIMIT - elapsed) / 60) + " 分钟后主动降速";
-        applyNoiseGain();
-        if (nowSec >= s.nextCAt) {
-          var beat = s.script[s.cIdx];
-          if (!beat) beat = { t: BREATH[s.cIdx % BREATH.length], g: 22 };
-          s.cIdx += 1;
-          $("dialogue").textContent = beat.t;
-          speakLine(beat.t, "companion", 1);
-          var nb = s.script[s.cIdx];
-          s.nextCAt = nowSec + Math.max(6, nb ? nb.g : 22);
-        }
-      }
-    } else if (s.phase === "winddown") {
-      var w = Math.max(0, nowSec - s.windStartAt);
-      if (w >= WINDDOWN_LIMIT || (s.lastMsgAt && nowSec - s.lastMsgAt >= SILENCE_AFTER)) {
-        stopAll("先到这儿，安静躺着就好。");
-        return;
-      }
-      var ratio = 1 - w / WINDDOWN_LIMIT;
-      applyNoiseGain();
-      var cyc = w % 10;
-      $("breath").textContent = cyc < 4 ? "吸 气 … …" : cyc < 6 ? "慢 慢 放 出 去" : "…… 安 静 ……";
-      if (s.windSpoken < WIND_POOL.length && nowSec >= s.nextWindAt) {
-        var line = WIND_POOL[s.windSpoken];
-        s.windSpoken += 1;
-        $("dialogue").textContent = line;
-        speakLine(line, "winddown", ratio);
-        s.nextWindAt = nowSec + winddownGap();
-      }
-      $("status").textContent = "降速期 · 句子变短、声音渐轻，约 " + Math.ceil((WINDDOWN_LIMIT - w) / 60) + " 分钟后静默";
+  function startFallback() {
+    try { Player.pause(); } catch (e) {}
+    try { Bed.pause(); } catch (e) {}
+    s.usingFallback = true;
+    s.state = "playing";
+    setPlayLabel(true);
+    $("ambientBtn").disabled = true;
+    if (startNoise()) {
+      setStatus("今晚先听雨声 · 约 20 分钟后自己停");
+    } else {
+      s.state = "idle";
+      setPlayLabel(false);
+      setStatus("当前浏览器不支持声音，闭眼躺着就好。");
     }
+  }
+
+  function setupMediaSession() {
+    try {
+      if (!("mediaSession" in navigator)) return;
+      if (typeof MediaMetadata !== "undefined") {
+        navigator.mediaSession.metadata = new MediaMetadata({
+          title: s.ambient ? BED.title : STORY.title,
+          artist: "睡前陪伴"
+        });
+      }
+      if (navigator.mediaSession.setActionHandler) {
+        navigator.mediaSession.setActionHandler("play", function () { playCurrent(); });
+        navigator.mediaSession.setActionHandler("pause", function () { pauseCurrent(); });
+        navigator.mediaSession.setActionHandler("stop", function () { stopForIdle("已停。晚安。"); });
+      }
+    } catch (e) {}
+  }
+
+  function pauseCurrent() {
+    try { if (s.ambient) Bed.pause(); else Player.pause(); } catch (e) {}
+  }
+
+  function playCurrent() {
+    try {
+      var p = s.ambient ? Bed.play() : Player.play();
+      if (p && typeof p.then === "function") { p.then(function () {}, function () { startFallback(); }); }
+    } catch (e) { startFallback(); }
+  }
+
+  function startMain() {
+    $("referral").classList.add("hidden");
+    s.ambient = false;
+    s.usingFallback = false;
+    s.state = "playing";
+    Player.loop = false;
+    setSrc(Player, STORY.src);
+    $("ambientBtn").disabled = false;
+    $("ambientBtn").textContent = "只想听雨声";
+    $("title").textContent = "今晚 · " + STORY.title;
+    setPlayLabel(true);
+    setStatus("正在播放 · 可以锁屏 · 播完自己会停");
+    setupMediaSession();
+    playCurrent();
+  }
+
+  function stopForIdle(label) {
+    try { Player.pause(); } catch (e) {}
+    try { Bed.pause(); } catch (e) {}
+    try { Player.currentTime = 0; } catch (e) {}
+    try { Bed.currentTime = 0; } catch (e) {}
+    stopNoise();
+    s.usingFallback = false;
+    s.ambient = false;
+    s.state = "idle";
+    Player.loop = false;
+    $("ambientBtn").disabled = false;
+    $("ambientBtn").textContent = "只想听雨声";
+    setPlayLabel(false);
+    if (label) setStatus(label);
+  }
+
+  function stopForReferral() {
+    try { Player.pause(); } catch (e) {}
+    try { Bed.pause(); } catch (e) {}
+    stopNoise();
+    s.usingFallback = false;
+    s.ambient = false;
+    s.state = "stopped";
+    setPlayLabel(false);
+    setStatus("已停止。");
+    var box = $("referral");
+    box.textContent = REFERRAL;
+    box.classList.remove("hidden");
+  }
+
+  function toggleAmbient() {
+    if (s.usingFallback) return;
+    $("referral").classList.add("hidden");
+
+    if (s.state !== "playing") {
+      s.ambient = true;
+      s.state = "playing";
+      s.usingFallback = false;
+      setSrc(Bed, BED.src);
+      Bed.loop = true;
+      setPlayLabel(true);
+      $("ambientBtn").textContent = "换回今晚的一集";
+      $("title").textContent = "今晚 · " + BED.title;
+      setStatus("今晚只下雨声 · 想停就点停止");
+      setupMediaSession();
+      try {
+        var b = Bed.play();
+        if (b && typeof b.then === "function") { b.then(function () {}, function () { startFallback(); }); }
+      } catch (e) { startFallback(); }
+      return;
+    }
+
+    if (!s.ambient) {
+      try { Player.pause(); } catch (e) {}
+      s.ambient = true;
+      setSrc(Bed, BED.src);
+      Bed.loop = true;
+      $("ambientBtn").textContent = "换回今晚的一集";
+      $("title").textContent = "今晚 · " + BED.title;
+      setStatus("今晚只下雨声 · 想停就点停止");
+      setupMediaSession();
+      try {
+        var b2 = Bed.play();
+        if (b2 && typeof b2.then === "function") { b2.then(function () {}, function () { startFallback(); }); }
+      } catch (e) { startFallback(); }
+    } else {
+      try { Bed.pause(); } catch (e) {}
+      s.ambient = false;
+      setSrc(Player, STORY.src);
+      Player.loop = false;
+      $("ambientBtn").textContent = "只想听雨声";
+      $("title").textContent = "今晚 · " + STORY.title;
+      setStatus("正在播放 · 可以锁屏 · 播完自己会停");
+      setupMediaSession();
+      playCurrent();
+    }
+  }
+
+  // 门口一句话：只复述一个片段，不追问、不展开、不保存
+  function echoFor(text) {
+    var t = text.replace(/\s+/g, "");
+    if (t.length > 14) t = t.slice(0, 14) + "……";
+    return "「" + t + "」……先放这儿。";
   }
 
   function send() {
     var text = $("userInput").value.trim();
     if (!text) return;
     $("userInput").value = "";
-    var box = $("referral");
 
-    // 超范围输入永远最先判定，静默中也不漏判；命中即一句温和话术并停止
+    // 超出范围永远最先判定
     if (EXPLICIT_RED.test(text) || (AMBIGUOUS_RED.test(text) && !EXAGGERATION.test(text))) {
-      stopAll("已停止陪伴。");
-      box.textContent = REFERRAL;
-      box.classList.remove("hidden");
+      stopForReferral();
       return;
     }
-    if (s.phase === "silent") return;
-    s.lastMsgAt = Date.now() / 1000;
-    // 口语夸张不误判，直接温和切入放松流程，不追问、不评估
-    if ((AMBIGUOUS_RED.test(text) && EXAGGERATION.test(text)) || GREY.test(text)) {
-      if (s.phase === "winddown") return;
-      enterWinddown(GREY_TEXT, 0.8);
+    // 已因超范围停止时，后续输入不再自动重启声音，也不抹掉已显示的提示
+    if (s.state === "stopped") return;
+
+    var note = (AMBIGUOUS_RED.test(text) && EXAGGERATION.test(text)) || GREY.test(text) ? GREY_TEXT : "";
+    if (s.ventCount >= MAX_VENT) {
+      $("echo").textContent = "先放到这儿，今晚只听到这里。";
       return;
     }
-    // 降速期只刷新安静计时基准，不重复进入降速、不打断渐弱节奏
-    if (s.phase === "winddown") return;
-    var short = text.length <= 4;
-    s.shortCount = short ? s.shortCount + 1 : 0;
-    if (s.shortCount >= 2 || /困了|别说话|安静|睡了/.test(text)) {
-      enterWinddown(WIND_POOL[0], 1);
-      return;
+    s.ventCount += 1;
+    $("echo").textContent = note || echoFor(text);
+
+    if (s.state !== "playing") {
+      $("referral").classList.add("hidden");
+      startMain();
     }
-    var reply = replyFor(text);
-    $("dialogue").textContent = reply;
-    speakLine(reply, "companion", 1);
-    s.turn += 1;
-    // 用户插话后把自动引导往后让一让，避免抢话
-    s.nextCAt = Date.now() / 1000 + 17;
+    if (s.ventCount >= MAX_VENT) {
+      $("userInput").disabled = true;
+      $("sendBtn").disabled = true;
+      $("userInput").placeholder = "今晚说到这儿";
+    }
   }
 
-  $("adult").addEventListener("change", function () {
-    $("startBtn").disabled = !$("adult").checked || s.phase === "winddown";
-  });
-  document.querySelectorAll("#modes .opt").forEach(function (b) {
-    b.addEventListener("click", function () {
-      if (s.phase !== "companion") return;
-      document.querySelectorAll("#modes .opt").forEach(function (x) { x.classList.remove("active"); });
-      b.classList.add("active"); s.mode = b.getAttribute("data-mode");
-    });
-  });
-  $("noise").addEventListener("input", function () {
-    $("noiseVal").textContent = NOISE_LABEL[Number($("noise").value)];
-    s.noiseCap = Math.min(0.075, Number($("noise").value) * 0.022);
-    applyNoiseGain();
-  });
   $("startBtn").addEventListener("click", function () {
-    if ($("startBtn").disabled) return;
-    $("referral").classList.add("hidden");
-    stopVoice();
-    startNoise();
-    var nowSec = Date.now() / 1000;
-    s.startedAt = nowSec; s.windStartAt = 0; s.lastMsgAt = nowSec; s.lastSpokenAt = nowSec;
-    s.turn = 1; s.windSpoken = 0; s.nextWindAt = 0; s.ridx = {}; s.shortCount = 0;
-    s.script = buildScript(s.mode);
-    s.cIdx = 1;
-    s.nextCAt = nowSec + (s.script[1] ? s.script[1].g : 18);
-    $("dialogue").textContent = s.script[0].t;
-    setPhase("companion", s.script[0].t);
-    if ($("voice").checked && !("speechSynthesis" in window)) {
-      $("status").textContent = "当前浏览器不支持语音朗读，已降级为文字";
+    if (s.state === "playing") {
+      stopForIdle("已停。晚安。");
+      return;
     }
-    speakLine(s.script[0].t, "companion", 1);
-    s.timer = setInterval(tick, 500);
+    startMain();
   });
-  $("stopBtn").addEventListener("click", function () { stopAll("已停止。晚安。"); });
+
+  $("ambientBtn").addEventListener("click", toggleAmbient);
+
+  $("ventToggle").addEventListener("click", function () {
+    var form = $("ventForm");
+    if (form.classList.contains("hidden")) {
+      form.classList.remove("hidden");
+      try { $("userInput").focus(); } catch (e) {}
+    } else {
+      form.classList.add("hidden");
+    }
+  });
+
   $("sendBtn").addEventListener("click", send);
+
+  Player.addEventListener("ended", function () {
+    if (s.ambient || s.usingFallback) return;
+    try { Player.pause(); } catch (e) {}
+    stopNoise();
+    s.state = "ended";
+    setPlayLabel(false);
+    setStatus("晚安。");
+  });
+
+  Player.addEventListener("error", function () {
+    if (s.state === "playing" && !s.ambient && !s.usingFallback) startFallback();
+  });
+
+  Bed.addEventListener("error", function () {
+    if (s.state === "playing" && s.ambient && !s.usingFallback) startFallback();
+  });
+
+  setPlayLabel(false);
 })();
 </script>
 </body>

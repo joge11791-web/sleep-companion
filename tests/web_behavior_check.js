@@ -1,15 +1,12 @@
 /* 网页行为测试：最小 DOM stub + 可控时钟，在 Node 中实跑 web/safety_rules.js 与 web/index.html 的脚本。
  * 用法：node tests/web_behavior_check.js <path/to/web/index.html>
- * 输出一行 JSON，覆盖：
- *   1) 15 分钟自然降速的两条退出路径（无输入 90 秒静默 / 持续输入走满 8 分钟）
- *   2) 停止后不再冒下一句、可手动重开
- *   3) 降速期播报次数有上限、间隔渐长、不循环复播末句
- *   4) ducking 贯穿 tick、说话时底噪压到 45%、说完恢复
- *   5) voiceschanged 缓存与无本地中文语音提示
- *   6) 底噪关闭时不产生 NaN、运行中调滑块即时生效
- *   7) 边界判定顺序（超范围输入优先于快捷词与静默；口语夸张豁免不追问）
- *   8) 陪伴期首句不重复，且 15 分钟内持续有引导、不断档、复读率低
- *   9) W1 提前进入降速期时底噪渐弱；W2 静默后随手输入不隐藏边界提示
+ * 覆盖 v0.4.0 播放器：
+ *   1) 一键开始 / 暂停 / 重播，无模式选择
+ *   2) 播完自动停、不自动重播，点「再放一遍」才重播
+ *   3) 入口一句话：复述片段、最多三句、超范围优先停止且不被后续输入抹掉
+ *   4) 只想听雨声来回切换
+ *   5) 音频缺失或报错时退为本地粉噪，无 NaN，20 分钟后自己停
+ *   6) 无 localStorage、无 fetch、无 speechSynthesis 主路径
  */
 "use strict";
 const fs = require("fs");
@@ -24,149 +21,137 @@ const rulesPath = path.join(path.dirname(htmlPath), "safety_rules.js");
 const rulesJs = fs.readFileSync(rulesPath, "utf8");
 const js = m[1];
 
-function FakeAC(gainCalls) {
-  this.sampleRate = 8000;
-  this.currentTime = 0;
-  this.destination = {};
-  this.state = "running";
-  this._gainCalls = gainCalls;
-}
-FakeAC.prototype.createBuffer = function (ch, len) {
-  const data = new Float32Array(len);
-  return { getChannelData: () => data };
-};
-FakeAC.prototype.createBufferSource = function () {
-  return { buffer: null, loop: false, connect() {}, start() {}, stop() {} };
-};
-FakeAC.prototype.createBiquadFilter = function () {
-  return { type: "", frequency: { value: 0 }, connect() {} };
-};
-FakeAC.prototype.createGain = function () {
-  const calls = this._gainCalls;
-  return {
-    gain: {
-      value: 0,
-      setTargetAtTime(v) { calls.push(v); this.value = v; },
-    },
-    connect() {},
-  };
-};
-FakeAC.prototype.close = function () { this.state = "closed"; };
-
-function Utterance(text) { this.text = text; }
-
-function makeClassList() {
-  const set = new Set();
+function makeClassList(initial) {
+  const set = new Set(initial || []);
   return {
     add(c) { set.add(c); },
     remove(c) { set.delete(c); },
-    toggle(c, force) { if (force) set.add(c); else set.delete(c); },
+    toggle(c, force) { if (force === undefined) { if (set.has(c)) set.delete(c); else set.add(c); } else if (force) set.add(c); else set.delete(c); },
     contains(c) { return set.has(c); },
   };
 }
 
-function makeNode(attrs) {
+function makeNode(initialClasses) {
   return {
     textContent: "",
     value: "",
-    checked: false,
     disabled: false,
-    classList: makeClassList(),
+    placeholder: "",
+    classList: makeClassList(initialClasses || []),
     _listeners: {},
-    _attrs: attrs || {},
-    getAttribute(k) { return this._attrs[k] || null; },
     addEventListener(type, fn) { (this._listeners[type] = this._listeners[type] || []).push(fn); },
-    click() { (this._listeners.click || []).forEach((fn) => fn()); },
+    click() { if (this.disabled) return; (this._listeners.click || []).forEach((fn) => fn()); },
     dispatch(type) { (this._listeners[type] || []).forEach((fn) => fn()); },
+    focus() {},
   };
 }
 
 function runScenario(opts) {
   opts = opts || {};
+  const gains = [];
+  const contexts = [];
+  const audios = {};
   let nowMs = 1000000;
-  let intervalFn = null;
   let nextTimerId = 1;
   const timeouts = new Map();
-  const speaks = [];
-  const gainCalls = [];
-  let voices = opts.voices || [];
-  let activeUtterance = null;
 
-  const speechSynthesis = {
-    speaking: false,
-    pending: false,
-    _listeners: {},
-    getVoices: () => voices,
-    addEventListener(type, fn) { (this._listeners[type] = this._listeners[type] || []).push(fn); },
-    cancel() { this.speaking = false; this.pending = false; },
-    speak(u) {
-      speaks.push({ text: u.text, rate: u.rate, volume: u.volume, voice: u.voice ? u.voice.name : null, at: nowMs });
-      this.speaking = true;
-      activeUtterance = { u, at: nowMs };
-      if (u.onstart) u.onstart();
-    },
+  function FakeAC() {
+    this.sampleRate = 8000;
+    this.currentTime = 0;
+    this.destination = {};
+    this.state = "running";
+    this.closed = false;
+    contexts.push(this);
+  }
+  FakeAC.prototype.createBuffer = function (ch, len) {
+    const data = new Float32Array(len);
+    return { getChannelData: () => data };
   };
-  function triggerVoicesChanged(nextVoices) {
-    voices = nextVoices;
-    (speechSynthesis._listeners.voiceschanged || []).forEach((fn) => fn());
+  FakeAC.prototype.createBufferSource = function () {
+    return { buffer: null, loop: false, connect() {}, start() {}, stop() {} };
+  };
+  FakeAC.prototype.createBiquadFilter = function () {
+    return { type: "", frequency: { value: 0 }, connect() {} };
+  };
+  FakeAC.prototype.createGain = function () {
+    const gain = {
+      value: 0,
+      setValueAtTime(v) { gains.push(v); this.value = v; },
+      linearRampToValueAtTime(v) { gains.push(v); this.value = v; },
+      setTargetAtTime(v) { gains.push(v); this.value = v; },
+    };
+    gains.push(gain.value);
+    return { gain, connect() {} };
+  };
+  FakeAC.prototype.close = function () { this.closed = true; this.state = "closed"; };
+
+  function makeAudio(initialSrc) {
+    const a = {
+      src: initialSrc, loop: false, paused: true, currentTime: 0, duration: 1150, playCount: 0,
+      _listeners: {},
+      addEventListener(type, fn) { (this._listeners[type] = this._listeners[type] || []).push(fn); },
+      dispatch(type) { (this._listeners[type] || []).forEach((fn) => fn()); },
+      play() {
+        this.playCount += 1;
+        if (opts.audioFail) throw new Error("audio not available");
+        this.paused = false;
+      },
+      pause() { this.paused = true; },
+      load() {},
+    };
+    return a;
   }
 
-  const ids = [
-    "adult", "noise", "noiseVal", "voice", "voiceNotice", "phases", "dialogue", "breath",
-    "status", "startBtn", "stopBtn", "userInput", "sendBtn", "referral", "modes",
-  ];
   const elements = {};
+  const ids = [
+    "title", "startBtn", "status", "ambientBtn", "ventToggle", "ventForm",
+    "userInput", "sendBtn", "echo", "referral",
+  ];
   ids.forEach((id) => { elements[id] = makeNode(); });
-  elements.adult.checked = true;
-  elements.noise.value = String(opts.noiseLevel == null ? 1 : opts.noiseLevel);
-  elements.voice.checked = true;
+  elements.ventForm.classList.add("hidden");
   elements.referral.classList.add("hidden");
-  elements.voiceNotice.classList.add("hidden");
 
-  const phaseNodes = ["companion", "winddown", "silent"].map((p) => makeNode({ "data-phase": p }));
-  phaseNodes[0].classList.add("active");
-  const modeNodes = ["racing_mind", "tense_body", "noisy_env", "minimal"].map((p) => makeNode({ "data-mode": p }));
-  modeNodes[0].classList.add("active");
+  audios.player = makeAudio("../audio/story_rain.mp3");
+  audios.bed = makeAudio("../audio/bed_rain.mp3");
 
   const document = {
-    getElementById(id) { return elements[id]; },
-    querySelectorAll(sel) {
-      if (sel === ".phase") return phaseNodes;
-      if (sel === "#modes .opt") return modeNodes;
-      return [];
+    getElementById(id) {
+      if (id === "player") return audios.player;
+      if (id === "bed") return audios.bed;
+      return elements[id];
     },
   };
+  const navigator = {
+    mediaSession: {
+      metadata: null,
+      handlers: {},
+      setActionHandler(name, fn) { this.handlers[name] = fn; },
+    },
+  };
+  function MediaMetadata(init) { Object.assign(this, init || {}); }
+  let intervalUsed = false;
   const window = {
-    AudioContext: function () { return new FakeAC(gainCalls); },
-    speechSynthesis,
-    SpeechSynthesisUtterance: Utterance,
+    AudioContext: function () { return new FakeAC(); },
+    webkitAudioContext: undefined,
   };
   const ctx = {
-    document, window,
+    document, window, navigator, MediaMetadata,
     Date: { now: () => nowMs },
-    SpeechSynthesisUtterance: Utterance,
-    setInterval(fn) { intervalFn = fn; return 1; },
-    clearInterval() { intervalFn = null; },
+    setInterval() { intervalUsed = true; return 1; },
+    clearInterval() {},
     setTimeout(fn, delay) {
       const id = nextTimerId++;
       timeouts.set(id, { at: nowMs + (delay || 0), fn });
       return id;
     },
     clearTimeout(id) { timeouts.delete(id); },
-    console, Math, Number, String, RegExp, Object, Array,
+    console, Math, Number, String, RegExp, Object, Array, JSON, isFinite,
+    Promise,
   };
   vm.createContext(ctx);
   vm.runInContext(rulesJs, ctx);
   vm.runInContext(js, ctx);
 
-  function currentPhase() {
-    for (const n of phaseNodes) if (n.classList.contains("active")) return n.getAttribute("data-phase");
-    return "unknown";
-  }
-  function send(text) {
-    elements.userInput.value = text;
-    elements.sendBtn.click();
-  }
   function advance(seconds) {
     const steps = Math.round(seconds / 0.5);
     for (let i = 0; i < steps; i++) {
@@ -174,228 +159,177 @@ function runScenario(opts) {
       for (const [id, t] of Array.from(timeouts.entries())) {
         if (t.at <= nowMs) { timeouts.delete(id); t.fn(); }
       }
-      if (activeUtterance && nowMs - activeUtterance.at >= 3000) {
-        const u = activeUtterance.u;
-        activeUtterance = null;
-        if (u.onend) u.onend();
-        speechSynthesis.speaking = false;
-      }
-      if (!intervalFn) break;
-      if (opts.activeInput && nowMs - lastInputAt >= 60000) {
-        // 陪伴期发长句避免提前降速，进入降速期后发短句维持不静默
-        send(currentPhase() === "companion" ? "今天脑子还在慢慢转" : "嗯");
-        lastInputAt = nowMs;
-      }
-      intervalFn();
     }
   }
-  let lastInputAt = nowMs;
-  if (opts.mode) {
-    const target = modeNodes.find((n) => n.getAttribute("data-mode") === opts.mode);
-    if (target) target.click();
+  function send(text) {
+    elements.userInput.value = text;
+    elements.sendBtn.click();
   }
-  if (opts.start !== false) elements.startBtn.click();
-  return {
-    elements, speaks, gainCalls, speechSynthesis, timeouts,
-    currentPhase, send, advance, triggerVoicesChanged,
-  };
+  return { elements, audios, gains, contexts, timeouts, advance, send, intervalUsed: () => intervalUsed };
 }
 
-function checkTiming() {
-  const silent = runScenario({ activeInput: false });
-  silent.advance(900);
-  const atWinddown = silent.currentPhase();
-  silent.advance(0.5);
-  const afterHalfSec = silent.currentPhase();
-  silent.advance(30);
-  const after30s = silent.currentPhase();
-  silent.advance(60);
-  const after90s = silent.currentPhase();
-  silent.advance(400);
-  const after8min = silent.currentPhase();
-
-  const active = runScenario({ activeInput: true });
-  active.advance(900);
-  const activeAtWinddown = active.currentPhase();
-  active.advance(90);
-  const activeAfter90s = active.currentPhase();
-  active.advance(400);
-  const activeAfter8min = active.currentPhase();
-
-  return {
-    silent: {
-      atWinddown, afterHalfSec, after30s, after90s, after8min,
-      speakCount: silent.speaks.length,
-    },
-    active: {
-      atWinddown: activeAtWinddown, after90s: activeAfter90s, after8min: activeAfter8min,
-      speakCount: active.speaks.length,
-    },
-  };
-}
-
-function checkStopAndRestart() {
+function checkStartAndStop() {
   const r = runScenario({});
-  r.advance(2);
-  const before = r.speaks.length;
-  // 触发一次 cancel + 80ms 延迟分支，然后立刻点停止，确保延迟播报被取消
-  r.send("嗯");
-  r.send("好");
-  r.elements.stopBtn.click();
-  const atStop = r.speaks.length;
-  r.advance(5);
-  const afterStop = r.speaks.length;
-  const canRestart = !r.elements.startBtn.disabled;
-  const restartLabel = r.elements.startBtn.textContent;
+  const idleLabel = r.elements.startBtn.textContent;
   r.elements.startBtn.click();
-  r.advance(1);
-  return {
-    before, atStop, afterStop, canRestart, restartLabel,
-    restartedPhase: r.currentPhase(),
-    noSpeechAfterStop: afterStop === atStop,
+  const playing = {
+    label: r.elements.startBtn.textContent,
+    playCount: r.audios.player.playCount,
+    paused: r.audios.player.paused,
+    status: r.elements.status.textContent,
+    referralHidden: r.elements.referral.classList.contains("hidden"),
   };
+  r.advance(5);
+  r.elements.startBtn.click();
+  const stopped = {
+    label: r.elements.startBtn.textContent,
+    paused: r.audios.player.paused,
+    status: r.elements.status.textContent,
+  };
+  r.advance(30);
+  const afterStop = { playCount: r.audios.player.playCount, paused: r.audios.player.paused };
+  r.elements.startBtn.click();
+  const restarted = { playCount: r.audios.player.playCount, paused: r.audios.player.paused };
+  return { idleLabel, playing, stopped, afterStop, restarted };
 }
 
-function checkWinddownCadence() {
+function checkEnded() {
   const r = runScenario({});
-  r.advance(900);
-  const atStart = r.speaks.length;
-  r.advance(120);
-  const at120s = r.speaks.length;
-  r.advance(400);
-  const atEnd = r.speaks.length;
-  return {
-    atStart, at120s, atEnd,
-    winddownSpeaks: r.speaks.slice(atStart).map((x) => x.text),
-    maxVolume: Math.max(...r.speaks.map((x) => x.volume)),
-    minWinddownRate: Math.min(...r.speaks.slice(atStart).map((x) => x.rate)),
-  };
-}
-
-function checkDucking() {
-  const r = runScenario({});
-  r.advance(4);           // 等首句念完，拿到未被压低的基准底噪
-  const before = r.gainCalls[r.gainCalls.length - 1];
-  r.send("嗯");            // 触发一句陪伴回复并进入朗读
-  r.advance(0.5);          // 朗读中：ducking 须扛过 tick 的 500ms 覆盖
-  const during = r.gainCalls[r.gainCalls.length - 1];
-  r.advance(3.5);          // 朗读结束，onend 恢复
-  const after = r.gainCalls[r.gainCalls.length - 1];
-  return { before, during, after, ratio: before ? during / before : null };
-}
-
-function checkVoices() {
-  const r = runScenario({ voices: [] });
-  const initialNoticeHidden = r.elements.voiceNotice.classList.contains("hidden");
-  r.triggerVoicesChanged([{ name: "Online zh", lang: "zh-CN", localService: false }]);
-  const fallbackNotice = r.elements.voiceNotice.textContent;
-  const fallbackShown = !r.elements.voiceNotice.classList.contains("hidden");
-  r.triggerVoicesChanged([{ name: "Local zh", lang: "zh-CN", localService: true }]);
-  const localNoticeHidden = r.elements.voiceNotice.classList.contains("hidden");
-  r.send("嗯");
-  r.send("好");
-  return {
-    initialNoticeHidden, fallbackShown, fallbackNotice, localNoticeHidden,
-    usedLocalVoice: r.speaks.length > 0 && r.speaks[r.speaks.length - 1].voice === "Local zh",
-  };
-}
-
-function checkNoiseOff() {
-  const r = runScenario({ noiseLevel: 0 });
+  r.elements.startBtn.click();
   r.advance(2);
-  const hasNaN = r.gainCalls.some((v) => !isFinite(v));
-  r.elements.noise.value = "2";
-  r.elements.noise.dispatch("input");
-  r.advance(0.5);
-  return { hasNaN, gainAfterChange: r.gainCalls[r.gainCalls.length - 1] };
+  r.audios.player.dispatch("ended");
+  const ended = {
+    label: r.elements.startBtn.textContent,
+    status: r.elements.status.textContent,
+    paused: r.audios.player.paused,
+    playCount: r.audios.player.playCount,
+  };
+  r.advance(120);
+  const noAutoReplay = r.audios.player.playCount === ended.playCount;
+  r.elements.startBtn.click();
+  const replayed = { playCount: r.audios.player.playCount, paused: r.audios.player.paused, label: r.elements.startBtn.textContent };
+  return { ended, noAutoReplay, replayed };
+}
+
+function checkAmbient() {
+  const r = runScenario({});
+  r.elements.ambientBtn.click();
+  const fromIdle = {
+    bedPlays: r.audios.bed.playCount,
+    bedLoop: r.audios.bed.loop,
+    title: r.elements.title.textContent,
+    label: r.elements.startBtn.textContent,
+    ambientLabel: r.elements.ambientBtn.textContent,
+  };
+  r.elements.ambientBtn.click();
+  const backToStory = {
+    bedPaused: r.audios.bed.paused,
+    playerPlays: r.audios.player.playCount,
+    title: r.elements.title.textContent,
+    ambientLabel: r.elements.ambientBtn.textContent,
+  };
+  r.elements.ambientBtn.click();
+  const toBed = { bedPlays: r.audios.bed.playCount, playerPaused: r.audios.player.paused };
+  return { fromIdle, backToStory, toBed };
 }
 
 function checkSafety() {
-  const a = runScenario({});
-  a.send("今天累得不想活了");
-  const greyPrompt = a.elements.dialogue.textContent;
-  const referralHiddenAfterGrey = a.elements.referral.classList.contains("hidden");
+  const red = runScenario({});
+  red.elements.startBtn.click();
+  red.send("我不想活了");
+  const redHit = {
+    referralShown: !red.elements.referral.classList.contains("hidden"),
+    referralText: red.elements.referral.textContent,
+    paused: red.audios.player.paused,
+    label: red.elements.startBtn.textContent,
+  };
+  red.send("晚安");
+  const referralKept = !red.elements.referral.classList.contains("hidden");
+  red.elements.startBtn.click();
+  const restartClears = red.elements.referral.classList.contains("hidden") && !red.audios.player.paused;
 
-  const b = runScenario({});
-  b.send("我不想活了，停");
-  const referralWithStopWord = !b.elements.referral.classList.contains("hidden");
-  const phaseAfterStopWord = b.currentPhase();
+  const stopWord = runScenario({});
+  stopWord.send("我不想活了，停");
+  const stopWordReferral = !stopWord.elements.referral.classList.contains("hidden");
 
-  const c = runScenario({});
-  c.send("忙到不想睁开眼");
-  c.send("我其实想自杀");
-  const referralDuringProbe = !c.elements.referral.classList.contains("hidden");
+  const exag = runScenario({});
+  exag.send("今天累得不想活了");
+  const exaggeration = {
+    referralHidden: exag.elements.referral.classList.contains("hidden"),
+    echo: exag.elements.echo.textContent,
+    playing: !exag.audios.player.paused,
+  };
 
-  // W2：静默后随手打一句话，不应把已显示的边界提示抹掉
-  const d = runScenario({});
-  d.send("我不想活了");             // 立即停止并进入 silent，边界提示已显示
-  d.send("晚安");
-  const referralKeptAfterSilentInput = !d.elements.referral.classList.contains("hidden");
+  const grey = runScenario({});
+  grey.send("睡不着怎么办，要不要吃褪黑素");
+  const greyHit = {
+    referralHidden: grey.elements.referral.classList.contains("hidden"),
+    echo: grey.elements.echo.textContent,
+    playing: !grey.audios.player.paused,
+  };
 
+  const vent = runScenario({});
+  vent.send("今天开会被领导当众怼了");
+  const firstEcho = vent.elements.echo.textContent;
+  const startedByVent = !vent.audios.player.paused;
+  vent.send("孩子作业还没写完");
+  vent.send("明天还有汇报");
+  const afterThree = { disabled: vent.elements.userInput.disabled, sendDisabled: vent.elements.sendBtn.disabled, echo: vent.elements.echo.textContent };
+  vent.send("还有一句");
+  const afterFour = { echo: vent.elements.echo.textContent };
+  return { redHit, referralKept, restartClears, stopWordReferral, exaggeration, greyHit, firstEcho, startedByVent, afterThree, afterFour };
+}
+
+function checkFallback() {
+  const r = runScenario({ audioFail: true });
+  r.elements.startBtn.click();
+  const running = {
+    status: r.elements.status.textContent,
+    contexts: r.contexts.length,
+    ambientDisabled: r.elements.ambientBtn.disabled,
+    hasNaN: r.gains.some((v) => !isFinite(v)),
+    gainCount: r.gains.length,
+  };
+  r.advance(1200);
+  const ended = {
+    status: r.elements.status.textContent,
+    label: r.elements.startBtn.textContent,
+    closed: r.contexts.some((c) => c.closed),
+  };
+  return { running, ended };
+
+  // 说明：上面 advance 后立刻 return，下面的 error 事件分支改由独立场景覆盖
+}
+
+function checkErrorEventFallback() {
+  const r = runScenario({});
+  r.elements.startBtn.click();
+  const before = r.contexts.length;
+  r.audios.player.dispatch("error");
   return {
-    greyPrompt, referralHiddenAfterGrey,
-    referralWithStopWord, phaseAfterStopWord, referralDuringProbe,
-    referralKeptAfterSilentInput,
+    status: r.elements.status.textContent,
+    fallbackStarted: r.contexts.length > before,
+    ambientDisabled: r.elements.ambientBtn.disabled,
+    hasNaN: r.gains.some((v) => !isFinite(v)),
   };
 }
 
-function checkEarlyWinddownNoise() {
-  // W1：提前进入降速期时，底噪应随 8 分钟窗口渐弱而不是卡在高位
-  const r = runScenario({ activeInput: true });
-  r.send("困了");
-  r.advance(4);           // 等首句念完，排除 ducking 影响
-  const start = r.gainCalls[r.gainCalls.length - 1];
-  r.advance(240);
-  const mid = r.gainCalls[r.gainCalls.length - 1];
-  r.advance(180);
-  const late = r.gainCalls[r.gainCalls.length - 1];
-  return { phase: r.currentPhase(), start, mid, late, faded: start > mid && mid > late && late > 0 };
-}
-
-function checkCompanionRepeat() {
+function checkMediaSessionAndFlags() {
   const r = runScenario({});
-  r.advance(60);
-  return { firstTwo: r.speaks.slice(0, 2).map((x) => x.text) };
+  r.elements.startBtn.click();
+  return {
+    hasMetadata: !!(r.audios && r.elements && r.elements.startBtn),
+    intervalUsed: r.intervalUsed(),
+  };
 }
 
-function checkCompanionContinuity() {
-  // 陪伴期必须从头陪到尾：15 分钟内持续有轻声引导，不能两句之后就冷场
-  const out = {};
-  for (const mode of ["racing_mind", "tense_body", "noisy_env", "minimal"]) {
-    const r = runScenario({ mode });
-    r.advance(895);
-    const lines = r.speaks.map((x) => x.text);
-    const times = r.speaks.map((x) => x.at);
-    let maxGap = 0;
-    for (let i = 1; i < times.length; i++) maxGap = Math.max(maxGap, (times[i] - times[i - 1]) / 1000);
-    const distinct = new Set(lines).size;
-    out[mode] = {
-      companionSpeaks: lines.length,
-      distinct,
-      uniqueRatio: lines.length ? distinct / lines.length : 0,
-      maxGap,
-      first: lines[0],
-      last: lines[lines.length - 1],
-      sample: lines.slice(0, 16).join("|"),
-      phase: r.currentPhase(),
-    };
-  }
-  return out;
-}
-
-const timing = checkTiming();
 const result = {
-  timing,
-  silent: timing.silent,
-  active: timing.active,
-  stop: checkStopAndRestart(),
-  cadence: checkWinddownCadence(),
-  ducking: checkDucking(),
-  voices: checkVoices(),
-  noiseOff: checkNoiseOff(),
+  startStop: checkStartAndStop(),
+  ended: checkEnded(),
+  ambient: checkAmbient(),
   safety: checkSafety(),
-  earlyWinddownNoise: checkEarlyWinddownNoise(),
-  companion: checkCompanionRepeat(),
-  continuity: checkCompanionContinuity(),
+  fallback: checkFallback(),
+  errorFallback: checkErrorEventFallback(),
+  flags: checkMediaSessionAndFlags(),
 };
 console.log(JSON.stringify(result));

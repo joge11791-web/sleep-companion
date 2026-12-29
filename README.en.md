@@ -1,78 +1,94 @@
-# Sleep Companion · Wind-Down (sleep-companion)
+# Sleep Companion · One Episode Tonight (sleep-companion)
 
-[![Live demo](https://img.shields.io/badge/Live%20demo-GitHub%20Pages-42617d)](https://joge11791-web.github.io/sleep-companion/)
+[![Try it live](https://img.shields.io/badge/try%20live-GitHub%20Pages-42617d)](https://joge11791-web.github.io/sleep-companion/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-7f9fc4)](LICENSE)
-[![Version](https://img.shields.io/badge/version-0.3.1-42617d)](CHANGELOG.md)
+[![Version](https://img.shields.io/badge/version-0.4.0-42617d)](CHANGELOG.md)
 
 👉 **[Try it live](https://joge11791-web.github.io/sleep-companion/)** · [简体中文](README.md) · [Install guide](INSTALL.md) · [Changelog](CHANGELOG.md)
 
-![Sleep Companion · Wind-Down](assets/sleep-companion-cover.png)
+![Sleep Companion](assets/sleep-companion-cover.png)
 
-Put the phone down, let the noise in your head soften. Fifteen minutes of quiet company, then it falls silent.
+One tap. One episode. Then it goes quiet on its own.
 
-An offline-first bedtime relaxation companion **Skill + runnable agent** for **adults 18+**.
-The core idea is not "an AI that chats all night" — it is **a companion that knows when to slow down and fall silent**.
+A bedtime wind-down **Skill + offline player** for **adults 18+**. The core idea is not "an AI that chats all night" — it is **a sound entrance that helps you put the phone down without thinking**.
 
-> **v0.3.1**: the companion phase no longer goes quiet after two lines. The offline page and CLI now run a full guidance script — about one gentle line every 20 seconds for 15 minutes, a distinct track per tonight-mode (letting thoughts pass / body scan / sound receding / minimal breathing), a one-line response when you speak, and a 34-line non-repeating wind-down pool with gaps stretching from 20s to 34s.
+> **v0.4.0**: rebuilt as "one tap, one episode, lockscreen-safe, stops itself". The page has a single button. A ~20-minute mixed voice-and-rain track has the slowdown baked in. Mode selection, visible countdowns and morning reviews are gone; an optional one-line "leave it at the door" and an ambient-only rain toggle are in. If the audio is missing, it falls back to locally synthesized soft rain.
 
-> **Scope boundary**: This is a relaxation / wind-down companion tool, **not a medical device**. It does not diagnose, treat, or alleviate insomnia disorder, and does not provide CBT-I prescription programs. It outputs *quiet*, not *clinical efficacy*. If you have persistent insomnia, please see a doctor.
+> **Boundary**: a relaxation companion, not a medical device. It offers quiet, not treatment. It does not diagnose, treat or claim to relieve insomnia; for ongoing sleep problems, see a clinician.
 
-## Design principles
+## What an insomnia sufferer actually needs
 
-- **No gender split**: Sleep onset mechanisms do not differ by gender; gender-based script defaults are both presumptuous and at odds with anti-discrimination requirements in China's *Interim Measures for Generative AI Services*. Voice tone is an optional preference, never inferred from gender.
-- **Age: one hard line only**: Adults 18+ only. No age or birthdate is collected; minors are not served.
-- **Segment by tonight's state, not demographics**: racing mind / tense body / noisy environment / minimal presence.
-- **Proactive wind-down state machine**: companionship ≤15 min → wind-down ≤8 min → complete silence overnight → one gentle suggestion next morning, no sleep scores.
-- **Deliberately outside anthropomorphic-interaction regulation**: no virtual persona, no character name, no cross-session memory, no proactive recall, ≤2–3 short sentences per reply, active fade-out within 15 minutes. See `references/05_安全与合规.md` for the regulatory boundary under the *Interim Measures for Anthropomorphic AI Interaction Services* (effective 2026-07-15).
-- **Clear boundaries**: only bedtime relaxation companionship. If a conversation goes beyond that scope, it stops and offers one gentle, fixed message — no analysis, no follow-up questions.
+- **One action to start**: no mode picking, no voice picking, no preference quiz. Tap "Start tonight" and it plays.
+- **Sound is the product**: one ~20-minute episode, slow, soft, low-information; pace, volume and sentence length ease down; it stops itself and does not replay.
+- **No interaction required**: no questions, no homework. If you want to say something, the one-line door is optional — one reflected fragment, at most three lines.
+- **No scoring, no tracking**: no sleep reports, no streaks, no morning review.
+- **Predictability beats novelty**: the same episode is meant to be replayed; ambient-only rain is one tap away; no nightly auto-rotation.
+
+## Four things on the page
+
+1. **Start tonight** — tap to play, tap to stop; when it ends it shows "Good night." and only replays if you ask.
+2. **Rain only** — switch to a seamless 60-second rain loop, switch back anytime.
+3. **Leave a line at the door** — optional, not saved; reflects one fragment without probing; capped at three lines.
+4. **Boundary notice** — out-of-scope input stops the sound and shows one fixed gentle line; later input does not hide it; "Start again" clears it.
+
+Lockscreen playback uses a single `<audio>` element plus the Media Session API, with no Web Audio graph on the story path, so mobile browsers keep playing in the background.
 
 ## Three ways to use it
 
-### 1. Command-line agent (offline, zero cost, try tonight)
+### 1. Web page (recommended, phone-friendly)
+
+- Online: <https://joge11791-web.github.io/sleep-companion/>
+- Offline: open `web/index.html`; audio loads same-origin, and if it is unavailable the page falls back to locally synthesized soft rain.
+- No account, no `localStorage`, no `fetch`, no saved chats; no network request besides loading the audio file.
+
+### 2. Install as a Skill
+
+`SKILL.md` keeps only `name` / `description` / `metadata` at the top level and can be imported into WorkBuddy, Doubao Work, Feishu, DeepSeek Harness, Cursor and Claude Code. The zip root contains `SKILL.md` directly (`dist/sleep-companion-skill.zip`); a marketplace-ready build with WorkBuddy's required fields is `dist/sleep-companion-skill-workbuddy.zip`. See [INSTALL.md](INSTALL.md).
+
+### 3. CLI (text fallback, zero dependencies)
 
 ```bash
-python scripts/agent.py --demo          # full wind-down walkthrough
-python scripts/agent.py --interactive   # interactive session
+python scripts/agent.py --demo
+python scripts/agent.py --interactive
 ```
 
-Python standard library only — no LLM API, no network, no disk writes. Replies come from fixed short templates to validate the *pacing and restraint* itself; in Skill mode, the host LLM provides the conversation.
+Standard library only, no LLM, no network, no persistence.
 
-### 2. Offline web prototype
+## Audio assets
 
-Open `web/index.html` directly in a browser (also hosted on GitHub Pages):
+The repository ships no large audio; the player reads [`audio/manifest.json`](audio/manifest.json):
 
-- 18+ gate + four "tonight" states + adjustable ambient sound (Web Audio real-time synthesis, no audio files, no copyright issues)
-- **Local speech narration**: prefers a system-local Chinese voice (falls back to the browser default with an on-page notice), rate `0.85` in companionship and `0.75→0.65` in wind-down, decreasing volume, 45% noise ducking while speaking, growing gaps between wind-down lines until they stop, and immediate cancellation with no late speech on stop; gracefully degrades to text when TTS is unavailable
-- 15 min companionship → 8 min wind-down with breathing cadence → overnight silence, with live state visualization
-- Local boundaries: out-of-scope input stops immediately with one gentle fixed message; everyday exaggeration is not misread
-- No app network requests, no accounts, no localStorage, no sleep scoring
+| File | Purpose | Spec |
+| --- | --- | --- |
+| `audio/story_rain.mp3` | Tonight's episode "Rainy Night Inn" | mono 48–64kbps, ~19–20 min, ~7–9MB |
+| `audio/bed_rain.mp3` | Rain only | mono 48kbps, seamless 60-second loop |
 
-### 3. Install as a Skill (portable)
-
-`SKILL.md` frontmatter keeps only `name` and `description` at the top level. Import the zip (`SKILL.md` at the archive root) into **Doubao Work / Feishu / WorkBuddy / Cursor / Claude Code**. See [INSTALL.md](INSTALL.md) for platform entry points.
+See [`audio/README.md`](audio/README.md) for the mixing spec: voice and rain are mixed into one track, the bed ducks under speech, and the slowdown curve and final fade are baked in. Audio files are not packed into the Skill zip.
 
 ## Project layout
 
 ```text
 .
-├── SKILL.md                        # Skill definition (portable frontmatter + host capability fallbacks)
-├── INSTALL.md                      # Multi-platform install guide
+├── SKILL.md                        # Skill definition (frontmatter + flow + venting + host fallbacks)
+├── INSTALL.md                      # Install guide and 30-second self-check
 ├── CHANGELOG.md                    # Release notes
-├── index.html                      # Root redirect to the web prototype
 ├── references/
-│   ├── 01_人群与模式设定.md          # Audience and mode selection
-│   ├── 02_陪伴期.md                  # Companionship phase
-│   ├── 03_降速期.md                  # Wind-down phase
-│   ├── 04_静默与晨间.md              # Silence and morning note
-│   └── 05_安全与合规.md              # Guardrails, compliance and referrals
+│   ├── 01_人群与今晚声音.md         # Audience, one-episode default, ambient option
+│   ├── 02_陪伴期.md                 # Text-fallback pacing
+│   ├── 03_降速期.md                 # Slowdown curve baked into audio
+│   ├── 04_静默与结束.md             # Auto-stop, no morning review
+│   └── 05_安全与合规.md             # Guardrails and compliance (internal)
+├── audio/
+│   ├── manifest.json               # Story, ambient bed, fallback
+│   └── README.md                   # Audio production and mixing spec
 ├── scripts/
-│   ├── state_machine.py            # Four-phase state machine (stdlib only)
+│   ├── state_machine.py            # Text-fallback state machine (stdlib only)
 │   ├── safety_check.py             # Whitelist / grey / red-line and banned-phrase checks
 │   └── agent.py                    # CLI agent
-├── web/index.html                  # Offline web agent (GitHub Pages ready)
+├── web/index.html                  # One-tap player (GitHub Pages ready)
 ├── web/safety_rules.js             # Internal boundary rules (code-only, never displayed)
-├── tests/test_dialogue.py          # Boundary, state-machine and parity self-tests
-├── tests/web_behavior_check.js     # Controllable-clock web behavior tests
+├── tests/test_dialogue.py          # Boundary, state-machine, player and parity self-tests
+├── tests/web_behavior_check.js     # Player behavior tests (DOM stub + controllable clock)
 ├── tests/check_public_copy.py      # Public-copy cleanliness and marketplace schema check
 └── LICENSE                         # MIT
 ```
@@ -85,14 +101,14 @@ python scripts/safety_check.py
 python tests/check_public_copy.py
 ```
 
-Self-tests cover the 18+ gate, multi-turn interactive input and automatic silence with no input, out-of-scope priority over shortcut words, 15-minute auto wind-down, silence after 90 seconds of quiet, colloquial-exaggeration exemption, banned-phrase detection, Python/web rule parity, controllable-clock web behavior (timing, speech cadence, ducking, voice fallback, no speech after stop, noise fade on early wind-down, noise-off NaN safety, and offline guarantees), and public-copy cleanliness.
+Covers the 18+ gate, one-tap start/stop/replay, auto-stop without auto-replay, ambient toggle, the one-line door's reflection and three-line cap, out-of-scope priority and persistence of the notice, colloquial-exaggeration exemption, audio-missing/error fallback with NaN safety and auto-stop, no `setInterval` countdown, Python/web rule parity, and public-copy checks.
 
 ## Privacy & compliance
 
-- No gender, age, birthdate, or identity data is collected. Conversations are not persisted by default and can be cleared with one click.
-- Bedtime voice or text may contain sensitive personal information; before offering this to the public, obtain separate consent, apply data minimization, and label AI-generated content conspicuously.
-- If adapted into a standalone public product with anthropomorphic companion elements, you must add service terms, age verification, AI labeling, easy exit, complaint channels, and a pre-launch security assessment under the *Interim Measures for Anthropomorphic AI Interaction Services*.
-- Audio assets must be self-synthesized or properly licensed. API keys belong in environment variables only and must never be committed.
-- This repository and its compliance notes are not legal advice. Consult qualified counsel and re-check local regulatory requirements before any public launch.
+- No gender, age, birthday or identity collection; chats are not saved, reused or profiled.
+- Bedtime voice/chat may involve sensitive personal information; a public deployment needs separate consent, minimal collection and clear AI-content labelling.
+- If adapted into a standalone public product with anthropomorphic companion elements, add service terms, age verification, AI labelling, easy exit, complaint channels and a pre-launch assessment under the *Interim Measures for Anthropomorphic AI Interaction Services*.
+- Audio assets must be self-generated or licensed; API keys stay in environment variables.
+- This document is not legal advice; review with counsel and local regulators before a public launch.
 
 [简体中文](README.md) · [MIT License](LICENSE)

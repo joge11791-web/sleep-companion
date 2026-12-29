@@ -7,3 +7,8 @@ __pycache__/
 .DS_Store
 *.miora
 dist/
+
+# 本地音频样片与 prototype 不入库
+prototype/
+audio/*.mp3
+audio/*.wav

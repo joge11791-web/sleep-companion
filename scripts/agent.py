@@ -1,4 +1,4 @@
-"""睡前陪伴·降速入睡 · 命令行智能体（纯标准库，离线运行，不落盘）。
+"""睡前陪伴·今晚一集 · 命令行智能体（纯标准库，离线运行，不落盘）。
 
 用法：
     python scripts/agent.py --demo           # 自动演示完整降速流程（无需交互）
@@ -234,7 +234,7 @@ def _handle(
 
 def run_demo() -> None:
     print("=" * 60)
-    print("睡前陪伴·降速入睡  |  命令行智能体演示")
+    print("睡前陪伴·今晚一集  |  命令行智能体演示")
     print("=" * 60)
     _safe_say(DISCLAIMER)
     print()
@@ -274,7 +274,7 @@ def run_demo() -> None:
 def _read_setup() -> tuple[bool, str]:
     """读取成年确认与今晚状态，返回 (是否成年, 模式)。"""
     print("=" * 60)
-    print("睡前陪伴·降速入睡  |  离线运行 · 不联网 · 不落盘")
+    print("睡前陪伴·今晚一集  |  离线运行 · 不联网 · 不落盘")
     print("=" * 60)
     _safe_say(DISCLAIMER)
     ans = input("\n请确认「我已满 18 岁」（输入 y 确认）：").strip().lower()
@@ -367,7 +367,7 @@ def run_interactive(
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description="睡前陪伴·降速入睡（离线、不落盘）")
+    parser = argparse.ArgumentParser(description="睡前陪伴·今晚一集（离线、不落盘）")
     parser.add_argument("--demo", action="store_true", help="自动演示完整流程")
     parser.add_argument("--interactive", action="store_true", help="交互式运行")
     args = parser.parse_args()
