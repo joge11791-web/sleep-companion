@@ -133,6 +133,31 @@ class TestAgentAndWeb(unittest.TestCase):
         self.assertIn("先到这儿，安静躺着就好", out)
         self.assertIn("本内容为放松陪伴", out)
 
+    def test_web_winddown_timing_behavior(self):
+        """行为测试：15 分钟自然降速后不被立刻掐死；无输入 90 秒静默，持续输入走满 8 分钟。"""
+        import json
+        import shutil
+        import subprocess
+
+        node = shutil.which("node")
+        if not node:
+            self.skipTest("node not available")
+        root = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
+        res = subprocess.run(
+            [node, os.path.join(root, "tests", "web_behavior_check.js"),
+             os.path.join(root, "web", "index.html")],
+            capture_output=True, text=True, check=True,
+        )
+        data = json.loads(res.stdout)
+        silent, active = data["silent"], data["active"]
+        # 回归点：进入 winddown 后 0.5 秒与 30 秒必须仍在降速期
+        self.assertEqual(silent["atWinddown"], "winddown")
+        self.assertEqual(silent["afterHalfSec"], "winddown")
+        self.assertEqual(silent["after30s"], "winddown")
+        self.assertEqual(silent["after90s"], "silent")
+        self.assertEqual(active["after90s"], "winddown")
+        self.assertEqual(active["after8min"], "silent")
+
     def test_web_has_voice_and_guardrails_and_no_network(self):
         root = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
         with open(os.path.join(root, "web", "index.html"), encoding="utf-8") as f:

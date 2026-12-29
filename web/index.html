@@ -239,14 +239,22 @@
     setPhase("silent", msg || "先到这儿，安静躺着就好。");
   }
 
+  // 所有进入降速期的入口都走这里，统一重置静默计时基准与播报基准
+  function enterWinddown(text, ratio) {
+    var nowSec = Date.now() / 1000;
+    setPhase("winddown", text);
+    s.lastMsgAt = nowSec;
+    s.lastSpokenAt = nowSec;
+    s.turn = 1;
+    speakLine(text, "winddown", ratio == null ? 1 : ratio);
+  }
+
   function tick() {
     var nowSec = Date.now() / 1000;
     var elapsed = nowSec - s.startedAt;
     if (s.phase === "companion") {
       if (elapsed >= COMPANION_LIMIT) {
-        setPhase("winddown", WINDDOWN[0]);
-        s.turn = 1;
-        speakLine(WINDDOWN[0], "winddown", 1);
+        enterWinddown(WINDDOWN[0], 1);
       } else {
         $("status").textContent = "陪伴期 · 约 " + Math.ceil((COMPANION_LIMIT - elapsed) / 60) + " 分钟后主动降速";
         setNoiseGain(s.noiseCap * 0.8);
@@ -288,8 +296,7 @@
         box.classList.remove("hidden");
         return;
       }
-      $("dialogue").textContent = GREY_TEXT;
-      speakLine(GREY_TEXT, "winddown", 0.6);
+      enterWinddown(GREY_TEXT, 0.6);
       return;
     }
 
@@ -308,17 +315,13 @@
       return;
     }
     if (GREY.test(text)) {
-      setPhase("winddown", GREY_TEXT);
-      s.turn = 1;
-      speakLine(GREY_TEXT, "winddown", 0.8);
+      enterWinddown(GREY_TEXT, 0.8);
       return;
     }
     var short = text.length <= 4;
     s.shortCount = short ? s.shortCount + 1 : 0;
     if (s.shortCount >= 2 || /困了|别说话|安静|睡了/.test(text)) {
-      setPhase("winddown", WINDDOWN[0]);
-      s.turn = 1;
-      speakLine(WINDDOWN[0], "winddown", 1);
+      enterWinddown(WINDDOWN[0], 1);
       return;
     }
     var lines = COMPANION[s.mode];
