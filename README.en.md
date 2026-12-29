@@ -1,5 +1,7 @@
 # Sleep Companion · Wind-Down (sleep-companion)
 
+![Sleep Companion · Wind-Down](assets/sleep-companion-cover.png)
+
 An offline-first bedtime relaxation companion **Skill + runnable agent** for **adults 18+**.
 The core idea is not "an AI that chats all night" — it is **a companion that knows when to slow down and fall silent**.
 
