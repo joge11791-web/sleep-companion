@@ -7,7 +7,7 @@ description: >-
 metadata:
   display_name: 睡前陪伴·降速入睡
   display_name_en: Bedtime Companion
-  version: "0.2.1"
+  version: "0.3.0"
   author: Feng
   license: MIT
   homepage: https://joge11791-web.github.io/sleep-companion/

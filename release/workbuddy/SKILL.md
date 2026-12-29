@@ -3,8 +3,8 @@ name: sleep-companion
 display_name: 睡前陪伴·降速入睡
 display_name_en: Bedtime Companion
 description: "睡前放松陪伴与主动降速引导（非医疗器械，仅限18岁以上成年人）。当用户说睡不着、不想睡、哄我睡、陪我躺会儿、脑子停不下来、越刷手机越精神、刷手机停不下来、睡前聊会儿、换个安静点的声音时使用。15分钟陪伴→8分钟降速→彻底静默→次日一句提醒。"
-description_zh: "15 分钟陪你慢下来，然后安静下来。四阶段主动降速：陪伴 → 降速 → 静默。"
-description_en: "A gentle bedtime wind-down companion for adults 18+. Fifteen minutes of low-key company, then it goes quiet."
+description_zh: "15 分钟轻声陪伴，接着主动降速、音量渐弱，最后安静下来。四种今晚状态可选，全程离线、不保存对话；仅面向 18 岁以上成年人，非医疗器械。"
+description_en: "A gentle 15-minute wind-down for adults 18+. It slows down on its own, then goes quiet. Offline-first, no account, no chat history kept. Not a medical device."
 examples_zh:
 - "睡不着，陪我一会儿"
 - "越刷手机越精神"
