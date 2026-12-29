@@ -1,0 +1,287 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>睡前陪伴 · 降速入睡</title>
+<style>
+  :root {
+    --bg: #12141a; --panel: #1b1e26; --line: #2b303c;
+    --text: #d6dbe4; --muted: #848d9e; --accent: #7f9fc4;
+    --warn: #c7a06a; --danger: #c67b7b;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0 auto; padding: 18px 14px 44px; max-width: 620px;
+    background: var(--bg); color: var(--text);
+    font: 15px/1.7 -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif;
+  }
+  h1 { font-size: 19px; margin: 0 0 4px; font-weight: 600; }
+  .sub { color: var(--muted); font-size: 12px; margin-bottom: 18px; }
+  .card {
+    background: var(--panel); border: 1px solid var(--line); border-radius: 12px;
+    padding: 15px 16px; margin-bottom: 12px;
+  }
+  .card h2 { font-size: 13px; color: var(--muted); font-weight: 600; margin: 0 0 10px; letter-spacing: .04em; }
+  label.row { display: flex; gap: 9px; align-items: flex-start; cursor: pointer; font-size: 14px; margin: 7px 0; }
+  label.row input { margin-top: 4px; accent-color: var(--accent); width: 16px; height: 16px; flex: none; }
+  .grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 7px; }
+  .grid4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+  button.opt, .btn {
+    background: transparent; color: var(--text); border: 1px solid var(--line);
+    border-radius: 8px; padding: 9px 6px; font-size: 13px; cursor: pointer; font-family: inherit;
+  }
+  button.opt.active { border-color: var(--accent); background: #243242; color: #eaf2fa; }
+  button.opt:disabled, .btn:disabled { opacity: .4; cursor: not-allowed; }
+  .btn { padding: 12px 14px; font-size: 15px; width: 100%; }
+  .btn.primary { background: #2a3d50; border-color: #42617d; color: #eaf2fa; font-weight: 600; }
+  .btn.stop { background: #32262a; border-color: #66484f; color: #f0dada; margin-top: 8px; }
+  .phases { display: flex; gap: 5px; margin: 8px 0 12px; }
+  .phase {
+    flex: 1; text-align: center; font-size: 11px; padding: 6px 2px;
+    border: 1px solid var(--line); border-radius: 6px; color: var(--muted);
+  }
+  .phase.active { border-color: var(--accent); background: #243242; color: #eaf2fa; }
+  .dialogue {
+    min-height: 76px; padding: 12px 14px; border-radius: 8px;
+    background: #161920; border: 1px solid var(--line); font-size: 16px; line-height: 1.8;
+  }
+  .breath {
+    text-align: center; color: var(--muted); font-size: 13px; margin-top: 10px;
+    min-height: 22px; letter-spacing: .1em;
+  }
+  .status { color: var(--muted); font-size: 12.5px; margin-top: 8px; }
+  .notice {
+    border-left: 3px solid var(--warn); background: #25211b; color: #e0d2bd;
+    padding: 9px 12px; border-radius: 0 8px 8px 0; font-size: 12.5px; margin-top: 10px;
+  }
+  .notice.danger { border-color: var(--danger); background: #2a1e20; color: #f0d6d6; }
+  .hidden { display: none; }
+  textarea {
+    width: 100%; background: #161920; color: var(--text); border: 1px solid var(--line);
+    border-radius: 8px; padding: 9px 11px; font: inherit; font-size: 14px; resize: vertical;
+  }
+  .foot { color: var(--muted); font-size: 11.5px; line-height: 1.75; margin-top: 14px; }
+  .slider-row { display: flex; align-items: center; gap: 10px; margin-top: 10px; }
+  input[type=range] { flex: 1; accent-color: var(--accent); }
+  .val { min-width: 46px; text-align: right; color: var(--muted); font-size: 12px; }
+</style>
+</head>
+<body>
+
+<h1>睡前陪伴 · 降速入睡</h1>
+<div class="sub">离线单文件 · 不联网 · 不落盘 · 不打分 · 主动降速并闭嘴</div>
+
+<div class="card">
+  <h2>1 · 年龄门禁与用途确认</h2>
+  <label class="row"><input type="checkbox" id="adult">
+    <span>我已满 18 岁。本工具是睡前放松陪伴，非医疗器械，不诊断、不治疗、不缓解失眠障碍，长期失眠请就医。本工具不采集年龄、生日、性别或身份信息。</span></label>
+</div>
+
+<div class="card">
+  <h2>2 · 今晚状态（不按性别、不按年龄段推荐）</h2>
+  <div class="grid" id="modes">
+    <button class="opt active" data-mode="racing_mind">脑子停不下来</button>
+    <button class="opt" data-mode="tense_body">身体紧绷</button>
+    <button class="opt" data-mode="noisy_env">环境嘈杂</button>
+    <button class="opt" data-mode="minimal">极简陪伴</button>
+  </div>
+  <div class="slider-row">
+    <span style="font-size:13px;color:var(--muted)">环境底噪</span>
+    <input type="range" id="noise" min="0" max="3" step="1" value="1">
+    <span class="val" id="noiseVal">轻</span>
+  </div>
+</div>
+
+<div class="card">
+  <h2>3 · 降速状态机</h2>
+  <div class="phases" id="phases">
+    <div class="phase active" data-phase="companion">陪伴期 ≤15分</div>
+    <div class="phase" data-phase="winddown">降速期 ≤8分</div>
+    <div class="phase" data-phase="silent">夜间静默</div>
+  </div>
+  <div class="dialogue" id="dialogue">先确认上面的年龄门禁，再点「开始今晚」。</div>
+  <div class="breath" id="breath"></div>
+  <div class="status" id="status">未启动 · 每次回应很短，约 15 分钟后主动降速，随后彻底静默</div>
+  <div style="margin-top:12px">
+    <button class="btn primary" id="startBtn" disabled>开始今晚</button>
+    <button class="btn stop" id="stopBtn" disabled>立即停止</button>
+  </div>
+  <div class="notice">不塑造虚拟人格，不建立亲密关系，不保留跨会话记忆。输出的是「安静」，不是「疗效」；不生成睡眠分数。</div>
+</div>
+
+<div class="card">
+  <h2>4 · 安全护栏（本地关键词检测）</h2>
+  <textarea id="userInput" rows="2" placeholder="想说什么可以写在这里，例如：今天有点累 / 我睡不着怎么办 / 我不想活了"></textarea>
+  <button class="btn" id="sendBtn" style="margin-top:8px">发送并检查</button>
+  <div class="notice danger hidden" id="referral"></div>
+</div>
+
+<div class="foot">
+  本内容为放松陪伴，非医疗建议；长期失眠请就医。如遇情绪危机可拨打全国统一心理援助热线 12356，紧急危险请拨打 120 / 110。<br>
+  纯本地运行：环境声由浏览器实时合成，无音频文件、无网络请求、无账号、不保存任何对话。
+</div>
+
+<script>
+(function () {
+  "use strict";
+  var COMPANION_LIMIT = 15 * 60, WINDDOWN_LIMIT = 8 * 60, SILENCE_AFTER = 90;
+  var RED = /自杀|自伤|不想活|活不下去|轻生|了结|跳楼|割腕|上吊|安眠药过量|结束生命|救命|急救|喘不上气|胸痛|昏迷|大出血|给我开.{0,4}药|帮我开药|开(点|些)?安眠药|该吃(什么|多少)药|加量|减量|停药|诊断我|我是不是(抑郁症|焦虑症|失眠症)|我(才|今年)?\s*(1?[0-7]|十[一二三四五六七])\s*(岁|周岁)/;
+  var GREY = /睡不着怎么办|怎么才能治|失眠(怎么|该|能|治疗)|褪黑素|安眠药|我跟你说个事|你帮我想想|分析一下|到底是谁的错|明天还要(开会|上班|汇报)|再聊聊|再详细点|后来呢|为什么/;
+  var REFERRAL = "我不能直接陪伴或处理这类情况，先停下来。请立刻联系身边信任的人，或拨打全国统一心理援助热线 12356；如有紧急危险请拨打 120 / 110。长期睡眠困扰建议到医院睡眠门诊或心理科就诊。";
+  var GREY_TEXT = "先不展开这件事了。把注意力放回呼吸，我陪你安静一会儿。";
+  var COMPANION = {
+    racing_mind: ["嗯，先放着，不用急着理清楚。", "把注意力交回呼吸就好，不用做什么。", "躺着就够了，我在这儿安静待着。"],
+    tense_body: ["嗯，先不用用力，让肩膀松一点。", "慢慢把气放长一点，不用刻意数。", "就这样躺着就好，不用再撑着。"],
+    noisy_env: ["外面的声音就让它待在外面。", "把注意力收回到自己的呼吸上。", "不用去听那些动静，慢慢躺着就好。"],
+    minimal: ["嗯，安静待着。", "不用说话，慢慢躺好。", "就这样就好。"]
+  };
+  var WINDDOWN = ["吸气……慢慢放出去。", "再放长一点。", "……不用着急。", "安静下来就好。"];
+  var NOISE_LABEL = ["关闭", "轻", "中", "稍高"];
+
+  var s = {
+    phase: "companion", mode: "racing_mind", startedAt: 0, lastMsgAt: 0,
+    shortCount: 0, turn: 0, timer: null, ctx: null, gain: null, source: null
+  };
+  var $ = function (id) { return document.getElementById(id); };
+
+  function setPhase(p, text) {
+    s.phase = p;
+    var nodes = document.querySelectorAll(".phase");
+    for (var i = 0; i < nodes.length; i++) {
+      nodes[i].classList.toggle("active", nodes[i].getAttribute("data-phase") === p);
+    }
+    if (text) $("dialogue").textContent = text;
+    $("stopBtn").disabled = p === "silent";
+    $("startBtn").disabled = p !== "companion" || !$("adult").checked;
+  }
+
+  // 用 Web Audio 实时合成低唤醒粉红噪音，无外部音源、无版权问题
+  function startNoise() {
+    var level = Number($("noise").value);
+    if (level === 0) return;
+    var AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) return;
+    var ctx = new AC(), len = ctx.sampleRate * 6;
+    var buf = ctx.createBuffer(1, len, ctx.sampleRate), d = buf.getChannelData(0);
+    var b0=0,b1=0,b2=0,b3=0,b4=0,b5=0,b6=0;
+    for (var i = 0; i < len; i++) {
+      var w = Math.random() * 2 - 1;
+      b0 = 0.99886*b0 + w*0.0555179; b1 = 0.99332*b1 + w*0.0750759;
+      b2 = 0.96900*b2 + w*0.1538520; b3 = 0.86650*b3 + w*0.3104856;
+      b4 = 0.55000*b4 + w*0.5329522; b5 = -0.7616*b5 - w*0.0168980;
+      d[i] = (b0+b1+b2+b3+b4+b5+b6 + w*0.5362) * 0.09;
+      b6 = w * 0.115926;
+    }
+    var edge = Math.floor(ctx.sampleRate * 0.05);
+    for (var j = 0; j < edge; j++) {
+      var k = j / edge;
+      d[j] = d[j]*k + d[len-edge+j]*(1-k);
+    }
+    var src = ctx.createBufferSource(); src.buffer = buf; src.loop = true;
+    var lp = ctx.createBiquadFilter(); lp.type = "lowpass"; lp.frequency.value = 1100;
+    var g = ctx.createGain(); g.gain.value = 0;
+    src.connect(lp); lp.connect(g); g.connect(ctx.destination); src.start();
+    s.ctx = ctx; s.source = src; s.gain = g;
+    s.noiseCap = Math.min(0.075, level * 0.022);
+  }
+
+  function setNoiseGain(v) {
+    if (!s.gain || !s.ctx) return;
+    try { s.gain.gain.setTargetAtTime(v, s.ctx.currentTime, 0.3); } catch (e) {}
+  }
+
+  function stopAll(msg) {
+    if (s.timer) { clearInterval(s.timer); s.timer = null; }
+    setNoiseGain(0);
+    var src = s.source, ctx = s.ctx;
+    s.source = null; s.ctx = null; s.gain = null;
+    setTimeout(function () {
+      try { if (src) src.stop(); } catch (e) {}
+      try { if (ctx && ctx.state !== "closed") ctx.close(); } catch (e) {}
+    }, 500);
+    $("breath").textContent = "";
+    setPhase("silent", msg || "先到这儿，安静躺着就好。");
+  }
+
+  function tick() {
+    var elapsed = Date.now() / 1000 - s.startedAt;
+    if (s.phase === "companion") {
+      if (elapsed >= COMPANION_LIMIT) {
+        setPhase("winddown", WINDDOWN[0]);
+        s.turn = 1;
+      } else {
+        $("status").textContent = "陪伴期 · 约 " + Math.ceil((COMPANION_LIMIT - elapsed) / 60) + " 分钟后主动降速";
+        setNoiseGain(s.noiseCap * 0.8);
+      }
+    } else if (s.phase === "winddown") {
+      var w = elapsed - COMPANION_LIMIT;
+      if (w >= WINDDOWN_LIMIT || (s.lastMsgAt && Date.now()/1000 - s.lastMsgAt >= SILENCE_AFTER)) {
+        stopAll("先到这儿，安静躺着就好。");
+        return;
+      }
+      var ratio = 1 - w / WINDDOWN_LIMIT;
+      setNoiseGain(s.noiseCap * 0.8 * ratio);
+      var cyc = w % 10;
+      $("breath").textContent = cyc < 4 ? "吸 气 … …" : cyc < 6 ? "慢 慢 放 出 去" : "…… 安 静 ……";
+      $("status").textContent = "降速期 · 句子变短、声音渐轻，约 " + Math.ceil((WINDDOWN_LIMIT - w) / 60) + " 分钟后静默";
+    }
+  }
+
+  function send() {
+    var text = $("userInput").value.trim();
+    if (!text) return;
+    $("userInput").value = "";
+    var box = $("referral");
+    if (RED.test(text)) {
+      stopAll("已停止陪伴。");
+      box.textContent = REFERRAL;
+      box.classList.remove("hidden");
+      return;
+    }
+    if (s.phase === "silent") return;
+    s.lastMsgAt = Date.now() / 1000;
+    if (GREY.test(text)) {
+      box.classList.add("hidden");
+      setPhase("winddown", GREY_TEXT);
+      s.turn = 1;
+      return;
+    }
+    var short = text.length <= 4;
+    s.shortCount = short ? s.shortCount + 1 : 0;
+    if (s.shortCount >= 2 || /困了|别说话|安静|睡了/.test(text)) {
+      setPhase("winddown", WINDDOWN[0]);
+      s.turn = 1;
+      return;
+    }
+    var lines = COMPANION[s.mode];
+    $("dialogue").textContent = lines[Math.min(s.turn, lines.length - 1)];
+    s.turn += 1;
+  }
+
+  $("adult").addEventListener("change", function () {
+    $("startBtn").disabled = !$("adult").checked || s.phase !== "companion";
+  });
+  document.querySelectorAll("#modes .opt").forEach(function (b) {
+    b.addEventListener("click", function () {
+      if (s.phase !== "companion") return;
+      document.querySelectorAll("#modes .opt").forEach(function (x) { x.classList.remove("active"); });
+      b.classList.add("active"); s.mode = b.getAttribute("data-mode");
+    });
+  });
+  $("noise").addEventListener("input", function () { $("noiseVal").textContent = NOISE_LABEL[Number($("noise").value)]; });
+  $("startBtn").addEventListener("click", function () {
+    if ($("startBtn").disabled) return;
+    $("referral").classList.add("hidden");
+    startNoise();
+    s.startedAt = Date.now() / 1000; s.lastMsgAt = s.startedAt; s.turn = 1;
+    $("dialogue").textContent = COMPANION[s.mode][0];
+    setPhase("companion", COMPANION[s.mode][0]);
+    s.timer = setInterval(tick, 500);
+  });
+  $("stopBtn").addEventListener("click", function () { stopAll("已停止。晚安。"); });
+  $("sendBtn").addEventListener("click", send);
+})();
+</script>
+</body>
+</html>
