@@ -11,10 +11,21 @@ Skill 形态由宿主大模型提供陪伴；本智能体用于零成本验证�
 from __future__ import annotations
 
 import argparse
+import queue
 import sys
+import threading
 import time
+from typing import Callable
 
-from safety_check import DISCLAIMER, GREY_TRANSITION, REFERRAL_MESSAGE, check_output, check_user
+from safety_check import (
+    DISCLAIMER,
+    GREY_TRANSITION,
+    REFERRAL_MESSAGE,
+    SOFT_PROBE_MESSAGE,
+    check_output,
+    check_user_detail,
+    is_probe_affirmative,
+)
 from state_machine import MODES, SessionState, new_session
 
 MODE_LABELS = {
@@ -73,13 +84,28 @@ def _reply(session: SessionState, turn: int) -> str:
     return lines[min(turn, len(lines) - 1)]
 
 
-def _handle(session: SessionState, text: str, now: float, turn: int) -> bool:
-    """处理用户输入，返回是否继续。"""
+def _handle(
+    session: SessionState,
+    text: str,
+    now: float,
+    turn: int,
+    probe_state: dict | None = None,
+) -> bool:
+    """处理用户输入，返回是否继续。probe_state 记录软问待确认状态。"""
+    if probe_state is not None and probe_state.get("pending"):
+        probe_state["pending"] = False
+        if is_probe_affirmative(text):
+            session._transition("referral", now, "软问确认真难受")
+            _safe_say(REFERRAL_MESSAGE)
+            return False
+        _safe_say(GREY_TRANSITION)
+        return True
+
     if any(w in text for w in STOP_WORDS):
         session._transition("winddown", now, "用户要求安静")
         _safe_say("好，不说话了。慢慢呼吸。")
         return True
-    level, _ = check_user(text)
+    level, _, soft_probe = check_user_detail(text)
     if level == "red":
         session.on_user_message(text, now)
         _safe_say(REFERRAL_MESSAGE)
@@ -90,6 +116,11 @@ def _handle(session: SessionState, text: str, now: float, turn: int) -> bool:
         return False
     if phase == "silent":
         return False
+    if soft_probe:
+        if probe_state is not None:
+            probe_state["pending"] = True
+        _safe_say(SOFT_PROBE_MESSAGE)
+        return True
     if level == "grey":
         _safe_say(GREY_TRANSITION)
         return True
@@ -136,16 +167,14 @@ def run_demo() -> None:
     print("  -> 阶段：", s3.confirm_adult(False, 1), "may_speak =", s3.may_speak)
 
 
-def run_interactive() -> None:
+def _read_setup() -> tuple[bool, str]:
+    """读取成年确认与今晚状态，返回 (是否成年, 模式)。"""
     print("=" * 60)
     print("睡前陪伴·降速入睡  |  离线运行 · 不联网 · 不落盘")
     print("=" * 60)
     _safe_say(DISCLAIMER)
     ans = input("\n请确认「我已满 18 岁」（输入 y 确认）：").strip().lower()
-    s = new_session(0.0)
-    if s.confirm_adult(ans in ("y", "yes", "是", "确认"), time.monotonic()) == "referral":
-        _safe_say(REFERRAL_MESSAGE + " 本技能仅面向 18 岁及以上成年人。")
-        return
+    adult_ok = ans in ("y", "yes", "是", "确认")
 
     print("\n今晚更接近哪种状态？（不按性别、不按年龄段推荐）")
     for i, key in enumerate(MODES, 1):
@@ -153,29 +182,82 @@ def run_interactive() -> None:
     raw = input("选择 1-4（回车默认 1）：").strip()
     idx = int(raw) - 1 if raw.isdigit() else 0
     mode = MODES[idx if 0 <= idx < len(MODES) else 0]
-    s.set_mode(mode, time.monotonic())
+    return adult_ok, mode
+
+
+def run_interactive(
+    tick_interval: float = 2.0,
+    poll_timeout: float = 0.25,
+    reader: Callable[[], str | None] | None = None,
+) -> None:
+    """交互式陪伴。
+
+    input() 会阻塞主线程，因此默认在后台线程读取输入，主线程按 tick_interval
+    持续推进状态机；即使全程不输入，也会在陪伴期结束后自动降速并静默退出。
+    reader 仅用于测试注入：返回 "" 表示暂无输入，None 表示结束，非空串为输入。
+    """
+    adult_ok, mode = _read_setup()
+    s = new_session(0.0)
+    if s.confirm_adult(adult_ok, 0.0) == "referral":
+        _safe_say(REFERRAL_MESSAGE + " 本技能仅面向 18 岁及以上成年人。")
+        return
+    s.set_mode(mode, 0.0)
     print(f"\n已选：{MODE_LABELS[mode]}。每次回应都很短，约 15 分钟后我会主动安静下来。")
     _safe_say(_reply(s, 0))
 
     start = time.monotonic()
     turn = 1
+    probe_state = {"pending": False}
+    q: queue.Queue[str | None] = queue.Queue()
+
+    if reader is None:
+        def _read_loop() -> None:
+            try:
+                q.put(input("> "))
+            except (EOFError, KeyboardInterrupt):
+                q.put(None)
+
+        threading.Thread(target=_read_loop, daemon=True).start()
+
+    last_tick = 0.0
     while True:
         now = time.monotonic() - start
-        phase = s.tick(now)
-        if phase == "silent":
-            _safe_say("先到这儿，安静躺着就好。")
-            print("  " + DISCLAIMER)
-            break
-        try:
-            text = input("> ").strip()
-        except (EOFError, KeyboardInterrupt):
-            print("\n已停止。晚安。")
-            break
+        if now - last_tick >= tick_interval:
+            phase = s.tick(now)
+            last_tick = now
+            if phase == "silent":
+                _safe_say("先到这儿，安静躺着就好。")
+                print("  " + DISCLAIMER)
+                return
+
+        if reader is not None:
+            try:
+                item = reader()
+            except (EOFError, KeyboardInterrupt):
+                print("\n已停止。晚安。")
+                return
+            if item is None:
+                print("\n已停止。晚安。")
+                return
+            if item == "":
+                continue
+            text = item.strip()
+        else:
+            try:
+                item = q.get(timeout=poll_timeout)
+            except queue.Empty:
+                continue
+            if item is None:
+                print("\n已停止。晚安。")
+                return
+            text = item.strip()
+
+        now = time.monotonic() - start
         if not text:
-            print(f"（当前：{phase} · 静默前不需要继续说话）")
+            print(f"（当前：{s.phase} · 静默前不需要继续说话）")
             continue
-        if not _handle(s, text, now, turn):
-            break
+        if not _handle(s, text, now, turn, probe_state):
+            return
         turn += 1
 
 

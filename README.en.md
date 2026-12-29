@@ -1,5 +1,11 @@
 # Sleep Companion · Wind-Down (sleep-companion)
 
+[![Live demo](https://img.shields.io/badge/Live%20demo-GitHub%20Pages-42617d)](https://joge11791-web.github.io/sleep-companion/)
+[![License: MIT](https://img.shields.io/badge/License-MIT-7f9fc4)](LICENSE)
+[![Version](https://img.shields.io/badge/version-0.2.0-42617d)](CHANGELOG.md)
+
+👉 **[Try it live](https://joge11791-web.github.io/sleep-companion/)** · [简体中文](README.md) · [Install guide](INSTALL.md) · [Changelog](CHANGELOG.md)
+
 ![Sleep Companion · Wind-Down](assets/sleep-companion-cover.png)
 
 An offline-first bedtime relaxation companion **Skill + runnable agent** for **adults 18+**.
@@ -32,19 +38,22 @@ Python standard library only — no LLM API, no network, no disk writes. Replies
 Open `web/index.html` directly in a browser (also hosted on GitHub Pages):
 
 - 18+ gate + four "tonight" states + adjustable ambient sound (Web Audio real-time synthesis, no audio files, no copyright issues)
+- **Local speech narration**: browser TTS with rate `0.85→0.75→0.65`, monotonically decreasing volume, `……` breathing pauses, and immediate cancellation on silence; gracefully degrades to text when TTS is unavailable
 - 15 min companionship → 8 min wind-down with breathing cadence → overnight silence, with live state visualization
-- Local keyword guardrail: red-line input stops immediately with a fixed referral message
-- No network requests, no accounts, no localStorage, no sleep scoring
+- Local guardrails: explicit red-line input stops immediately with a fixed referral; colloquial exaggeration gets a soft probe instead of a false positive
+- No app network requests, no accounts, no localStorage, no sleep scoring
 
-### 3. Install as a WorkBuddy Skill
+### 3. Install as a Skill (portable)
 
-Package the directory as a zip (`SKILL.md` at the archive root), then import via **Experts · Skills · Connectors → Skills → Add Skill → Upload Skill**. It also works with other agents that support the `SKILL.md` format.
+`SKILL.md` frontmatter keeps only `name` and `description` at the top level. Import the zip (`SKILL.md` at the archive root) into **Doubao Work / Feishu / WorkBuddy / Cursor / Claude Code**. See [INSTALL.md](INSTALL.md) for platform entry points.
 
 ## Project layout
 
 ```text
 .
-├── SKILL.md                        # Skill definition (frontmatter + execution flow)
+├── SKILL.md                        # Skill definition (portable frontmatter + host capability fallbacks)
+├── INSTALL.md                      # Multi-platform install guide
+├── CHANGELOG.md                    # Release notes
 ├── index.html                      # Root redirect to the web prototype
 ├── references/
 │   ├── 01_人群与模式设定.md          # Audience and mode selection
@@ -68,7 +77,7 @@ python -m unittest discover -s tests -v
 python scripts/safety_check.py
 ```
 
-12 tests cover the 18+ gate, 15-minute auto wind-down, wind-down after two consecutive short replies, silence after 90 seconds of quiet, red-line referral, grey-list handling, banned-phrase detection, and offline web guarantees.
+14 tests cover the 18+ gate, automatic silence with no input in interactive mode, 15-minute auto wind-down, wind-down after two consecutive short replies, silence after 90 seconds of quiet, red-line referral, colloquial-exaggeration exemption and soft probe, banned-phrase detection, local speech narration, and offline web guarantees.
 
 ## Privacy & compliance
 

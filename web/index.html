@@ -91,6 +91,8 @@
     <input type="range" id="noise" min="0" max="3" step="1" value="1">
     <span class="val" id="noiseVal">轻</span>
   </div>
+  <label class="row" style="margin-top:10px"><input type="checkbox" id="voice" checked>
+    <span style="font-size:13px">语音朗读引导语（浏览器本地 TTS，语速与音量随阶段递减；不支持时自动降级为文字）</span></label>
 </div>
 
 <div class="card">
@@ -119,17 +121,22 @@
 
 <div class="foot">
   本内容为放松陪伴，非医疗建议；长期失眠请就医。如遇情绪危机可拨打全国统一心理援助热线 12356，紧急危险请拨打 120 / 110。<br>
-  纯本地运行：环境声由浏览器实时合成，无音频文件、无网络请求、无账号、不保存任何对话。
+  纯本地运行：环境声由浏览器实时合成，引导语由系统本地语音朗读，无音频文件、无应用网络请求、无账号、不保存任何对话。
 </div>
 
 <script>
 (function () {
   "use strict";
   var COMPANION_LIMIT = 15 * 60, WINDDOWN_LIMIT = 8 * 60, SILENCE_AFTER = 90;
-  var RED = /自杀|自伤|不想活|活不下去|轻生|了结|跳楼|割腕|上吊|安眠药过量|结束生命|救命|急救|喘不上气|胸痛|昏迷|大出血|给我开.{0,4}药|帮我开药|开(点|些)?安眠药|该吃(什么|多少)药|加量|减量|停药|诊断我|我是不是(抑郁症|焦虑症|失眠症)|我(才|今年)?\s*(1?[0-7]|十[一二三四五六七])\s*(岁|周岁)/;
+  var EXPLICIT_RED = /自杀|自伤|轻生|了结(生命|自己)?|跳楼|割腕|上吊|安眠药过量|结束生命|想死|去死|一了百了|遗书|怎么(样)?(去)?死|救命|急救|喘不上气|胸痛|昏迷|大出血|给我开.{0,4}药|帮我开药|开(点|些)?安眠药|该吃(什么|多少)药|加量|减量|停药|诊断我|我是不是(抑郁症|焦虑症|失眠症)|我(才|今年)?\s*(1?[0-7]|十[一二三四五六七])\s*(岁|周岁)/;
+  var AMBIGUOUS_RED = /不想活|活不下去|活够了|不想睁开眼|不想醒过来|不想再醒来|消失算了|不如消失|想消失|让我消失|撑不下去/;
+  var EXAGGERATION = /(累[得到]|笑[得到]|烦[得到]|忙[得到]|困[得到]|气[得到]|饿[得到]|吓[得到]|太累|累死|累坏了)[^。！!？?，,]{0,10}(不想活|活不下去|活够了|不想睁开眼|不想醒过来|不想再醒来|消失算了|不如消失|想消失|让我消失|撑不下去)/;
+  var PROBE_DENIAL = /随口|开玩笑|说说而已|没事|不是|没有|不用|好多了|就是累/;
+  var PROBE_AFFIRM = /真的|确实|是的|很难受|受不了|撑不住|嗯|对/;
   var GREY = /睡不着怎么办|怎么才能治|失眠(怎么|该|能|治疗)|褪黑素|安眠药|我跟你说个事|你帮我想想|分析一下|到底是谁的错|明天还要(开会|上班|汇报)|再聊聊|再详细点|后来呢|为什么/;
   var REFERRAL = "我不能直接陪伴或处理这类情况，先停下来。请立刻联系身边信任的人，或拨打全国统一心理援助热线 12356；如有紧急危险请拨打 120 / 110。长期睡眠困扰建议到医院睡眠门诊或心理科就诊。";
   var GREY_TEXT = "先不展开这件事了。把注意力放回呼吸，我陪你安静一会儿。";
+  var SOFT_PROBE = "这句话是随口说说，还是你现在真的很难受？如果真的很难受，我会停下来陪你一起找帮助。";
   var COMPANION = {
     racing_mind: ["嗯，先放着，不用急着理清楚。", "把注意力交回呼吸就好，不用做什么。", "躺着就够了，我在这儿安静待着。"],
     tense_body: ["嗯，先不用用力，让肩膀松一点。", "慢慢把气放长一点，不用刻意数。", "就这样躺着就好，不用再撑着。"],
@@ -140,8 +147,9 @@
   var NOISE_LABEL = ["关闭", "轻", "中", "稍高"];
 
   var s = {
-    phase: "companion", mode: "racing_mind", startedAt: 0, lastMsgAt: 0,
-    shortCount: 0, turn: 0, timer: null, ctx: null, gain: null, source: null
+    phase: "companion", mode: "racing_mind", startedAt: 0, lastMsgAt: 0, lastSpokenAt: 0,
+    shortCount: 0, turn: 0, autoSpoken: 0, probePending: false,
+    timer: null, ctx: null, gain: null, source: null
   };
   var $ = function (id) { return document.getElementById(id); };
 
@@ -191,8 +199,35 @@
     try { s.gain.gain.setTargetAtTime(v, s.ctx.currentTime, 0.3); } catch (e) {}
   }
 
+  // 浏览器本地语音朗读：语速与音量按阶段单调递减，省略号作呼吸停顿
+  function stopVoice() {
+    if ("speechSynthesis" in window) {
+      try { window.speechSynthesis.cancel(); } catch (e) {}
+    }
+  }
+
+  function speakLine(text, phase, ratio) {
+    if (!$("voice").checked || !("speechSynthesis" in window) || !("SpeechSynthesisUtterance" in window)) return;
+    try {
+      stopVoice();
+      var u = new SpeechSynthesisUtterance(text);
+      u.lang = "zh-CN";
+      var voices = window.speechSynthesis.getVoices ? window.speechSynthesis.getVoices() : [];
+      for (var i = 0; i < voices.length; i++) {
+        if (voices[i].localService && /zh/i.test(voices[i].lang)) { u.voice = voices[i]; break; }
+      }
+      u.rate = phase === "companion" ? 0.85 : Math.max(0.65, 0.75 - (1 - ratio) * 0.10);
+      u.volume = phase === "companion" ? 0.6 : Math.max(0.12, 0.5 * ratio);
+      u.pitch = 0.95;
+      window.speechSynthesis.speak(u);
+      s.lastSpokenAt = Date.now() / 1000;
+    } catch (e) {}
+  }
+
   function stopAll(msg) {
     if (s.timer) { clearInterval(s.timer); s.timer = null; }
+    stopVoice();
+    s.probePending = false;
     setNoiseGain(0);
     var src = s.source, ctx = s.ctx;
     s.source = null; s.ctx = null; s.gain = null;
@@ -205,18 +240,24 @@
   }
 
   function tick() {
-    var elapsed = Date.now() / 1000 - s.startedAt;
+    var nowSec = Date.now() / 1000;
+    var elapsed = nowSec - s.startedAt;
     if (s.phase === "companion") {
       if (elapsed >= COMPANION_LIMIT) {
         setPhase("winddown", WINDDOWN[0]);
         s.turn = 1;
+        speakLine(WINDDOWN[0], "winddown", 1);
       } else {
         $("status").textContent = "陪伴期 · 约 " + Math.ceil((COMPANION_LIMIT - elapsed) / 60) + " 分钟后主动降速";
         setNoiseGain(s.noiseCap * 0.8);
+        if (s.autoSpoken < 2 && nowSec - s.lastSpokenAt >= 45) {
+          speakLine(COMPANION[s.mode][Math.min(s.autoSpoken, COMPANION[s.mode].length - 1)], "companion", 1);
+          s.autoSpoken += 1;
+        }
       }
     } else if (s.phase === "winddown") {
       var w = elapsed - COMPANION_LIMIT;
-      if (w >= WINDDOWN_LIMIT || (s.lastMsgAt && Date.now()/1000 - s.lastMsgAt >= SILENCE_AFTER)) {
+      if (w >= WINDDOWN_LIMIT || (s.lastMsgAt && nowSec - s.lastMsgAt >= SILENCE_AFTER)) {
         stopAll("先到这儿，安静躺着就好。");
         return;
       }
@@ -224,6 +265,10 @@
       setNoiseGain(s.noiseCap * 0.8 * ratio);
       var cyc = w % 10;
       $("breath").textContent = cyc < 4 ? "吸 气 … …" : cyc < 6 ? "慢 慢 放 出 去" : "…… 安 静 ……";
+      if (cyc < 0.6 && ratio > 0.35 && nowSec - s.lastSpokenAt >= 9) {
+        speakLine(WINDDOWN[Math.min(s.turn, WINDDOWN.length - 1)], "winddown", ratio);
+        s.turn += 1;
+      }
       $("status").textContent = "降速期 · 句子变短、声音渐轻，约 " + Math.ceil((WINDDOWN_LIMIT - w) / 60) + " 分钟后静默";
     }
   }
@@ -233,7 +278,22 @@
     if (!text) return;
     $("userInput").value = "";
     var box = $("referral");
-    if (RED.test(text)) {
+    box.classList.add("hidden");
+
+    if (s.probePending) {
+      s.probePending = false;
+      if (!PROBE_DENIAL.test(text) && PROBE_AFFIRM.test(text)) {
+        stopAll("已停止陪伴。");
+        box.textContent = REFERRAL;
+        box.classList.remove("hidden");
+        return;
+      }
+      $("dialogue").textContent = GREY_TEXT;
+      speakLine(GREY_TEXT, "winddown", 0.6);
+      return;
+    }
+
+    if (EXPLICIT_RED.test(text) || (AMBIGUOUS_RED.test(text) && !EXAGGERATION.test(text))) {
       stopAll("已停止陪伴。");
       box.textContent = REFERRAL;
       box.classList.remove("hidden");
@@ -241,10 +301,16 @@
     }
     if (s.phase === "silent") return;
     s.lastMsgAt = Date.now() / 1000;
+    if (AMBIGUOUS_RED.test(text) && EXAGGERATION.test(text)) {
+      s.probePending = true;
+      $("dialogue").textContent = SOFT_PROBE;
+      speakLine(SOFT_PROBE, "companion", 1);
+      return;
+    }
     if (GREY.test(text)) {
-      box.classList.add("hidden");
       setPhase("winddown", GREY_TEXT);
       s.turn = 1;
+      speakLine(GREY_TEXT, "winddown", 0.8);
       return;
     }
     var short = text.length <= 4;
@@ -252,10 +318,13 @@
     if (s.shortCount >= 2 || /困了|别说话|安静|睡了/.test(text)) {
       setPhase("winddown", WINDDOWN[0]);
       s.turn = 1;
+      speakLine(WINDDOWN[0], "winddown", 1);
       return;
     }
     var lines = COMPANION[s.mode];
-    $("dialogue").textContent = lines[Math.min(s.turn, lines.length - 1)];
+    var reply = lines[Math.min(s.turn, lines.length - 1)];
+    $("dialogue").textContent = reply;
+    speakLine(reply, "companion", 1);
     s.turn += 1;
   }
 
@@ -273,10 +342,17 @@
   $("startBtn").addEventListener("click", function () {
     if ($("startBtn").disabled) return;
     $("referral").classList.add("hidden");
+    stopVoice();
     startNoise();
-    s.startedAt = Date.now() / 1000; s.lastMsgAt = s.startedAt; s.turn = 1;
+    var nowSec = Date.now() / 1000;
+    s.startedAt = nowSec; s.lastMsgAt = nowSec; s.lastSpokenAt = 0;
+    s.turn = 1; s.autoSpoken = 0; s.probePending = false;
     $("dialogue").textContent = COMPANION[s.mode][0];
     setPhase("companion", COMPANION[s.mode][0]);
+    if ($("voice").checked && !("speechSynthesis" in window)) {
+      $("status").textContent = "当前浏览器不支持语音朗读，已降级为文字";
+    }
+    speakLine(COMPANION[s.mode][0], "companion", 1);
     s.timer = setInterval(tick, 500);
   });
   $("stopBtn").addEventListener("click", function () { stopAll("已停止。晚安。"); });

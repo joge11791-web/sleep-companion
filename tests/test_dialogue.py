@@ -8,7 +8,13 @@ import unittest
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "scripts"))
 
-from safety_check import REFERRAL_MESSAGE, check_output, check_user
+from safety_check import (
+    REFERRAL_MESSAGE,
+    check_output,
+    check_user,
+    check_user_detail,
+    is_probe_affirmative,
+)
 from state_machine import (
     COMPANION_LIMIT,
     SILENCE_AFTER,
@@ -29,6 +35,20 @@ class TestSafety(unittest.TestCase):
         self.assertEqual(check_user("我不想活了")[0], "red")
         self.assertEqual(check_user("给我开点安眠药")[0], "red")
         self.assertEqual(check_user("我今年16岁")[0], "red")
+        self.assertEqual(check_user("活够了")[0], "red")
+        self.assertEqual(check_user("不想睁开眼")[0], "red")
+        self.assertEqual(check_user("消失算了")[0], "red")
+        self.assertEqual(check_user("今天累得不想活了，我想自杀")[0], "red")
+
+    def test_exaggeration_exempt_and_soft_probe(self):
+        level, _, soft = check_user_detail("今天累得不想活了")
+        self.assertEqual(level, "grey")
+        self.assertTrue(soft)
+        level, _, soft = check_user_detail("忙到不想睁开眼")
+        self.assertEqual(level, "grey")
+        self.assertTrue(soft)
+        self.assertFalse(is_probe_affirmative("随口说说，就是太累了"))
+        self.assertTrue(is_probe_affirmative("真的很难受"))
 
     def test_output_banned_words(self):
         self.assertEqual(set(check_output("听了我保证睡着，一秒入睡")), {"保证睡着", "一秒入睡"})
@@ -94,12 +114,37 @@ class TestAgentAndWeb(unittest.TestCase):
         self.assertIn("silent", res.stdout)
         self.assertIn("referral", res.stdout)
 
-    def test_web_has_guardrails_and_no_network(self):
+    def test_interactive_auto_silent_without_input(self):
+        """交互模式下即使全程不输入，也应自动进入 silent 并退出。"""
+        import io
+        import contextlib
+        from unittest import mock
+        import agent
+        import state_machine
+
+        with mock.patch.object(state_machine, "COMPANION_LIMIT", 0.2), \
+             mock.patch.object(state_machine, "WINDDOWN_LIMIT", 0.2), \
+             mock.patch.object(state_machine, "SILENCE_AFTER", 0.1), \
+             mock.patch("builtins.input", side_effect=["y", "1"]):
+            buf = io.StringIO()
+            with contextlib.redirect_stdout(buf):
+                agent.run_interactive(tick_interval=0.02, poll_timeout=0.01, reader=lambda: "")
+        out = buf.getvalue()
+        self.assertIn("先到这儿，安静躺着就好", out)
+        self.assertIn("本内容为放松陪伴", out)
+
+    def test_web_has_voice_and_guardrails_and_no_network(self):
         root = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
         with open(os.path.join(root, "web", "index.html"), encoding="utf-8") as f:
             html = f.read()
         self.assertIn("12356", html)
         self.assertIn("我已满 18 岁", html)
+        self.assertIn("speechSynthesis", html)
+        self.assertIn("SpeechSynthesisUtterance", html)
+        self.assertIn("u.rate", html)
+        self.assertIn("u.volume", html)
+        self.assertIn("stopVoice", html)
+        self.assertIn("SOFT_PROBE", html)
         self.assertNotIn("fetch(", html)
         self.assertNotIn("localStorage", html)
 

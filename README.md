@@ -1,10 +1,16 @@
 # 睡前陪伴·降速入睡（sleep-companion）
 
-[English](README.en.md) · [在线试玩](https://joge11791-web.github.io/sleep-companion/)
+[![在线试玩](https://img.shields.io/badge/在线试玩-GitHub%20Pages-42617d)](https://joge11791-web.github.io/sleep-companion/)
+[![License: MIT](https://img.shields.io/badge/License-MIT-7f9fc4)](LICENSE)
+[![Version](https://img.shields.io/badge/version-0.2.0-42617d)](CHANGELOG.md)
+
+👉 **[立即在线试玩](https://joge11791-web.github.io/sleep-companion/)** · [English](README.en.md) · [安装指南](INSTALL.md) · [更新日志](CHANGELOG.md)
 
 ![睡前陪伴 · 降速入睡](assets/sleep-companion-cover.png)
 
 一个面向 **18 岁及以上成年人** 的睡前放松陪伴 Skill + 可运行智能体。核心不是「会聊天的 AI」，而是「**会闭嘴、会降速的入睡引导者**」。
+
+> **v0.2.0**：补齐网页语音朗读（语速/音量递减、呼吸节拍、静默即停）、修复交互模式沉默不静默、优化红线误杀与漏判、frontmatter 去平台化并新增多平台安装指南。
 
 > **定位边界**：睡前放松陪伴工具，输出的是「安静」，不是「疗效」。**不是医疗器械**，不诊断、不治疗、不缓解失眠障碍，不提供 CBT-I 处方疗程。长期失眠请就医。
 
@@ -33,19 +39,22 @@ python scripts/agent.py --interactive   # 交互式走一遍今晚的陪伴
 直接用浏览器打开 `web/index.html`（也可通过 GitHub Pages 托管）：
 
 - 18+ 门禁 + 四种今晚状态 + 可调环境底噪（Web Audio 实时合成，无音频文件、无版权问题）
+- **语音朗读引导语**：浏览器本地 TTS，语速 `0.85→0.75→0.65`、音量单调递减、省略号作呼吸节拍，静默时立刻停止；不支持时自动降级为文字
 - 15 分钟陪伴 → 8 分钟降速 + 呼吸节奏 → 夜间静默，状态可视化
-- 本地关键词安全护栏：命中红线立即停止并输出固定转介话术
-- 无网络请求、无账号、无 localStorage、不打分
+- 本地安全护栏：明确红线立即停止并输出固定转介话术；口语夸张先软问分级，不误杀
+- 无应用网络请求、无账号、无 localStorage、不打分
 
-### 3. 安装为 WorkBuddy 技能
+### 3. 安装为 Skill（多平台通用）
 
-把整个目录打包成 zip（`SKILL.md` 在压缩包根目录），在「专家·技能·连接器 → 技能 → 添加技能 → 上传技能」导入即可；也可用于其他支持 `SKILL.md` 格式的 Agent。
+`SKILL.md` 顶层仅保留 `name` + `description`，可导入 **豆包工作 / 飞书 / WorkBuddy / Cursor / Claude Code**。打包 zip 要求根目录直接是 `SKILL.md`（`dist/sleep-companion-skill.zip` 已按此结构生成）。详细入口见 [INSTALL.md](INSTALL.md)。
 
 ## 目录结构
 
 ```text
 .
-├── SKILL.md                        # 技能定义（frontmatter + 执行流程）
+├── SKILL.md                        # 技能定义（通用 frontmatter + 执行流程 + 宿主降级表）
+├── INSTALL.md                      # 多平台安装入口与自检
+├── CHANGELOG.md                    # 版本变更
 ├── references/
 │   ├── 01_人群与模式设定.md
 │   ├── 02_陪伴期.md
@@ -67,6 +76,8 @@ python scripts/agent.py --interactive   # 交互式走一遍今晚的陪伴
 python -m unittest discover -s tests -v
 python scripts/safety_check.py
 ```
+
+14 项自检覆盖 18+ 门禁、交互模式无输入自动静默、15 分钟主动降速、连续两次短回复降速、安静 90 秒静默、红线转介、口语夸张豁免与软问分级、漏判词、禁用语、网页语音与无网络保证。
 
 ## 数据与合规
 
