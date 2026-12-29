@@ -4,6 +4,12 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0d0f14">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="睡前陪伴">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-512.png">
+<link rel="apple-touch-icon" href="icon-512.png">
 <title>睡前陪伴 · 今晚一集</title>
 <style>
   :root {
@@ -62,6 +68,7 @@
   .notice.danger { border-color: var(--danger); background: #271c1e; color: #efd8d8; }
   .hidden { display: none !important; }
   .foot { color: #5b6474; font-size: 11px; line-height: 1.85; text-align: center; padding-top: 6px; }
+  @media (prefers-reduced-motion: reduce) { .play { transition: none; } }
 </style>
 </head>
 <body>
@@ -73,18 +80,19 @@
 
   <section class="stage">
     <div class="title" id="title">今晚 · 雨夜客栈</div>
-    <button class="play" id="startBtn" type="button">开始今晚</button>
-    <div class="status" id="status">点一下就开始 · 可以锁屏 · 播完自己会停</div>
+    <button class="play" id="startBtn" type="button" aria-pressed="false">开始今晚</button>
+    <div class="status" id="status" role="status" aria-live="polite">点一下就开始 · 可以锁屏 · 播完自己会停</div>
     <div class="tips">点击开始即表示我已满 18 岁<br>放松陪伴，非医疗建议；长期睡不好请就医</div>
   </section>
 
   <div class="aux">
     <button class="link" id="ambientBtn" type="button">只想听雨声</button>
+    <button class="link hidden" id="switchBtn" type="button">换一集</button>
     <button class="link" id="ventToggle" type="button">有句话先放这儿</button>
   </div>
 
   <form class="vent hidden" id="ventForm">
-    <textarea id="userInput" rows="2" placeholder="一句话就好，不保存"></textarea>
+    <textarea id="userInput" rows="2" maxlength="200" placeholder="一句话就好，不保存"></textarea>
     <button class="send" id="sendBtn" type="button">放这儿</button>
     <div class="line" id="echo"></div>
   </form>
@@ -93,19 +101,22 @@
 
   <div class="foot">
     声音约 20 分钟，播完自动停；不保存对话，不建档案。<br>
-    离线或音频未就绪时，自动退为本地合成的轻雨声。
+    声音还没到时，会先下一场小雨陪着你。
   </div>
 </main>
 
-<audio id="player" preload="metadata" src="../audio/story_rain.mp3"></audio>
-<audio id="bed" preload="none" loop src="../audio/bed_rain.mp3"></audio>
+<audio id="player" preload="metadata" playsinline src="../audio/story_rain.mp3"></audio>
+<audio id="bed" preload="none" playsinline loop src="../audio/bed_rain.mp3"></audio>
 
 <script src="safety_rules.js"></script>
 <script>
 (function () {
   "use strict";
 
-  var STORY = { id: "rain", title: "雨夜客栈", src: "../audio/story_rain.mp3" };
+  // 多集时按数组顺序轮换；默认永远是第 1 集，不按日期自动换
+  var STORIES = [
+    { id: "rain", title: "雨夜客栈", src: "../audio/story_rain.mp3" }
+  ];
   var BED = { title: "轻雨声", src: "../audio/bed_rain.mp3" };
   var FALLBACK_MS = 20 * 60 * 1000;
   var MAX_VENT = 3;
@@ -118,6 +129,7 @@
   var GREY_TEXT = SAFETY_RULES.GREY_TEXT;
 
   var s = {
+    index: 0,             // 当前播放第几集（默认 0，永远先播第 1 集）
     state: "idle",        // idle | playing | paused | ended | stopped
     ambient: false,
     usingFallback: false,
@@ -131,7 +143,28 @@
   var Player = $("player");
   var Bed = $("bed");
 
+  function story() { return STORIES[s.index] || STORIES[0]; }
   function setStatus(t) { $("status").textContent = t; }
+
+  function setPlaybackState(v) {
+    try { if (navigator.mediaSession) navigator.mediaSession.playbackState = v; } catch (e) {}
+  }
+
+  function warmBed() {
+    try {
+      if (Bed.preload !== "auto") {
+        Bed.preload = "auto";
+        if (Bed.load) Bed.load();
+      }
+    } catch (e) {}
+  }
+
+  function syncSwitchBtn() {
+    var b = $("switchBtn");
+    if (!b) return;
+    if (STORIES.length > 1) b.classList.remove("hidden");
+    else b.classList.add("hidden");
+  }
 
   function setSrc(audio, src) {
     if (String(audio.src || "").indexOf(src) === -1) {
@@ -147,6 +180,7 @@
       : (s.state === "stopped" ? "重新开始"
       : (s.state === "paused" ? "继续" : "开始今晚")));
     if (b.classList) b.classList.toggle("playing", !!playing);
+    if (b.setAttribute) b.setAttribute("aria-pressed", playing ? "true" : "false");
   }
 
   // 门口一句话说到三句后输入框会锁上；凡是「重开今晚」都要恢复，否则重开后再也说不了话
@@ -161,6 +195,7 @@
   function markPlaying() {
     if (s.usingFallback) return;
     s.state = "playing";
+    setPlaybackState("playing");
     setPlayLabel(true);
     setStatus(s.ambient ? "今晚只下雨声 · 想停就点停止" : "正在播放 · 可以锁屏 · 播完自己会停");
   }
@@ -170,6 +205,7 @@
     if (s.state !== "playing" || s.usingFallback) return;
     if (isBed !== s.ambient) return;
     s.state = "paused";
+    setPlaybackState("paused");
     setPlayLabel(false);
     setStatus("已暂停 · 点一下继续");
   }
@@ -249,6 +285,7 @@
     try { Bed.pause(); } catch (e) {}
     s.usingFallback = true;
     s.state = "playing";
+    setPlaybackState("none");
     setPlayLabel(true);
     $("ambientBtn").disabled = true;
     if (startNoise()) {
@@ -265,8 +302,9 @@
       if (!("mediaSession" in navigator)) return;
       if (typeof MediaMetadata !== "undefined") {
         navigator.mediaSession.metadata = new MediaMetadata({
-          title: s.ambient ? BED.title : STORY.title,
-          artist: "睡前陪伴"
+          title: s.ambient ? BED.title : story().title,
+          artist: "睡前陪伴",
+          album: "雨夜系列"
         });
       }
       if (navigator.mediaSession.setActionHandler) {
@@ -278,6 +316,8 @@
   }
 
   function pauseCurrent() {
+    if (s.state !== "playing") return;
+    setPlaybackState("paused");
     try { if (s.ambient) Bed.pause(); else Player.pause(); } catch (e) {}
   }
 
@@ -300,15 +340,17 @@
     s.ambient = false;
     s.usingFallback = false;
     s.state = "playing";
+    try { Bed.pause(); } catch (e) {}
     Player.loop = false;
-    setSrc(Player, STORY.src);
+    setSrc(Player, story().src);
     try { Player.currentTime = 0; } catch (e) {}
     $("ambientBtn").disabled = false;
     $("ambientBtn").textContent = "只想听雨声";
-    $("title").textContent = "今晚 · " + STORY.title;
+    $("title").textContent = "今晚 · " + story().title;
     setPlayLabel(true);
     setStatus("正在播放 · 可以锁屏 · 播完自己会停");
     setupMediaSession();
+    warmBed();
     resume();
   }
 
@@ -316,6 +358,7 @@
     s.state = "idle";
     s.ambient = false;
     s.usingFallback = false;
+    setPlaybackState("none");
     try { Player.pause(); } catch (e) {}
     try { Bed.pause(); } catch (e) {}
     try { Player.currentTime = 0; } catch (e) {}
@@ -325,7 +368,7 @@
     Player.loop = false;
     $("ambientBtn").disabled = false;
     $("ambientBtn").textContent = "只想听雨声";
-    $("title").textContent = "今晚 · " + STORY.title;
+    $("title").textContent = "今晚 · " + story().title;
     setPlayLabel(false);
     if (label) setStatus(label);
   }
@@ -334,6 +377,7 @@
     s.state = "stopped";
     s.usingFallback = false;
     s.ambient = false;
+    setPlaybackState("none");
     try { Player.pause(); } catch (e) {}
     try { Bed.pause(); } catch (e) {}
     stopNoise();
@@ -354,11 +398,13 @@
       s.usingFallback = false;
       setSrc(Bed, BED.src);
       Bed.loop = true;
+      setPlaybackState("playing");
       setPlayLabel(true);
       $("ambientBtn").textContent = "换回今晚的一集";
       $("title").textContent = "今晚 · " + BED.title;
       setStatus("今晚只下雨声 · 想停就点停止");
       setupMediaSession();
+      warmBed();
       try {
         var b = Bed.play();
         if (b && typeof b.then === "function") { b.then(function () {}, function () { startFallback(); }); }
@@ -371,10 +417,12 @@
       s.ambient = true;
       setSrc(Bed, BED.src);
       Bed.loop = true;
+      setPlaybackState("playing");
       $("ambientBtn").textContent = "换回今晚的一集";
       $("title").textContent = "今晚 · " + BED.title;
       setStatus("今晚只下雨声 · 想停就点停止");
       setupMediaSession();
+      warmBed();
       try {
         var b2 = Bed.play();
         if (b2 && typeof b2.then === "function") { b2.then(function () {}, function () { startFallback(); }); }
@@ -382,14 +430,21 @@
     } else {
       try { Bed.pause(); } catch (e) {}
       s.ambient = false;
-      setSrc(Player, STORY.src);
+      setSrc(Player, story().src);
       Player.loop = false;
       $("ambientBtn").textContent = "只想听雨声";
-      $("title").textContent = "今晚 · " + STORY.title;
+      $("title").textContent = "今晚 · " + story().title;
       setStatus("正在播放 · 可以锁屏 · 播完自己会停");
       setupMediaSession();
       resume();
     }
+  }
+
+  // 换一集：点一下切到下一集并从头播；默认永远是第 1 集，不按日期自动换
+  function switchStory() {
+    if (STORIES.length < 2) return;
+    s.index = (s.index + 1) % STORIES.length;
+    startMain();
   }
 
   // 门口一句话：只复述一个片段，不追问、不展开、不保存
@@ -446,6 +501,7 @@
   });
 
   $("ambientBtn").addEventListener("click", toggleAmbient);
+  if ($("switchBtn")) $("switchBtn").addEventListener("click", switchStory);
 
   $("ventToggle").addEventListener("click", function () {
     var form = $("ventForm");
@@ -462,6 +518,7 @@
   Player.addEventListener("ended", function () {
     if (s.ambient || s.usingFallback) return;
     s.state = "ended";
+    setPlaybackState("none");
     try { Player.pause(); } catch (e) {}
     stopNoise();
     setPlayLabel(false);
@@ -485,6 +542,7 @@
   });
 
   setPlayLabel(false);
+  syncSwitchBtn();
 })();
 </script>
 </body>

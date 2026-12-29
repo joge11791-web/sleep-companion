@@ -2,7 +2,7 @@
 
 [![Try it live](https://img.shields.io/badge/try%20live-GitHub%20Pages-42617d)](https://joge11791-web.github.io/sleep-companion/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-7f9fc4)](LICENSE)
-[![Version](https://img.shields.io/badge/version-1.0.0-42617d)](CHANGELOG.md)
+[![Version](https://img.shields.io/badge/version-1.0.1-42617d)](CHANGELOG.md)
 
 👉 **[Try it live](https://joge11791-web.github.io/sleep-companion/)** · [简体中文](README.md) · [Install guide](INSTALL.md) · [Changelog](CHANGELOG.md)
 
@@ -11,6 +11,8 @@
 One tap. One episode. Then it goes quiet on its own.
 
 A bedtime wind-down **Skill + offline player** for **adults 18+**. The core idea is not "an AI that chats all night" — it is **a sound entrance that helps you put the phone down without thinking**.
+
+> **v1.0.1**: multi-episode ready and lockscreen polish. The page now reads stories from a `STORIES` array, ready for episodes 2 and 3 of the rainy-night series; with more than one episode a small "Swap episode" link appears (the first episode is always the default; nothing rotates by date). Playback state now syncs with the lockscreen / media panel, iOS gets `playsinline`, the rain bed is preloaded, the page can be added to the home screen (PWA icon), the offline note at the bottom reads softer, and the text fallback scripts now use 20 minutes instead of 15.
 
 > **v1.0.0**: first stable release. The first episode *Rainy Night Inn* is in place (19:47, voice and rain on one mixed track, with the slowdown, ducking and fade baked in) — tap "Start tonight" and it plays. A phone call that interrupts playback now switches the button to "Resume"; the optional one-line door can be reused after a restart; the audio manifest is checked against the page. One button, one episode, lockscreen-safe, stops itself.
 
@@ -30,6 +32,8 @@ A bedtime wind-down **Skill + offline player** for **adults 18+**. The core idea
 2. **Rain only** — switch to a seamless 60-second rain loop, switch back anytime.
 3. **Leave a line at the door** — optional, not saved; reflects one fragment without probing; capped at three lines.
 4. **Boundary notice** — out-of-scope input stops the sound and shows one fixed gentle line; later input does not hide it; "Start again" clears it.
+
+Once more episodes are in place, a small **"Swap episode"** link appears: the first episode is always the default, it only switches when tapped, never by date, and stays hidden while there is only one episode.
 
 Lockscreen playback uses a single `<audio>` element plus the Media Session API, with no Web Audio graph on the story path, so mobile browsers keep playing in the background.
 

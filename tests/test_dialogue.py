@@ -293,6 +293,44 @@ class TestAgentAndWeb(unittest.TestCase):
         self.assertEqual(ep["ambientResumed"]["label"], "停止")
         self.assertEqual(ep["ambientResumed"]["bedPlays"], 2)
 
+        # 锁屏/系统媒体面板的播放状态与页面一致
+        ps = data["playbackState"]
+        self.assertEqual(ps["playing"], "playing")
+        self.assertEqual(ps["stopped"], "none")
+        self.assertEqual(ps["paused"], "paused")
+        self.assertEqual(ps["resumed"], "playing")
+        self.assertEqual(ps["ended"], "none")
+        self.assertEqual(ps["fallback"], "none")
+        self.assertEqual(ps["bedPlaying"], "playing")
+        self.assertEqual(ps["bedPausedBySystem"], "paused")
+
+        # 多集：只有一集不显示「换一集」；多集时默认第 1 集，点一下才切、可回绕
+        ms = data["multiStory"]
+        self.assertTrue(ms["singleHidden"])
+        self.assertTrue(ms["shown"])
+        self.assertEqual(ms["second"]["title"], "今晚 · 雨夜渡船")
+        self.assertEqual(ms["second"]["src"], "../audio/story_ferry.mp3")
+        self.assertEqual(ms["second"]["plays"], 1)
+        self.assertEqual(ms["second"]["label"], "停止")
+        self.assertEqual(ms["third"]["title"], "今晚 · 雨夜书铺")
+        self.assertEqual(ms["third"]["src"], "../audio/story_shop.mp3")
+        self.assertEqual(ms["wrap"]["title"], "今晚 · 雨夜客栈")
+        self.assertEqual(ms["wrap"]["src"], "../audio/story_rain.mp3")
+        self.assertEqual(ms["wrap"]["plays"], 3)
+        self.assertTrue(ms["fromAmbient"]["bedPaused"])
+        self.assertFalse(ms["fromAmbient"]["playerPaused"])
+        self.assertEqual(ms["fromAmbient"]["playerSrc"], "../audio/story_ferry.mp3")
+        self.assertEqual(ms["fromAmbient"]["ambientLabel"], "只想听雨声")
+        self.assertEqual(ms["replaySame"]["title"], "今晚 · 雨夜渡船")
+        self.assertEqual(ms["replaySame"]["src"], "../audio/story_ferry.mp3")
+        self.assertEqual(ms["replaySame"]["plays"], 2)
+
+        # 媒体信息与雨声预加载
+        fl = data["flags"]
+        self.assertTrue(fl["hasMetadata"])
+        self.assertEqual(fl["album"], "雨夜系列")
+        self.assertTrue(fl["bedPreloaded"])
+
     def test_python_web_safety_parity(self):
         """Python 与网页两套本地正则对同一组样本给出一致的风险等级。"""
         import json
@@ -337,6 +375,10 @@ class TestAgentAndWeb(unittest.TestCase):
         self.assertIn("../audio/story_rain.mp3", html)
         self.assertIn("../audio/bed_rain.mp3", html)
         self.assertIn("mediaSession", html)
+        self.assertIn("playbackState", html)
+        self.assertIn("playsinline", html)
+        self.assertIn("换一集", html)
+        self.assertIn("manifest.webmanifest", html)
         self.assertIn("safety_rules.js", html)
         self.assertIn("先放这儿", html)
         self.assertNotIn("speechSynthesis", html)
@@ -360,12 +402,41 @@ class TestAgentAndWeb(unittest.TestCase):
         stories = manifest.get("stories")
         self.assertIsInstance(stories, list)
         self.assertGreaterEqual(len(stories), 1)
-        first = stories[0]
-        self.assertIn(first["file"], html)
-        self.assertIn(first["title"], html)
+        for st in stories:
+            self.assertIn(st["file"], html, f"页面缺少音频文件：{st['file']}")
+            self.assertIn(st["title"], html, f"页面缺少标题：{st['title']}")
+        self.assertIn("var STORIES = [", html)
         self.assertIn(manifest["ambient"]["file"], html)
         self.assertIn(manifest["ambient"]["title"], html)
         self.assertEqual(manifest["spec"]["channels"], 1)
+
+    def test_story_scripts_follow_format(self):
+        """新剧本入仓库前的格式闸门：20 段、约 2000–2400 字、无问句/感叹句/第一人称/引号对白。"""
+        import glob
+        import re
+
+        root = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
+        paths = sorted(glob.glob(os.path.join(root, "audio", "script", "*.txt")))
+        self.assertGreaterEqual(len(paths), 1)
+        for p in paths:
+            name = os.path.basename(p)
+            with open(p, encoding="utf-8") as f:
+                lines = f.read().splitlines()
+            marks = [i for i, l in enumerate(lines) if re.fullmatch(r"\[\d\d\]", l.strip())]
+            self.assertEqual(len(marks), 20, f"{name} 应为 20 段")
+            self.assertEqual([lines[i].strip() for i in marks],
+                             [f"[{n:02d}]" for n in range(1, 21)], f"{name} 段标应连续 01–20")
+            body = "\n".join(lines[marks[0]:])
+            segs = re.split(r"\[\d\d\]", body)[1:]
+            counts = [len(re.sub(r"\s", "", s)) for s in segs]
+            total = sum(counts)
+            self.assertGreaterEqual(total, 1900, f"{name} 字数偏少：{total}")
+            self.assertLessEqual(total, 2450, f"{name} 字数偏多：{total}")
+            for n, c in enumerate(counts, 1):
+                self.assertGreaterEqual(c, 30, f"{name} 第 {n} 段过短")
+                self.assertLessEqual(c, 200, f"{name} 第 {n} 段过长")
+            for ch in ("我", "？", "！", "?", "!", "“", "”", "「", "」", '"'):
+                self.assertEqual(body.count(ch), 0, f"{name} 出现不允许的字符：{ch}")
 
 
 if __name__ == "__main__":

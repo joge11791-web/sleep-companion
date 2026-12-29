@@ -104,12 +104,13 @@ function runScenario(opts) {
 
   const elements = {};
   const ids = [
-    "title", "startBtn", "status", "ambientBtn", "ventToggle", "ventForm",
+    "title", "startBtn", "status", "ambientBtn", "switchBtn", "ventToggle", "ventForm",
     "userInput", "sendBtn", "echo", "referral",
   ];
   ids.forEach((id) => { elements[id] = makeNode(); });
   elements.ventForm.classList.add("hidden");
   elements.referral.classList.add("hidden");
+  elements.switchBtn.classList.add("hidden");
 
   audios.player = makeAudio("../audio/story_rain.mp3");
   audios.bed = makeAudio("../audio/bed_rain.mp3");
@@ -121,13 +122,18 @@ function runScenario(opts) {
       return elements[id];
     },
   };
-  const navigator = {
-    mediaSession: {
-      metadata: null,
-      handlers: {},
-      setActionHandler(name, fn) { this.handlers[name] = fn; },
-    },
+  const mediaSession = {
+    metadata: null,
+    playbackState: null,
+    handlers: {},
+    setActionHandler(name, fn) { this.handlers[name] = fn; },
   };
+  const navigator = { mediaSession };
+  let code = js;
+  if (opts.stories) {
+    code = js.replace(/var STORIES = \[[\s\S]*?\];/, "var STORIES = " + JSON.stringify(opts.stories) + ";");
+    if (code === js) throw new Error("STORIES injection failed");
+  }
   function MediaMetadata(init) { Object.assign(this, init || {}); }
   let intervalUsed = false;
   const window = {
@@ -150,7 +156,7 @@ function runScenario(opts) {
   };
   vm.createContext(ctx);
   vm.runInContext(rulesJs, ctx);
-  vm.runInContext(js, ctx);
+  vm.runInContext(code, ctx);
 
   function advance(seconds) {
     const steps = Math.round(seconds / 0.5);
@@ -165,7 +171,7 @@ function runScenario(opts) {
     elements.userInput.value = text;
     elements.sendBtn.click();
   }
-  return { elements, audios, gains, contexts, timeouts, advance, send, intervalUsed: () => intervalUsed };
+  return { elements, audios, gains, contexts, timeouts, advance, send, mediaSession, intervalUsed: () => intervalUsed };
 }
 
 function checkStartAndStop() {
@@ -317,10 +323,87 @@ function checkErrorEventFallback() {
 function checkMediaSessionAndFlags() {
   const r = runScenario({});
   r.elements.startBtn.click();
+  const meta = r.mediaSession.metadata || {};
   return {
-    hasMetadata: !!(r.audios && r.elements && r.elements.startBtn),
+    hasMetadata: !!(meta.title && meta.artist),
+    album: meta.album || "",
     intervalUsed: r.intervalUsed(),
+    bedPreloaded: r.audios.bed.preload === "auto",
   };
+}
+
+function checkPlaybackState() {
+  const r = runScenario({});
+  const idle = r.mediaSession.playbackState || "unset";
+  r.elements.startBtn.click();
+  const playing = r.mediaSession.playbackState;
+  r.elements.startBtn.click();
+  const stopped = r.mediaSession.playbackState;
+  r.elements.ambientBtn.click();
+  const bedPlaying = r.mediaSession.playbackState;
+  r.mediaSession.handlers.pause();
+  const bedPausedBySystem = r.mediaSession.playbackState;
+
+  const a = runScenario({});
+  a.elements.startBtn.click();
+  a.audios.player.paused = true;
+  a.audios.player.dispatch("pause");
+  const paused = a.mediaSession.playbackState;
+  a.elements.startBtn.click();
+  const resumed = a.mediaSession.playbackState;
+
+  const b = runScenario({});
+  b.elements.startBtn.click();
+  b.audios.player.dispatch("ended");
+  const ended = b.mediaSession.playbackState;
+
+  const d = runScenario({ audioFail: true });
+  d.elements.startBtn.click();
+  const fallback = d.mediaSession.playbackState;
+  return { idle, playing, stopped, bedPlaying, bedPausedBySystem, paused, resumed, ended, fallback };
+}
+
+function checkMultiStory() {
+  const single = runScenario({});
+  const singleHidden = single.elements.switchBtn.classList.contains("hidden");
+  single.elements.switchBtn.click();
+  const singleTitle = single.elements.title.textContent;
+
+  const stories = [
+    { id: "rain", title: "雨夜客栈", src: "../audio/story_rain.mp3" },
+    { id: "ferry", title: "雨夜渡船", src: "../audio/story_ferry.mp3" },
+    { id: "shop", title: "雨夜书铺", src: "../audio/story_shop.mp3" },
+  ];
+  const r = runScenario({ stories });
+  const shown = !r.elements.switchBtn.classList.contains("hidden");
+  const initialTitle = r.elements.title.textContent;
+  r.elements.switchBtn.click();
+  const second = {
+    title: r.elements.title.textContent, src: r.audios.player.src,
+    plays: r.audios.player.playCount, label: r.elements.startBtn.textContent,
+  };
+  r.elements.switchBtn.click();
+  const third = { title: r.elements.title.textContent, src: r.audios.player.src, plays: r.audios.player.playCount };
+  r.elements.switchBtn.click();
+  const wrap = { title: r.elements.title.textContent, src: r.audios.player.src, plays: r.audios.player.playCount };
+
+  // 雨声模式点「换一集」：离开雨声，直接播下一集
+  const a = runScenario({ stories });
+  a.elements.ambientBtn.click();
+  a.elements.switchBtn.click();
+  const fromAmbient = {
+    title: a.elements.title.textContent, bedPaused: a.audios.bed.paused,
+    playerPaused: a.audios.player.paused, playerSrc: a.audios.player.src,
+    ambientLabel: a.elements.ambientBtn.textContent,
+  };
+
+  // 播完再放一遍，仍是当前这一集
+  const b = runScenario({ stories });
+  b.elements.switchBtn.click();
+  b.audios.player.dispatch("ended");
+  b.elements.startBtn.click();
+  const replaySame = { title: b.elements.title.textContent, src: b.audios.player.src, plays: b.audios.player.playCount };
+  return { singleHidden, singleTitle, shown, initialTitle, second, third, wrap, fromAmbient, replaySame };
 }
 
 function checkVentReset() {
@@ -382,5 +465,7 @@ const result = {
   flags: checkMediaSessionAndFlags(),
   ventReset: checkVentReset(),
   externalPause: checkExternalPause(),
+  playbackState: checkPlaybackState(),
+  multiStory: checkMultiStory(),
 };
 console.log(JSON.stringify(result));

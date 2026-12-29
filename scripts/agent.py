@@ -306,7 +306,7 @@ def run_interactive(
         _safe_say(REFERRAL_MESSAGE + " 本技能仅面向 18 岁及以上成年人。")
         return
     s.set_mode(mode, 0.0)
-    print(f"\n已选：{MODE_LABELS[mode]}。每次回应都很短，约 15 分钟后我会主动安静下来。")
+    print(f"\n已选：{MODE_LABELS[mode]}。每次回应都很短，约 20 分钟后我会主动安静下来。")
     _safe_say(_reply(s, 0))
 
     start = time.monotonic()

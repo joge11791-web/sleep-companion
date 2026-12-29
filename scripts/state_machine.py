@@ -15,7 +15,7 @@ Phase = Literal["intake", "companion", "winddown", "silent", "morning", "referra
 
 MODES = ("racing_mind", "tense_body", "noisy_env", "minimal")
 
-COMPANION_LIMIT = 15 * 60      # 陪伴期上限 15 分钟
+COMPANION_LIMIT = 20 * 60      # 陪伴期上限 20 分钟（与音频约 20 分钟一致）
 WINDDOWN_LIMIT = 8 * 60        # 降速期上限 8 分钟
 SILENCE_AFTER = 90             # 安静 90 秒后进入静默
 SHORT_REPLY_MAX_CHARS = 4      # 连续两次 <=4 字短回复触发降速
@@ -84,7 +84,7 @@ class SessionState:
             return self.phase
         if self.phase == "companion":
             if now - self.phase_entered_at >= COMPANION_LIMIT:
-                self._transition("winddown", now, "陪伴期超时 15 分钟")
+                self._transition("winddown", now, "陪伴期超时 20 分钟")
         elif self.phase == "winddown":
             if now - self.phase_entered_at >= WINDDOWN_LIMIT:
                 self._transition("silent", now, "降速期结束")
