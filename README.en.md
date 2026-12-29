@@ -1,0 +1,79 @@
+# Sleep Companion · Wind-Down (sleep-companion)
+
+An offline-first bedtime relaxation companion **Skill + runnable agent** for **adults 18+**.
+The core idea is not "an AI that chats all night" — it is **a companion that knows when to slow down and fall silent**.
+
+> **Scope boundary**: This is a relaxation / wind-down companion tool, **not a medical device**. It does not diagnose, treat, or alleviate insomnia disorder, and does not provide CBT-I prescription programs. It outputs *quiet*, not *clinical efficacy*. If you have persistent insomnia, please see a doctor.
+
+## Design principles
+
+- **No gender split**: Sleep onset mechanisms do not differ by gender; gender-based script defaults are both presumptuous and at odds with anti-discrimination requirements in China's *Interim Measures for Generative AI Services*. Voice tone is an optional preference, never inferred from gender.
+- **Age: one hard line only**: Adults 18+ only. No age or birthdate is collected; minors are not served.
+- **Segment by tonight's state, not demographics**: racing mind / tense body / noisy environment / minimal presence.
+- **Proactive wind-down state machine**: companionship ≤15 min → wind-down ≤8 min → complete silence overnight → one gentle suggestion next morning, no sleep scores.
+- **Deliberately outside anthropomorphic-interaction regulation**: no virtual persona, no character name, no cross-session memory, no proactive recall, ≤2–3 short sentences per reply, active fade-out within 15 minutes. See `references/05_安全与合规.md` for the regulatory boundary under the *Interim Measures for Anthropomorphic AI Interaction Services* (effective 2026-07-15).
+- **Hard-coded safety guardrails**: self-harm / suicide expressions, medication or diagnosis requests, and minors immediately stop companionship and return a fixed referral message (12356 national psychological assistance hotline / 120 / 110).
+
+## Three ways to use it
+
+### 1. Command-line agent (offline, zero cost, try tonight)
+
+```bash
+python scripts/agent.py --demo          # full wind-down walkthrough
+python scripts/agent.py --interactive   # interactive session
+```
+
+Python standard library only — no LLM API, no network, no disk writes. Replies come from fixed short templates to validate the *pacing and restraint* itself; in Skill mode, the host LLM provides the conversation.
+
+### 2. Offline web prototype
+
+Open `web/index.html` directly in a browser (also hosted on GitHub Pages):
+
+- 18+ gate + four "tonight" states + adjustable ambient sound (Web Audio real-time synthesis, no audio files, no copyright issues)
+- 15 min companionship → 8 min wind-down with breathing cadence → overnight silence, with live state visualization
+- Local keyword guardrail: red-line input stops immediately with a fixed referral message
+- No network requests, no accounts, no localStorage, no sleep scoring
+
+### 3. Install as a WorkBuddy Skill
+
+Package the directory as a zip (`SKILL.md` at the archive root), then import via **Experts · Skills · Connectors → Skills → Add Skill → Upload Skill**. It also works with other agents that support the `SKILL.md` format.
+
+## Project layout
+
+```text
+.
+├── SKILL.md                        # Skill definition (frontmatter + execution flow)
+├── index.html                      # Root redirect to the web prototype
+├── references/
+│   ├── 01_人群与模式设定.md          # Audience and mode selection
+│   ├── 02_陪伴期.md                  # Companionship phase
+│   ├── 03_降速期.md                  # Wind-down phase
+│   ├── 04_静默与晨间.md              # Silence and morning note
+│   └── 05_安全与合规.md              # Guardrails, compliance and referrals
+├── scripts/
+│   ├── state_machine.py            # Four-phase state machine (stdlib only)
+│   ├── safety_check.py             # Whitelist / grey / red-line and banned-phrase checks
+│   └── agent.py                    # CLI agent
+├── web/index.html                  # Offline web agent (GitHub Pages ready)
+├── tests/test_dialogue.py          # Boundary and state-machine self-tests
+└── LICENSE                         # MIT
+```
+
+## Self-tests
+
+```bash
+python -m unittest discover -s tests -v
+python scripts/safety_check.py
+```
+
+12 tests cover the 18+ gate, 15-minute auto wind-down, wind-down after two consecutive short replies, silence after 90 seconds of quiet, red-line referral, grey-list handling, banned-phrase detection, and offline web guarantees.
+
+## Privacy & compliance
+
+- No gender, age, birthdate, or identity data is collected. Conversations are not persisted by default and can be cleared with one click.
+- Bedtime voice or text may contain sensitive personal information; before offering this to the public, obtain separate consent, apply data minimization, and label AI-generated content conspicuously.
+- If adapted into a standalone public product with anthropomorphic companion elements, you must add service terms, age verification, AI labeling, easy exit, complaint channels, and a pre-launch security assessment under the *Interim Measures for Anthropomorphic AI Interaction Services*.
+- Audio assets must be self-synthesized or properly licensed. API keys belong in environment variables only and must never be committed.
+- This repository and its compliance notes are not legal advice. Consult qualified counsel and re-check local regulatory requirements before any public launch.
+
+[简体中文](README.md) · [MIT License](LICENSE)
