@@ -8,7 +8,7 @@
  *   5) voiceschanged 缓存与无本地中文语音提示
  *   6) 底噪关闭时不产生 NaN、运行中调滑块即时生效
  *   7) 边界判定顺序（超范围输入优先于快捷词与静默；口语夸张豁免不追问）
- *   8) 陪伴期首句不重复
+ *   8) 陪伴期首句不重复，且 15 分钟内持续有引导、不断档、复读率低
  *   9) W1 提前进入降速期时底噪渐弱；W2 静默后随手输入不隐藏边界提示
  */
 "use strict";
@@ -100,7 +100,7 @@ function runScenario(opts) {
     addEventListener(type, fn) { (this._listeners[type] = this._listeners[type] || []).push(fn); },
     cancel() { this.speaking = false; this.pending = false; },
     speak(u) {
-      speaks.push({ text: u.text, rate: u.rate, volume: u.volume, voice: u.voice ? u.voice.name : null });
+      speaks.push({ text: u.text, rate: u.rate, volume: u.volume, voice: u.voice ? u.voice.name : null, at: nowMs });
       this.speaking = true;
       activeUtterance = { u, at: nowMs };
       if (u.onstart) u.onstart();
@@ -190,6 +190,10 @@ function runScenario(opts) {
     }
   }
   let lastInputAt = nowMs;
+  if (opts.mode) {
+    const target = modeNodes.find((n) => n.getAttribute("data-mode") === opts.mode);
+    if (target) target.click();
+  }
   if (opts.start !== false) elements.startBtn.click();
   return {
     elements, speaks, gainCalls, speechSynthesis, timeouts,
@@ -354,6 +358,31 @@ function checkCompanionRepeat() {
   return { firstTwo: r.speaks.slice(0, 2).map((x) => x.text) };
 }
 
+function checkCompanionContinuity() {
+  // 陪伴期必须从头陪到尾：15 分钟内持续有轻声引导，不能两句之后就冷场
+  const out = {};
+  for (const mode of ["racing_mind", "tense_body", "noisy_env", "minimal"]) {
+    const r = runScenario({ mode });
+    r.advance(895);
+    const lines = r.speaks.map((x) => x.text);
+    const times = r.speaks.map((x) => x.at);
+    let maxGap = 0;
+    for (let i = 1; i < times.length; i++) maxGap = Math.max(maxGap, (times[i] - times[i - 1]) / 1000);
+    const distinct = new Set(lines).size;
+    out[mode] = {
+      companionSpeaks: lines.length,
+      distinct,
+      uniqueRatio: lines.length ? distinct / lines.length : 0,
+      maxGap,
+      first: lines[0],
+      last: lines[lines.length - 1],
+      sample: lines.slice(0, 16).join("|"),
+      phase: r.currentPhase(),
+    };
+  }
+  return out;
+}
+
 const timing = checkTiming();
 const result = {
   timing,
@@ -367,5 +396,6 @@ const result = {
   safety: checkSafety(),
   earlyWinddownNoise: checkEarlyWinddownNoise(),
   companion: checkCompanionRepeat(),
+  continuity: checkCompanionContinuity(),
 };
 console.log(JSON.stringify(result));

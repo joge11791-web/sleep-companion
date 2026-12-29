@@ -2,7 +2,7 @@
 
 [![Live demo](https://img.shields.io/badge/Live%20demo-GitHub%20Pages-42617d)](https://joge11791-web.github.io/sleep-companion/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-7f9fc4)](LICENSE)
-[![Version](https://img.shields.io/badge/version-0.3.0-42617d)](CHANGELOG.md)
+[![Version](https://img.shields.io/badge/version-0.3.1-42617d)](CHANGELOG.md)
 
 👉 **[Try it live](https://joge11791-web.github.io/sleep-companion/)** · [简体中文](README.md) · [Install guide](INSTALL.md) · [Changelog](CHANGELOG.md)
 
@@ -12,6 +12,8 @@ Put the phone down, let the noise in your head soften. Fifteen minutes of quiet 
 
 An offline-first bedtime relaxation companion **Skill + runnable agent** for **adults 18+**.
 The core idea is not "an AI that chats all night" — it is **a companion that knows when to slow down and fall silent**.
+
+> **v0.3.1**: the companion phase no longer goes quiet after two lines. The offline page and CLI now run a full guidance script — about one gentle line every 20 seconds for 15 minutes, a distinct track per tonight-mode (letting thoughts pass / body scan / sound receding / minimal breathing), a one-line response when you speak, and a 34-line non-repeating wind-down pool with gaps stretching from 20s to 34s.
 
 > **Scope boundary**: This is a relaxation / wind-down companion tool, **not a medical device**. It does not diagnose, treat, or alleviate insomnia disorder, and does not provide CBT-I prescription programs. It outputs *quiet*, not *clinical efficacy*. If you have persistent insomnia, please see a doctor.
 

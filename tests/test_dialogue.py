@@ -201,16 +201,20 @@ class TestAgentAndWeb(unittest.TestCase):
         self.assertEqual(silent["after90s"], "silent")
         self.assertEqual(active["after90s"], "winddown")
         self.assertEqual(active["after8min"], "silent")
-        self.assertLessEqual(silent["speakCount"], 6)
-        # active 场景每分钟主动输入一句，陪伴期对话数自然增加，但降速期仍受 cadence 上限约束
-        self.assertLessEqual(active["speakCount"], 25)
+        # 陪伴期必须持续引导：15 分钟约 40 句（含降速期 3 句），既不能两句就冷场，也不能像聊天一样密
+        self.assertGreaterEqual(silent["speakCount"], 30)
+        self.assertLessEqual(silent["speakCount"], 60)
+        # active 场景每分钟主动输入一句，陪伴期回复数自然增加，但仍受节奏约束
+        self.assertGreaterEqual(active["speakCount"], 50)
+        self.assertLessEqual(active["speakCount"], 95)
         # 停止后零新增播报、可手动重开
         self.assertTrue(data["stop"]["noSpeechAfterStop"])
         self.assertTrue(data["stop"]["canRestart"])
         self.assertEqual(data["stop"]["restartedPhase"], "companion")
-        # B2 播报稀疏、句子不循环复用
-        self.assertLessEqual(data["cadence"]["atEnd"], 5)
+        # B2 降速期句子短、播报稀疏、逐句不重复；静默前只播 2–6 句
         lines = data["cadence"]["winddownSpeaks"]
+        self.assertGreaterEqual(len(lines), 2)
+        self.assertLessEqual(len(lines), 6)
         self.assertEqual(len(lines), len(set(lines)))
         # B3 ducking 压到 45% 且说完恢复
         self.assertAlmostEqual(data["ducking"]["ratio"], 0.45, places=2)
@@ -234,6 +238,21 @@ class TestAgentAndWeb(unittest.TestCase):
         self.assertTrue(saf["referralKeptAfterSilentInput"])
         # N6 陪伴期首句不重复
         self.assertNotEqual(data["companion"]["firstTwo"][0], data["companion"]["firstTwo"][1])
+        # v0.3.1 持续引导：四种状态在 15 分钟内都不冷场（最小 12 句、最大间隔受控、复读率低）
+        continuity = data["continuity"]
+        for mode, c in continuity.items():
+            self.assertEqual(c["phase"], "companion", mode)
+            if mode == "minimal":
+                self.assertGreaterEqual(c["companionSpeaks"], 12, mode)
+                self.assertLessEqual(c["maxGap"], 78, mode)
+            else:
+                self.assertGreaterEqual(c["companionSpeaks"], 35, mode)
+                self.assertLessEqual(c["maxGap"], 32, mode)
+            self.assertGreaterEqual(c["uniqueRatio"], 0.75, mode)
+        # 四种状态必须是各自的脚本，而不是同一套话术换皮
+        self.assertIn("额头", data["continuity"]["tense_body"]["sample"])
+        self.assertIn("云", data["continuity"]["racing_mind"]["sample"])
+        self.assertIn("声音", data["continuity"]["noisy_env"]["sample"])
 
     def test_python_web_safety_parity(self):
         """Python 与网页两套本地正则对同一组样本给出一致的风险等级。"""

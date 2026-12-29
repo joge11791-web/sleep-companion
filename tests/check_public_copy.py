@@ -71,7 +71,7 @@ def check_marketplace_skill() -> list[str]:
         if not fields.get(key):
             errors.append(f"上架版 frontmatter 缺少 {key}")
     if fields.get("version") and not re.fullmatch(r"\d+\.\d+\.\d+", fields["version"]):
-        errors.append("上架版 version 需为三段式，如 0.3.0")
+        errors.append("上架版 version 需为三段式，如 0.3.1")
     # YAML 冒号炸弹：未加引号的值里出现「半角冒号 + 空格」
     for key, val in fields.items():
         if ": " in val and not (val.startswith('"') and val.endswith('"')):

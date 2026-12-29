@@ -105,7 +105,7 @@
   </div>
   <div class="dialogue" id="dialogue">先确认上面的年龄门禁，再点「开始今晚」。</div>
   <div class="breath" id="breath"></div>
-  <div class="status" id="status">未启动 · 每次回应很短，约 15 分钟后主动降速，随后彻底静默</div>
+  <div class="status" id="status">未启动 · 陪伴期约每 20 秒一句轻声引导，约 15 分钟后主动降速，随后彻底静默</div>
   <div style="margin-top:12px">
     <button class="btn primary" id="startBtn" disabled>开始今晚</button>
     <button class="btn stop" id="stopBtn" disabled>立即停止</button>
@@ -130,7 +130,6 @@
 (function () {
   "use strict";
   var COMPANION_LIMIT = 15 * 60, WINDDOWN_LIMIT = 8 * 60, SILENCE_AFTER = 90;
-  var WINDDOWN_GAPS = [25, 35, 45];   // 降速期播报间隔逐段拉长，句子用尽即停
   var DUCK_FACTOR = 0.45;             // 说话时底噪压到 45%
   var EXPLICIT_RED = SAFETY_RULES.EXPLICIT_RED;
   var AMBIGUOUS_RED = SAFETY_RULES.AMBIGUOUS_RED;
@@ -138,19 +137,127 @@
   var GREY = SAFETY_RULES.GREY;
   var REFERRAL = SAFETY_RULES.REFERRAL;
   var GREY_TEXT = SAFETY_RULES.GREY_TEXT;
-  var COMPANION = {
-    racing_mind: ["嗯，先放着，不用急着理清楚。", "把注意力交回呼吸就好，不用做什么。", "躺着就够了，我在这儿安静待着。"],
-    tense_body: ["嗯，先不用用力，让肩膀松一点。", "慢慢把气放长一点，不用刻意数。", "就这样躺着就好，不用再撑着。"],
-    noisy_env: ["外面的声音就让它待在外面。", "把注意力收回到自己的呼吸上。", "不用去听那些动静，慢慢躺着就好。"],
-    minimal: ["嗯，安静待着。", "不用说话，慢慢躺好。", "就这样就好。"]
+
+  // ── 引导脚本：陪伴期 15 分钟连续轻声引导，不是几句固定话术 ──
+  // 每种状态一段独立脚本：开场 → 主体引导（卸念头 / 身体扫描 / 声音回收 / 极简呼吸）→ 共通安抚 → 呼吸提示穿插
+  var OPEN = {
+    racing_mind: ["嗯，我在。", "手机先放远一点……", "今晚不用把事情想明白。", "脑子还在转，也没关系。", "先跟着我，把气放慢一点。"],
+    tense_body: ["嗯，先躺好。", "让身体先落下去……", "不用再用力了。", "今天已经结束了。", "先把下巴松开一点……"],
+    noisy_env: ["嗯，我在。", "手机先扣过去……", "外面的声音，先不管它。", "把注意力收回来……", "我们只听自己的呼吸。"],
+    minimal: ["嗯。", "躺好就行。", "不用说话。", "跟着呼吸。", "……好。"]
   };
-  var WINDDOWN = ["吸气……慢慢放出去。", "再放长一点。", "……不用着急。", "安静下来就好。"];
+  var MAIN = {
+    racing_mind: [
+      "有念头来……就让它来。", "不用赶它走……", "把它当成路过的云……", "云飘过去……你不用跟着。",
+      "想不通的事……明天再说。", "今晚只要躺着……", "念头来了……看见它就好。", "不用跟着想下去……",
+      "它待一会儿……会自己走。", "你又想起什么了……也放回去。", "走神了也没关系……", "回来就好……",
+      "把注意力放回呼吸上……", "一次一次……慢慢来。"
+    ],
+    tense_body: [
+      "先把注意力放到额头……", "眉头松开……", "眼睛不用闭紧……", "让下巴落下一点……",
+      "牙齿不用咬着……", "舌头放软……", "肩膀……往下沉一点……", "右肩……松下来……",
+      "左肩……也松开……", "两只手……放在身侧就好……", "手心朝上……让它空着……", "胸口……不用绷着……",
+      "肚子……跟着呼吸起伏……", "后背……交给床……", "腰……松一点……", "两条腿……沉下去……",
+      "小腿……不用撑了……", "脚掌……放平……", "脚趾……松开……", "全身……都放下吧……"
+    ],
+    noisy_env: [
+      "外面的声音……让它待在外面。", "不开窗……也不去挡它。", "像听雨落在屋外……", "嗡一声……就让它嗡……",
+      "把注意力放到呼吸里……", "被子是稳的……", "床是稳的……", "身体也是稳的……",
+      "声音会远一点……", "再远一点……", "你只要躺着……", "剩下的交给夜里……",
+      "呼一口长气……", "让肩膀落下去……"
+    ],
+    minimal: [
+      "嗯。", "好。", "不用做什么。", "吸气……", "呼气……", "就这样。", "躺着就好。", "慢一点……",
+      "不用说话。", "安静待着。", "气放长一点……", "……嗯……", "再慢一点……", "不用回应……", "……好……", "放松……"
+    ]
+  };
+  var EXTRA = {
+    racing_mind: [
+      "把今天的事……一件件放下。", "先放下最沉的那件……", "其他的……明天再拿。", "你现在只需要躺在这里。",
+      "听着呼吸……", "别的都不用了……", "让它过去……", "……嗯……"
+    ],
+    tense_body: [
+      "呼一口气……把力气吐掉。", "哪里还绷着……就松哪里。", "不用绷着等明天……", "今晚不用撑了……",
+      "再松一点……", "陷进床里……", "被子会托住你……", "……嗯……"
+    ],
+    noisy_env: [
+      "把耳朵……收回来。", "从远处……收回来。", "贴着自己的呼吸……", "很近……",
+      "就这样待着……", "外面下雨也好……", "外面没声音也好……", "都行……"
+    ],
+    minimal: []
+  };
+  var GENERIC = [
+    "被子盖好……", "手机放远一点……", "房间安静下来了……", "今天到这儿了……", "剩下的事……明天再说。",
+    "不用想下一步……", "这样就可以了……", "床托着你……", "慢慢来……", "不着急……", "听着就好……", "安静一会儿……"
+  ];
+  var BREATH = ["吸气……", "慢慢呼出去……", "停一下……", "气放长一点……", "再来一次……", "不用数……"];
+
+  // 降速期句子池：句子更短、语义更空；逐句不重复，播报间隔从 20 秒渐拉到 34 秒
+  var WIND_POOL = [
+    "吸气……慢慢放出去。", "再放长一点……", "……呼……", "不用着急……", "肩膀落下去……", "气还长一点……",
+    "……慢慢来……", "安静下来就好。", "让肺自己动……", "不用管念头……", "手放松……", "脚放平……",
+    "……嗯……", "声音轻一点了。", "再轻一点……", "就这样躺着……", "……吸气……", "……呼气……",
+    "慢一点……", "再慢一点……", "不用回应我……", "……好……", "灯光暗下来……", "呼吸变细……",
+    "……放着就好……", "眉头松开……", "下巴松开……", "眼皮沉下来……", "被子很暖……", "床很稳……",
+    "剩下的交给夜里……", "……安静……", "睡着就睡着吧……", "……晚安……"
+  ];
+
+  // 用户开口时的回应池：按语义接住，不追问、不展开，避免千篇一律的「嗯」
+  var REPLY_KEYS = [
+    { re: /累|乏|疲惫|辛苦|困/, lines: ["嗯，累就先放着。", "今天够辛苦了……", "累就躺着，不用撑。"] },
+    { re: /烦|气|讨厌|委屈|难受|崩|哭/, lines: ["烦就先搁着……", "气一会儿也没事。", "先不用解决它……"] },
+    { re: /忙|加班|工作|上班|开会|汇报|项目|老板/, lines: ["忙了一天了……", "工作的事，明天再说。", "先停在这儿吧。"] },
+    { re: /脑子|想|停不下来|乱|焦虑|转/, lines: ["想个不停也正常……", "先不管它……", "让它转一会儿……"] },
+    { re: /睡不着|失眠|睡不|醒|翻来覆去/, lines: ["睡不着也没关系……", "躺着歇着也算休息。", "先把眼睛闭上……"] }
+  ];
+  var REPLY_DEFAULT = ["嗯……", "嗯，听见了。", "先放着……", "好……", "不用急着说……", "嗯，我在听。"];
   var NOISE_LABEL = ["关闭", "轻", "中", "稍高"];
+
+  // 把「开场 + 主体 + 共通」拼成一条能撑满 15 分钟的引导序列，呼吸提示穿插其间
+  function buildScript(mode) {
+    var seq;
+    if (mode === "minimal") {
+      seq = OPEN.minimal.concat(MAIN.minimal, GENERIC);
+    } else {
+      var base = (MAIN[mode] || []).concat(GENERIC, EXTRA[mode] || []);
+      seq = OPEN[mode].slice();
+      for (var i = 0; i < base.length; i++) {
+        seq.push(base[i]);
+        if (i % 2 === 1) seq.push(BREATH[Math.floor(i / 2) % BREATH.length]);
+      }
+    }
+    var out = [], total = 0, k = 0;
+    while (total < 1020) {
+      var g;
+      if (k === 0) g = 0;
+      else if (mode === "minimal") g = 46 + (k % 4) * 8;      // 极简模式约 46–70 秒一句
+      else g = 15 + (k % 5) * 3;                              // 其余约 15–27 秒一句
+      out.push({ t: seq[k % seq.length], g: g });
+      total += g;
+      k += 1;
+    }
+    return out;
+  }
+
+  function replyFor(text) {
+    for (var i = 0; i < REPLY_KEYS.length; i++) {
+      if (REPLY_KEYS[i].re.test(text)) {
+        var pool = REPLY_KEYS[i].lines;
+        var n = s.ridx[i] || 0;
+        s.ridx[i] = n + 1;
+        return pool[n % pool.length];
+      }
+    }
+    var m = s.ridx[99] || 0;
+    s.ridx[99] = m + 1;
+    return REPLY_DEFAULT[m % REPLY_DEFAULT.length];
+  }
 
   var s = {
     phase: "companion", mode: "racing_mind", startedAt: 0, windStartAt: 0,
     lastMsgAt: 0, lastSpokenAt: 0,
-    shortCount: 0, turn: 0, autoSpoken: 0, windSpoken: 0, nextWindAt: 0,
+    shortCount: 0, turn: 0, windSpoken: 0, nextWindAt: 0,
+    script: [], cIdx: 0, nextCAt: 0, ridx: {},
     timer: null, ctx: null, gain: null, source: null,
     noiseCap: 0, ducking: false, speakTimer: null, localVoice: null, voicesReady: false
   };
@@ -289,6 +396,7 @@
     setNoiseGain(0);
     var src = s.source, ctx = s.ctx;
     s.source = null; s.ctx = null; s.gain = null; s.noiseCap = 0; s.ducking = false; s.windStartAt = 0;
+    s.cIdx = 0; s.nextCAt = 0; s.ridx = {};
     setTimeout(function () {
       try { if (src) src.stop(); } catch (e) {}
       try { if (ctx && ctx.state !== "closed") ctx.close(); } catch (e) {}
@@ -298,7 +406,7 @@
   }
 
   function winddownGap() {
-    return WINDDOWN_GAPS[Math.min(s.windSpoken, WINDDOWN_GAPS.length - 1)];
+    return Math.min(34, 20 + s.windSpoken * 2);   // 20 → 22 → … → 34 秒，间隔只拉长不缩短
   }
 
   // 所有进入降速期的入口都走这里，统一重置静默计时、播报与底噪渐弱基准
@@ -309,7 +417,7 @@
     s.lastMsgAt = nowSec;
     s.lastSpokenAt = nowSec;
     s.turn = 1;
-    s.windSpoken = text === WINDDOWN[0] ? 1 : 0;
+    s.windSpoken = 1;
     s.nextWindAt = nowSec + winddownGap();
     speakLine(text, "winddown", ratio == null ? 1 : ratio);
   }
@@ -319,13 +427,18 @@
     var elapsed = nowSec - s.startedAt;
     if (s.phase === "companion") {
       if (elapsed >= COMPANION_LIMIT) {
-        enterWinddown(WINDDOWN[0], 1);
+        enterWinddown(WIND_POOL[0], 1);
       } else {
         $("status").textContent = "陪伴期 · 约 " + Math.ceil((COMPANION_LIMIT - elapsed) / 60) + " 分钟后主动降速";
         applyNoiseGain();
-        if (s.autoSpoken < 2 && nowSec - s.lastSpokenAt >= 45) {
-          speakLine(COMPANION[s.mode][Math.min(s.autoSpoken, COMPANION[s.mode].length - 1)], "companion", 1);
-          s.autoSpoken += 1;
+        if (nowSec >= s.nextCAt) {
+          var beat = s.script[s.cIdx];
+          if (!beat) beat = { t: BREATH[s.cIdx % BREATH.length], g: 22 };
+          s.cIdx += 1;
+          $("dialogue").textContent = beat.t;
+          speakLine(beat.t, "companion", 1);
+          var nb = s.script[s.cIdx];
+          s.nextCAt = nowSec + Math.max(6, nb ? nb.g : 22);
         }
       }
     } else if (s.phase === "winddown") {
@@ -338,8 +451,8 @@
       applyNoiseGain();
       var cyc = w % 10;
       $("breath").textContent = cyc < 4 ? "吸 气 … …" : cyc < 6 ? "慢 慢 放 出 去" : "…… 安 静 ……";
-      if (s.windSpoken < WINDDOWN.length && nowSec >= s.nextWindAt) {
-        var line = WINDDOWN[s.windSpoken];
+      if (s.windSpoken < WIND_POOL.length && nowSec >= s.nextWindAt) {
+        var line = WIND_POOL[s.windSpoken];
         s.windSpoken += 1;
         $("dialogue").textContent = line;
         speakLine(line, "winddown", ratio);
@@ -375,14 +488,15 @@
     var short = text.length <= 4;
     s.shortCount = short ? s.shortCount + 1 : 0;
     if (s.shortCount >= 2 || /困了|别说话|安静|睡了/.test(text)) {
-      enterWinddown(WINDDOWN[0], 1);
+      enterWinddown(WIND_POOL[0], 1);
       return;
     }
-    var lines = COMPANION[s.mode];
-    var reply = lines[Math.min(s.turn, lines.length - 1)];
+    var reply = replyFor(text);
     $("dialogue").textContent = reply;
     speakLine(reply, "companion", 1);
     s.turn += 1;
+    // 用户插话后把自动引导往后让一让，避免抢话
+    s.nextCAt = Date.now() / 1000 + 17;
   }
 
   $("adult").addEventListener("change", function () {
@@ -407,13 +521,16 @@
     startNoise();
     var nowSec = Date.now() / 1000;
     s.startedAt = nowSec; s.windStartAt = 0; s.lastMsgAt = nowSec; s.lastSpokenAt = nowSec;
-    s.turn = 1; s.autoSpoken = 1; s.windSpoken = 0; s.nextWindAt = 0;
-    $("dialogue").textContent = COMPANION[s.mode][0];
-    setPhase("companion", COMPANION[s.mode][0]);
+    s.turn = 1; s.windSpoken = 0; s.nextWindAt = 0; s.ridx = {}; s.shortCount = 0;
+    s.script = buildScript(s.mode);
+    s.cIdx = 1;
+    s.nextCAt = nowSec + (s.script[1] ? s.script[1].g : 18);
+    $("dialogue").textContent = s.script[0].t;
+    setPhase("companion", s.script[0].t);
     if ($("voice").checked && !("speechSynthesis" in window)) {
       $("status").textContent = "当前浏览器不支持语音朗读，已降级为文字";
     }
-    speakLine(COMPANION[s.mode][0], "companion", 1);
+    speakLine(s.script[0].t, "companion", 1);
     s.timer = setInterval(tick, 500);
   });
   $("stopBtn").addEventListener("click", function () { stopAll("已停止。晚安。"); });

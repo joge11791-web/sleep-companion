@@ -2,7 +2,7 @@
 
 [![在线试玩](https://img.shields.io/badge/在线试玩-GitHub%20Pages-42617d)](https://joge11791-web.github.io/sleep-companion/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-7f9fc4)](LICENSE)
-[![Version](https://img.shields.io/badge/version-0.3.0-42617d)](CHANGELOG.md)
+[![Version](https://img.shields.io/badge/version-0.3.1-42617d)](CHANGELOG.md)
 
 👉 **[立即在线试玩](https://joge11791-web.github.io/sleep-companion/)** · [English](README.en.md) · [安装指南](INSTALL.md) · [更新日志](CHANGELOG.md)
 
@@ -12,7 +12,7 @@
 
 一个面向 **18 岁及以上成年人** 的睡前放松陪伴 Skill + 可运行智能体。核心不是「会聊天的 AI」，而是「**会闭嘴、会降速的入睡引导者**」。
 
-> **v0.3.0**：安全口径收敛——对外只讲放松与安静，边界判定只留在程序里；顺手修完提前降速时底噪渐弱与静默后提示保留两处细节；两套技能包（通用版 + WorkBuddy 上架版）与全量自检同步更新。
+> **v0.3.1**：陪伴期不再两句就冷场——离线网页与 CLI 改为完整引导脚本，15 分钟内约每 20 秒一句从开场带到收束；四种状态各走各的主线（卸念头 / 身体扫描 / 声音回收 / 极简呼吸），用户开口时按内容接一句；降速期句子池 34 句不重复、间隔 20→34 秒逐句拉长。
 
 > **定位边界**：睡前放松陪伴工具，输出的是「安静」，不是「疗效」。**不是医疗器械**，不诊断、不治疗、不缓解失眠障碍，不提供 CBT-I 处方疗程。长期失眠请就医。
 
