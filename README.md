@@ -6,6 +6,10 @@
 
 👉 **[立即在线试玩](https://joge11791-web.github.io/sleep-companion/)** · [English](README.en.md) · [安装指南](INSTALL.md) · [更新日志](CHANGELOG.md)
 
+**获取方式**
+- **安卓**：在 [v1.3.2-android Release](https://github.com/joge11791-web/sleep-companion/releases/tag/v1.3.2-android) 下载离线 APK，十个音频全部内置，无需联网、点开就播。
+- **iPhone**：用 Safari 打开[邀请页](https://joge11791-web.github.io/sleep-companion/invite/)，点「分享 → 添加到主屏幕」，即可像 App 一样从桌面点开。
+
 ![睡前陪伴](assets/sleep-companion-cover.png)
 
 点一下，听一集，然后它自己安静下来。

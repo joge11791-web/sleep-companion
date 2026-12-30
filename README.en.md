@@ -6,6 +6,10 @@
 
 👉 **[Try it live](https://joge11791-web.github.io/sleep-companion/)** · [简体中文](README.md) · [Install guide](INSTALL.md) · [Changelog](CHANGELOG.md)
 
+**Get it**
+- **Android**: download the offline APK from the [v1.3.2-android release](https://github.com/joge11791-web/sleep-companion/releases/tag/v1.3.2-android). All ten audio files are bundled; no network needed.
+- **iPhone**: open the [invite page](https://joge11791-web.github.io/sleep-companion/invite/) in Safari, then tap "Share → Add to Home Screen" to launch it like an app.
+
 ![Sleep Companion](assets/sleep-companion-cover.png)
 
 One tap. One episode. Then it goes quiet on its own.
