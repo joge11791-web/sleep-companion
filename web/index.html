@@ -117,7 +117,8 @@
 
   <div class="foot">
     声音约 20 分钟，播完自动停；不保存对话，不建档案。<br>
-    <span id="waitNote">声音还没到时，会先下一场小雨陪着你。</span>
+    <span id="waitNote">声音还没到时，会先下一场小雨陪着你。</span><br>
+    iPhone 建议用 Safari 打开，点「分享 → 添加到主屏幕」，像 App 一样从桌面点开。
   </div>
 </main>
 
@@ -221,6 +222,16 @@
 
   function setPlaybackState(v) {
     try { if (navigator.mediaSession) navigator.mediaSession.playbackState = v; } catch (e) {}
+    // 安卓离线 App 壳：播放时拉起前台服务保活，暂停/停止时撤掉；网页与浏览器下无此桥，静默跳过
+    try {
+      if (window.SleepBridge) {
+        if (v === "playing" && window.SleepBridge.start) {
+          window.SleepBridge.start($("title").textContent || "今晚的一集");
+        } else if (v !== "playing" && window.SleepBridge.stop) {
+          window.SleepBridge.stop();
+        }
+      }
+    } catch (e) {}
   }
 
   // 邀请页带 ?story=lamp 时置顶《暖灯小屋》，直接复用主播放器预缓冲，不再多发一次探测请求；

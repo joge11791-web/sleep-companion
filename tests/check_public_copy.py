@@ -11,10 +11,14 @@ ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
 # 负面词只应出现在程序内部词表/常量中，不出现在界面、文档、市场介绍里
 PUBLIC_FORBIDDEN = re.compile(
     r"自杀|轻生|不想活|不想睁开眼|活够了|消失算了|结束生命|自伤|自残|"
-    r"SOFT_PROBE|随口说说|(?<!\d)(12356|120|110)(?!\d)"
+    r"SOFT_PROBE|随口说说|(?<!\d)(12356|120|110)(?!\d|\s*字)"
 )
 # 内部词表/绘图脚本不含对外文案；绘图坐标可能误命中紧急号码字面量
-ALLOWED_CODE_ONLY = {"scripts/safety_check.py", "web/safety_rules.js", "scripts/make_avatar.py"}
+ALLOWED_CODE_ONLY = {
+    "scripts/safety_check.py", "web/safety_rules.js", "scripts/make_avatar.py",
+    "scripts/make_social_cards.py", "scripts/make_social_cover.py",
+    "app/www/web/safety_rules.js",
+}
 EXTS = {".md", ".html", ".js", ".py", ".json", ".yaml", ".yml", ".txt"}
 REQUIRED_FIELDS = [
     "name", "display_name", "display_name_en", "description",
@@ -26,7 +30,8 @@ def public_files():
     for dirpath, dirnames, filenames in os.walk(ROOT):
         dirnames[:] = [
             d for d in dirnames
-            if d not in (".git", "tests", "dist", "assets", "__pycache__", "prototype")
+            if d not in (".git", "tests", "dist", "assets", "__pycache__", "prototype",
+                         "node_modules", "www")
         ]
         for name in filenames:
             full = os.path.join(dirpath, name)

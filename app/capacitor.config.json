@@ -1,0 +1,16 @@
+{
+  "appId": "com.github.joge11791.sleepcompanion",
+  "appName": "睡前陪伴",
+  "webDir": "www",
+  "androidScheme": "https",
+  "server": {
+    "androidScheme": "https",
+    "allowNavigation": ["joge11791-web.github.io"]
+  },
+  "plugins": {
+    "SplashScreen": {
+      "launchAutoHide": true,
+      "backgroundColor": "#0d0f14"
+    }
+  }
+}

@@ -394,6 +394,7 @@ def render_poster(path: str, square: bool = False, warm: bool = False) -> None:
         draw_tracked(d, 64, 684, sub_sq1, font(SANS_LIGHT, 31), BODY + (255,), tracking=1)
         draw_tracked(d, 64, 734, sub_sq2, font(SANS_LIGHT, 31), BODY + (255,), tracking=1)
         draw_tracked(d, 64, 790, "不用注册 · 不保存你说的话", font(SANS_LIGHT, 25), MUTED + (255,), tracking=1)
+        draw_tracked(d, 64, 838, "iPhone：Safari 分享 → 添加到主屏幕", font(SANS_LIGHT, 21), meta_c, tracking=0.5)
         draw_tracked(d, 64, 1032, "18 岁以上 · 免费试听 · 非医疗建议", font(SANS_LIGHT, 21), (150, 163, 186, 240), tracking=0.5)
         draw_qr_card(img, 726, 738, 260, 212, "长按识别 · 直接开始听", 1038, 856)
     else:
@@ -411,6 +412,7 @@ def render_poster(path: str, square: bool = False, warm: bool = False) -> None:
         draw_tracked(d, 84, 1118, ep, font(SANS_LIGHT, 25), WARM + (245,), tracking=5)
         draw_tracked(d, 84, 1182, title, font(SERIF, 56), CREAM + (255,), tracking=2)
         draw_tracked(d, 84, 1236, "18 岁以上 · 免费试听", font(SANS_LIGHT, 25), meta_c, tracking=1)
+        draw_tracked(d, 84, 1292, "iPhone：Safari 分享 → 添加到主屏幕", font(SANS_LIGHT, 22), meta_c, tracking=0.5)
         draw_tracked(d, 84, 1404, "放松陪伴，非医疗建议 · 长期睡不好请就医",
                      font(SANS_LIGHT, 22), FAINT + (250,), tracking=0.5)
 
