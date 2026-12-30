@@ -2,7 +2,7 @@
 
 [![在线试玩](https://img.shields.io/badge/在线试玩-GitHub%20Pages-42617d)](https://joge11791-web.github.io/sleep-companion/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-7f9fc4)](LICENSE)
-[![Version](https://img.shields.io/badge/version-1.2.1-42617d)](CHANGELOG.md)
+[![Version](https://img.shields.io/badge/version-1.2.2-42617d)](CHANGELOG.md)
 
 👉 **[立即在线试玩](https://joge11791-web.github.io/sleep-companion/)** · [English](README.en.md) · [安装指南](INSTALL.md) · [更新日志](CHANGELOG.md)
 
@@ -10,7 +10,9 @@
 
 点一下，听一集，然后它自己安静下来。
 
-一个面向 **18 岁及以上成年人** 的睡前放松陪伴 Skill + 网页播放器（AI 合成人声）。核心不是「会聊天的 AI」，而是**一个让你把手机放下、不用动脑的声音入口**。
+一个面向 **18 岁及以上成年人** 的睡前放松陪伴 Skill + 网页播放器（AI 合成人声）。核心不是「会聊天的 AI」，而是**一个让你把手机放下、不用动脑的声音入口**。**全平台免费公益发布，不设付费墙、不加广告、不收集数据。**
+
+> **v1.2.2**：在线音频改为多源候选（国内镜像优先 → GitHub Pages 兜底），文字降级与年龄门禁口径收口（不承诺宿主做不到的定时推送、不额外增加确认轮次），六个 mp3 补 ID3 AI 生成合成隐式标识，市场版 SKILL 由单一源生成；另提供含全部音频的离线完整包。GitHub 仓库去掉不准确的 `offline-first` 标签。
 
 > **v1.2.1**：在线兜底与平台接入。本地没有音频时（比如解压技能 zip 后打开 `web/index.html`），故事、长雨声、短雨声会自动改走在线同一条地址（状态区显示「正在准备今晚的声音……」），不再只剩合成粉噪；SKILL.md 按宿主分三档，对话平台直接回在线链接、不再给本机路径；首页与邀请页明示「AI 合成人声」，微信里多一行锁屏提示；新增 `references/06_平台接入.md` 与版本一致性测试。
 
@@ -49,12 +51,12 @@
 
 - 在线：<https://joge11791-web.github.io/sleep-companion/>
 - 试听邀请页（适合转给朋友，带海报与扫码入口）：<https://joge11791-web.github.io/sleep-companion/invite/>
-- 本地打开：直接打开 `web/index.html`，先读同级 `../audio/`；没有 mp3 时自动改走在线同一条地址（状态区显示「正在准备今晚的声音……」），长雨声再退短雨声循环，都不可用才退为本地实时合成的轻雨声。想完全离线，本地保留仓库 `audio/` 里的六个 mp3 即可。
+- 本地打开：直接打开 `web/index.html`，先读同级 `../audio/`；没有 mp3 时按 `ONLINE_BASES` 顺序改走在线候选（国内镜像配好后填第一行，GitHub Pages 兜底；状态区显示「正在准备今晚的声音……」），长雨声再退短雨声循环，都不可用才退为本地实时合成的轻雨声。想完全离线，用 Release 附件 `sleep-companion-offline-full.zip`（含六个 mp3，约 32 MB）或保留仓库 `audio/` 里的六个 mp3。
 - 页面无账号、无 `localStorage`、无 `fetch`、不保存对话；除加载音频文件外不发起请求。
 
 ### 2. 安装为 Skill（多平台通用）
 
-`SKILL.md` 顶层仅保留 `name` / `description` / `metadata`，可导入 **豆包工作 / 飞书 / WorkBuddy / DeepSeek Harness / Cursor / Claude Code**。zip 根目录直接是 `SKILL.md`（`dist/sleep-companion-skill.zip`）。WorkBuddy 市场版见 `dist/sleep-companion-skill-workbuddy.zip`（补齐市场必填字段）。详细入口见 [INSTALL.md](INSTALL.md)。
+`SKILL.md` 顶层仅保留 `name` / `description` / `metadata`，可导入 **豆包工作 / 飞书 / WorkBuddy / DeepSeek Harness / Cursor / Claude Code**。zip 根目录直接是 `SKILL.md`（`dist/sleep-companion-skill.zip`，约 320 KB，不含大音频）。WorkBuddy 市场版见 `dist/sleep-companion-skill-workbuddy.zip`（补齐市场必填字段，由同一源生成）；需要完全离线请另取离线完整包。详细入口见 [INSTALL.md](INSTALL.md)。
 
 ### 3. 命令行（文字兜底，零依赖）
 
@@ -102,7 +104,8 @@ python scripts/agent.py --interactive   # 交互式走一遍今晚的陪伴
 │   ├── safety_check.py             # 白/灰/红线与禁用语检测
 │   ├── agent.py                    # 命令行智能体
 │   ├── verify_audio.py             # 音频客观验收（时长/码率/响度曲线/结尾静音）
-│   └── build_dist.py               # 打三个分发 zip（不含大音频）
+│   ├── tag_audio.py                # 给六个 mp3 写 ID3 AI 生成合成隐式标识
+│   └── build_dist.py               # 打三个轻量分发 zip + 一个离线完整包
 ├── web/index.html                  # 一键播放器（GitHub Pages 可直接托管）
 ├── web/safety_rules.js             # 内部边界判定规则（仅程序引用，不向用户展示）
 ├── invite/index.html               # 试听邀请页（朋友圈/扫码入口）
@@ -120,6 +123,8 @@ python scripts/agent.py --interactive   # 交互式走一遍今晚的陪伴
 python -m unittest discover -s tests -v
 python scripts/safety_check.py
 python tests/check_public_copy.py
+python scripts/tag_audio.py --check
+node tests/web_behavior_check.js web/index.html
 ```
 
 自检覆盖 18+ 门禁、一键开始/停止/重播、多集切换与回绕、本地缺音频走在线兜底（故事/长雨声/短雨声）与四处全缺才退粉噪、版本号各处同版、播放状态同步、切雨声再换回正片保留进度、长雨声播完自停与「再听一遍雨」、长雨声缺失退短雨声的两级兜底、兜底粉噪换集不残留、媒体键不能绕过边界停止、剧本格式约束、播完自动停且不自动重播、纯雨声来回切换、入口一句话复述与三句上限、超范围输入优先停止且不被后续输入抹掉、口语夸张不误杀、音频缺失/报错退为粉噪且无 NaN 并 20 分钟后自己停、锁定不用 `setInterval` 倒计时、Python/网页规则对拍、对外文案零负面词与上架版字段齐全。
@@ -127,7 +132,7 @@ python tests/check_public_copy.py
 ## 数据与合规
 
 - 不采集性别、年龄、生日、身份信息；对话不落盘、不复用、不建档案。
-- 睡前语音/对话可能涉及敏感个人信息，对外提供服务前需单独同意、最小必要并显著标识 AI 生成内容。
+- 睡前语音/对话可能涉及敏感个人信息，对外提供服务前需单独同意、最小必要并显著标识 AI 生成内容；页面已显式标明「AI 合成人声」，六个 mp3 已写入 ID3 隐式标识（`scripts/tag_audio.py`）。
 - 若未来改造为独立对外产品并引入拟人化陪伴要素，须按《人工智能拟人化互动服务管理暂行办法》补齐服务协议、年龄核验、AI 标识、便捷退出、投诉举报与上线前安全评估。
 - 音频素材须自合成或已授权；API Key 仅存环境变量，禁止提交仓库。
 - 本仓库内容与合规说明不构成法律意见；正式对外上线前请咨询专业律师并复核属地监管要求。

@@ -551,7 +551,7 @@ class TestAgentAndWeb(unittest.TestCase):
 
 
     def test_version_consistency(self):
-        """版本号五处（及分发文档）必须同版，防止再出现本机两处副本版本混装。"""
+        """版本号九处（含上架资料表单）必须同版，防止再出现本机两处副本版本混装。"""
         import re
 
         root = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
@@ -604,6 +604,43 @@ class TestAgentAndWeb(unittest.TestCase):
             invite = f.read()
         self.assertIn("AI 合成人声", invite)
         self.assertIn("https://joge11791-web.github.io/sleep-companion/audio/teaser_rain.mp3", invite)
+
+    def test_market_skill_single_source_and_form_version(self):
+        """市场版 SKILL.md 由 build_dist 单一源生成；上架资料表单版本号与全仓一致。"""
+        import sys
+
+        root = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
+        sys.path.insert(0, os.path.join(root, "scripts"))
+        import build_dist
+
+        with open(os.path.join(root, "release", "workbuddy", "SKILL.md"), encoding="utf-8") as f:
+            market = f.read()
+        self.assertEqual(market, build_dist.make_market_skill(), "市场版 SKILL.md 与单一源生成结果不一致")
+        with open(os.path.join(root, "release", "workbuddy", "上架资料.md"), encoding="utf-8") as f:
+            form = f.read()
+        self.assertIn(f"| 版本号 | {build_dist.read_version()} |", form, "上架资料表单版本号未同步")
+        self.assertIn("免费公益", form, "上架资料应写明免费公益定位")
+
+    def test_audio_id3_ai_labels(self):
+        """六个正式 mp3 均带 AI 生成合成 ID3 隐式标识。"""
+        import json
+        import sys
+
+        root = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
+        sys.path.insert(0, os.path.join(root, "scripts"))
+        import tag_audio
+
+        with open(os.path.join(root, "audio", "manifest.json"), encoding="utf-8") as f:
+            manifest = json.load(f)
+        names = [item["file"] for item in manifest["stories"]]
+        names += [manifest["ambient"]["file"], manifest["ambient"]["fallback"], manifest["teaser"]["file"]]
+        for name in names:
+            with open(os.path.join(root, "audio", name), "rb") as f:
+                self.assertTrue(tag_audio.has_ai_label(f.read()), f"{name} 缺少 AI 生成合成隐式标识")
+        with open(os.path.join(root, "web", "index.html"), encoding="utf-8") as f:
+            self.assertIn("var ONLINE_BASES = [", f.read())
+        with open(os.path.join(root, "invite", "index.html"), encoding="utf-8") as f:
+            self.assertIn("var ONLINE_SRCS = [", f.read())
 
 
 if __name__ == "__main__":

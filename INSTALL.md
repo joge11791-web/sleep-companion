@@ -1,4 +1,4 @@
-# 安装指南（sleep-companion v1.2.1）
+# 安装指南（sleep-companion v1.2.2）
 
 一份 Skill，多平台通用。`SKILL.md` 顶层仅保留 `name` / `description` / `metadata`，其余元信息收在 `metadata` 内；`description` 内含中文口语触发词，便于各宿主自动匹配。
 
@@ -14,7 +14,7 @@
 | Cursor | 解压到 `%USERPROFILE%\.cursor\skills\sleep-companion\` |
 | Claude Code | 解压到 `~/.claude/skills/sleep-companion/` |
 
-> 各平台菜单名称可能随版本调整，以实际界面为准。打包要求：**zip 根目录直接是 `SKILL.md`**（不是再套一层文件夹）；通用版 `dist/sleep-companion-skill.zip` 与市场版 `dist/sleep-companion-skill-workbuddy.zip` 均按此结构打包。
+> 各平台菜单名称可能随版本调整，以实际界面为准。打包要求：**zip 根目录直接是 `SKILL.md`**（不是再套一层文件夹）；通用版 `dist/sleep-companion-skill.zip` 与市场版 `dist/sleep-companion-skill-workbuddy.zip` 均按此结构打包。两个市场包约 320 KB、不含大音频，声音走在线候选；想完全离线请另取 Release 附件 `sleep-companion-offline-full.zip`（含六个 mp3，约 32 MB）。所有平台均为免费公益发布。
 
 ## 不装 Skill 也能用（零依赖）
 
@@ -32,9 +32,9 @@ python scripts/agent.py --interactive   # 交互式陪伴；不输入也会自�
 | 宿主能力 | 行为 |
 | --- | --- |
 | 对话平台（豆包 / WorkBuddy 手机或网页） | 直接回在线链接 `https://joge11791-web.github.io/sleep-companion/`，附一句「点一下『开始今晚』就行，可以锁屏」 |
-| 桌面端 / 有本地文件能力（DSH 等） | 先给在线链接；打不开再给本地 `web/index.html`（本地缺 `audio/` 时会自动改走在线音频） |
+| 桌面端 / 有本地文件能力（DSH 等） | 先给在线链接；打不开再给本地 `web/index.html`（本地缺 `audio/` 时按 `ONLINE_BASES` 依次改走在线音频；完全离线用离线完整包） |
 | 有文件/脚本能力 | 按需加载 `references/`，调用 `scripts/safety_check.py` 做边界兜底 |
-| 只有纯文本对话 | 按 `SKILL.md` 与 `references/02` 执行：每句 ≤16 字、`……` 断句、约每 20–30 秒一句、20 分钟后收束 |
+| 只有纯文本对话 | 按 `SKILL.md` 与 `references/02` 输出一段低信息量短句：每句 ≤16 字、`……` 断句，用户无需回复；不承诺定时连续推送或 20 分钟计时 |
 | 无声音能力 | 只给文字，并说明「我没有声音能力，按这句慢慢念给自己听」 |
 | 有自动化/定时 | 默认不主动定时、不推送；仅用户触发时开始 |
 

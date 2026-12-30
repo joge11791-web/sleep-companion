@@ -227,26 +227,30 @@
   var audio = document.getElementById("teaser");
   if (!btn || !audio) return;
   var label = "先听 40 秒";
-  var ONLINE_SRC = "https://joge11791-web.github.io/sleep-companion/audio/teaser_rain.mp3";
-  var triedOnline = false;
+  // 在线试听片候选（按顺序试）：国内镜像配好后取消注释并填到第一行，GitHub Pages 作兜底
+  var ONLINE_SRCS = [
+    // "https://your-mirror.example.com/sleep-companion/audio/teaser_rain.mp3",
+    "https://joge11791-web.github.io/sleep-companion/audio/teaser_rain.mp3"
+  ];
+  var onlineIdx = -1;
 
   function sync() {
     btn.textContent = audio.paused ? label : "暂停试听";
     btn.setAttribute("aria-pressed", audio.paused ? "false" : "true");
   }
 
-  // 本地试听片缺失时改走在线同一条；两条都不行就保持安静，不弹错
+  // 本地试听片缺失时依次改走在线候选；全部不可用时保持安静，不弹错
   function tryOnline(autoPlay) {
-    if (triedOnline) return false;
-    triedOnline = true;
+    if (onlineIdx + 1 >= ONLINE_SRCS.length) return false;
+    onlineIdx += 1;
     try {
-      audio.src = ONLINE_SRC;
+      audio.src = ONLINE_SRCS[onlineIdx];
       if (audio.load) audio.load();
       if (autoPlay) {
         var p = audio.play();
-        if (p && typeof p.then === "function") p.then(sync, sync);
+        if (p && typeof p.then === "function") p.then(sync, function () { tryOnline(false); sync(); });
       }
-    } catch (e) {}
+    } catch (e) { return tryOnline(autoPlay); }
     return true;
   }
 
@@ -264,7 +268,7 @@
     }
   });
   audio.addEventListener("error", function () {
-    if (!triedOnline) tryOnline(false);
+    tryOnline(false);
   });
   audio.addEventListener("play", sync);
   audio.addEventListener("pause", sync);

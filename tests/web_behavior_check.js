@@ -145,6 +145,11 @@ function runScenario(opts) {
   };
   const navigator = { mediaSession };
   let code = js;
+  if (opts.onlineBases) {
+    const before = code;
+    code = code.replace(/var ONLINE_BASES = \[[\s\S]*?\];/, "var ONLINE_BASES = " + JSON.stringify(opts.onlineBases) + ";");
+    if (code === before) throw new Error("ONLINE_BASES injection failed");
+  }
   if (opts.stories) {
     code = code.replace(/var STORIES = \[[\s\S]*?\];/, "var STORIES = " + JSON.stringify(opts.stories) + ";");
     if (code === js) throw new Error("STORIES injection failed");
@@ -695,6 +700,22 @@ function checkBedFallback() {
   return { short, noise };
 }
 
+function checkMultiBase() {
+  const MIRROR = "https://mirror.example.com/sleep-companion/audio/";
+  const GITHUB = "https://joge11791-web.github.io/sleep-companion/audio/";
+  const bases = [MIRROR, GITHUB];
+  const a = runScenario({ failLocal: ["story_rain.mp3"], onlineBases: bases });
+  a.elements.startBtn.click();
+  const storyMirror = a.audios.player._attr;
+  const b = runScenario({ failLocal: ["story_rain.mp3"], failSrcs: [MIRROR], onlineBases: bases });
+  b.elements.startBtn.click();
+  const storyGithub = b.audios.player._attr;
+  const c = runScenario({ failLocal: ["story_rain.mp3"], failSrcs: [MIRROR, GITHUB], onlineBases: bases });
+  c.elements.startBtn.click();
+  const noise = c.contexts.length > 0;
+  return { storyMirror, storyGithub, noise };
+}
+
 const result = {
   startStop: checkStartAndStop(),
   ended: checkEnded(),
@@ -703,6 +724,7 @@ const result = {
   fallback: checkFallback(),
   errorFallback: checkErrorEventFallback(),
   onlineFallback: checkOnlineFallback(),
+  multiBase: checkMultiBase(),
   flags: checkMediaSessionAndFlags(),
   ventReset: checkVentReset(),
   externalPause: checkExternalPause(),
@@ -716,7 +738,8 @@ console.log(JSON.stringify(result));
 
 // 关键回归断言：任何一条不满足都让进程以非 0 退出
 const failures = [];
-const ok = (cond, msg) => { if (!cond) failures.push(msg); };
+let passed = 0;
+const ok = (cond, msg) => { if (cond) passed += 1; else failures.push(msg); };
 ok(result.startStop.playing.label === "停止", "点开始后按钮应为「停止」");
 ok(result.startStop.stopped.paused === true, "点停止后应暂停");
 ok(result.ended.ended.label === "再放一遍" && result.ended.noAutoReplay, "播完应停且不自动重播");
@@ -755,10 +778,13 @@ ok(result.onlineFallback.shortOnline.attr === result.onlineFallback.online + "be
 ok(result.onlineFallback.none.contexts === 1 && result.onlineFallback.none.ambientDisabled === true, "本地与在线四处雨声全缺才退为粉噪");
 ok(result.onlineFallback.story.fallbackStarted === false, "本地故事缺失但在线可用时不应启动粉噪");
 ok(result.errorFallback.attr === "https://joge11791-web.github.io/sleep-companion/audio/story_rain.mp3" && result.errorFallback.fallbackStarted === false, "故事报错时应先换在线同一条而不是直接退粉噪");
+ok(result.multiBase.storyMirror === "https://mirror.example.com/sleep-companion/audio/story_rain.mp3", "配置了国内镜像时应优先试镜像");
+ok(result.multiBase.storyGithub === "https://joge11791-web.github.io/sleep-companion/audio/story_rain.mp3", "镜像不可用时才退到 GitHub Pages");
+ok(result.multiBase.noise === true, "所有在线候选都不可用时才退为粉噪");
 if (failures.length) {
   console.error("FAIL:");
   failures.forEach((f) => console.error(" - " + f));
   process.exitCode = 1;
 } else {
-  console.error("ok: 网页行为检查通过（38 条断言）");
+  console.error("ok: 网页行为检查通过（" + passed + " 条断言）");
 }
