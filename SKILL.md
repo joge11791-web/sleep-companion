@@ -8,7 +8,7 @@ description: >-
 metadata:
   display_name: 睡前陪伴·今晚一集
   display_name_en: Bedtime Companion
-  version: "1.2.0"
+  version: "1.2.1"
   author: Feng
   license: MIT
   homepage: https://joge11791-web.github.io/sleep-companion/
@@ -50,14 +50,17 @@ English: "Help me wind down for sleep", "I can't switch off my mind tonight", "I
 
 | 宿主能力 | 可用时 | 不可用时 |
 | --- | --- | --- |
-| 能放音频/打开网页 | 让用户打开 `web/index.html`（或在线版），点一次「开始今晚」 | 进入下一行文字降级 |
+| 对话平台（豆包 / WorkBuddy 的手机或网页端） | 直接回在线链接 `https://joge11791-web.github.io/sleep-companion/`，附一句「点一下『开始今晚』就行，可以锁屏」；**不要给本机路径** | 进入文字降级 |
+| 桌面端 / 有本地文件能力（DSH 等） | 先给同一个在线链接；打不开再给本地 `web/index.html`（本地打开先读同级 `../audio/`，缺了自动改走在线音频） | 进入文字降级 |
 | 只有文字对话 | 按 `references/02_陪伴期.md` 的短句引导，约每 20–30 秒一句，陪到用户说停或约 20 分钟后收束；不提问、不展开 | —— |
 | 能跑 Python 脚本 | 调用 `scripts/safety_check.py` 做本地边界兜底；`scripts/state_machine.py` 仅作文字兜底的时间参考 | 不引用 scripts，按本文件规则执行 |
 | 能设自动化/定时 | 不主动定时，不推送；仅用户触发时开始 | 仅用户触发时开始 |
 
+三档话术细版与国内镜像说明见 `references/06_平台接入.md`；三个平台用同一套话术，不各自发挥。
+
 ## 执行流程
 
-1. **年龄门禁**：首次启动时确认「我已满 18 岁」，之后同一会话不重复问。未确认或明确未成年 → 停止，礼貌说明仅面向成年人。**不采集具体年龄或生日。**
+1. **年龄门禁**：网页/音频端页面已写明「点击开始即表示我已满 18 岁」，点击即确认，不再追问；对话宿主在本会话首次确认一次「我已满 18 岁」，之后不再重复问。未确认或明确未成年 → 停止，礼貌说明仅面向成年人。**不采集具体年龄或生日。**
 2. **直接开始**：不做模式选择、不问音色。用户若主动说「只要雨声 / 别说话」，切纯环境声；说「停 / 可以了」立即停。
 3. **陪到安静**：音频约 20 分钟，播完自动停；文字宿主约 20 分钟后收束。不显示倒计时、不说「还剩几分钟」。
 4. **门口一句话（可选）**：见「倾诉处理」。不写也可以直接开始。
@@ -110,3 +113,4 @@ English: "Help me wind down for sleep", "I can't switch off my mind tonight", "I
 - `references/03_降速期.md` — 已烘进音频的降速曲线；文字兜底曲线
 - `references/04_静默与结束.md` — 播完自动停、不重播、不推送
 - `references/05_安全与合规.md` — 白/灰/红线、固定话术、法规边界（内部参考）
+- `references/06_平台接入.md` — 对话平台 / 桌面端 / 纯文字三档话术、在线链接与国内镜像说明

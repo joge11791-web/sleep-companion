@@ -171,7 +171,8 @@
   </section>
 
   <footer>
-    18 岁以上 · 免费试听 · 放松陪伴，非医疗建议；长期睡不好请就医<br>
+    18 岁以上 · 免费试听 · AI 合成人声 · 放松陪伴，非医疗建议；长期睡不好请就医<br>
+    在微信里如果锁屏后停了，用系统浏览器打开会更稳。<br>
     <a href="https://github.com/joge11791-web/sleep-companion" target="_blank" rel="noopener">开源仓库</a>
   </footer>
 </main>
@@ -226,23 +227,44 @@
   var audio = document.getElementById("teaser");
   if (!btn || !audio) return;
   var label = "先听 40 秒";
+  var ONLINE_SRC = "https://joge11791-web.github.io/sleep-companion/audio/teaser_rain.mp3";
+  var triedOnline = false;
 
   function sync() {
     btn.textContent = audio.paused ? label : "暂停试听";
     btn.setAttribute("aria-pressed", audio.paused ? "false" : "true");
   }
 
+  // 本地试听片缺失时改走在线同一条；两条都不行就保持安静，不弹错
+  function tryOnline(autoPlay) {
+    if (triedOnline) return false;
+    triedOnline = true;
+    try {
+      audio.src = ONLINE_SRC;
+      if (audio.load) audio.load();
+      if (autoPlay) {
+        var p = audio.play();
+        if (p && typeof p.then === "function") p.then(sync, sync);
+      }
+    } catch (e) {}
+    return true;
+  }
+
   btn.addEventListener("click", function () {
     if (audio.paused) {
       try {
         var p = audio.play();
-        if (p && typeof p.then === "function") p.then(sync, sync);
-        else sync();
-      } catch (e) {}
+        if (p && typeof p.then === "function") {
+          p.then(sync, function () { if (tryOnline(true)) return; sync(); });
+        } else sync();
+      } catch (e) { if (!tryOnline(true)) sync(); }
     } else {
       audio.pause();
       sync();
     }
+  });
+  audio.addEventListener("error", function () {
+    if (!triedOnline) tryOnline(false);
   });
   audio.addEventListener("play", sync);
   audio.addEventListener("pause", sync);

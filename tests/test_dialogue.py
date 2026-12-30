@@ -265,8 +265,9 @@ class TestAgentAndWeb(unittest.TestCase):
         self.assertEqual(fb["ended"]["label"], "再放一遍")
         self.assertTrue(fb["ended"]["closed"])
         ef = data["errorFallback"]
-        self.assertTrue(ef["fallbackStarted"])
-        self.assertIn("雨声", ef["status"])
+        self.assertEqual(ef["attr"], "https://joge11791-web.github.io/sleep-companion/audio/story_rain.mp3")
+        self.assertIn("正在播放", ef["status"])
+        self.assertFalse(ef["fallbackStarted"])
         self.assertFalse(ef["hasNaN"])
 
         # 全页不用 setInterval 倒计时，不靠定时切阶段
@@ -394,6 +395,29 @@ class TestAgentAndWeb(unittest.TestCase):
         self.assertEqual(fl["album"], "雨夜系列")
         self.assertTrue(fl["bedPreloaded"])
 
+        # 音频在线兜底：本地缺失（zip 解压后没有 audio/）时先走在线同一条，再短雨声，最后才粉噪
+        on = data["onlineFallback"]
+        self.assertEqual(on["story"]["attr"], "https://joge11791-web.github.io/sleep-companion/audio/story_rain.mp3")
+        self.assertFalse(on["story"]["paused"])
+        self.assertEqual(on["story"]["label"], "停止")
+        self.assertIn("正在播放", on["story"]["status"])
+        self.assertEqual(on["story"]["contexts"], 0)
+        self.assertFalse(on["story"]["fallbackStarted"])
+        self.assertFalse(on["story"]["ambientDisabled"])
+        self.assertEqual(on["bed"]["attr"], "https://joge11791-web.github.io/sleep-companion/audio/bed_rain_long.mp3")
+        self.assertFalse(on["bed"]["loop"])
+        self.assertFalse(on["bed"]["paused"])
+        self.assertEqual(on["bed"]["contexts"], 0)
+        self.assertEqual(on["shortLocal"]["attr"], "../audio/bed_rain.mp3")
+        self.assertTrue(on["shortLocal"]["loop"])
+        self.assertEqual(on["shortLocal"]["contexts"], 0)
+        self.assertEqual(on["shortOnline"]["attr"], "https://joge11791-web.github.io/sleep-companion/audio/bed_rain.mp3")
+        self.assertTrue(on["shortOnline"]["loop"])
+        self.assertFalse(on["shortOnline"]["paused"])
+        self.assertEqual(on["shortOnline"]["contexts"], 0)
+        self.assertEqual(on["none"]["contexts"], 1)
+        self.assertTrue(on["none"]["ambientDisabled"])
+
     def test_python_web_safety_parity(self):
         """Python 与网页两套本地正则对同一组样本给出一致的风险等级。"""
         import json
@@ -435,6 +459,9 @@ class TestAgentAndWeb(unittest.TestCase):
             rules = f.read()
         self.assertIn("12356", rules)
         self.assertIn("我已满 18 岁", html)
+        self.assertIn("AI 合成人声", html)
+        self.assertIn("正在准备今晚的声音", html)
+        self.assertIn("https://joge11791-web.github.io/sleep-companion/audio/", html)
         self.assertIn("../audio/story_rain.mp3", html)
         self.assertIn("../audio/story_ferry.mp3", html)
         self.assertIn("../audio/story_shop.mp3", html)
@@ -521,6 +548,62 @@ class TestAgentAndWeb(unittest.TestCase):
                 self.assertLessEqual(c, 200, f"{name} 第 {n} 段过长")
             for ch in ("我", "？", "！", "?", "!", "“", "”", "「", "」", '"'):
                 self.assertEqual(body.count(ch), 0, f"{name} 出现不允许的字符：{ch}")
+
+
+    def test_version_consistency(self):
+        """版本号五处（及分发文档）必须同版，防止再出现本机两处副本版本混装。"""
+        import re
+
+        root = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
+
+        def read(rel):
+            with open(os.path.join(root, rel), encoding="utf-8") as f:
+                return f.read()
+
+        found = {}
+        m = re.search(r"^\s*version:\s*\"?([0-9]+\.[0-9]+\.[0-9]+)\"?", read("SKILL.md"), re.M)
+        found["SKILL.md"] = m.group(1) if m else None
+        m = re.search(r'"version"\s*:\s*"([0-9]+\.[0-9]+\.[0-9]+)"', read("audio/manifest.json"))
+        found["audio/manifest.json"] = m.group(1) if m else None
+        m = re.search(r"badge/version-([0-9]+\.[0-9]+\.[0-9]+)-", read("README.md"))
+        found["README.md"] = m.group(1) if m else None
+        m = re.search(r"badge/version-([0-9]+\.[0-9]+\.[0-9]+)-", read("README.en.md"))
+        found["README.en.md"] = m.group(1) if m else None
+        m = re.search(r"^## v([0-9]+\.[0-9]+\.[0-9]+)", read("CHANGELOG.md"), re.M)
+        found["CHANGELOG.md"] = m.group(1) if m else None
+        m = re.search(r"v([0-9]+\.[0-9]+\.[0-9]+)", read("INSTALL.md").splitlines()[0])
+        found["INSTALL.md"] = m.group(1) if m else None
+        m = re.search(r"^\s*version:\s*\"?([0-9]+\.[0-9]+\.[0-9]+)\"?", read("release/workbuddy/SKILL.md"), re.M)
+        found["release/workbuddy/SKILL.md"] = m.group(1) if m else None
+        m = re.search(r"v([0-9]+\.[0-9]+\.[0-9]+)", read("release/workbuddy/上架资料.md").splitlines()[0])
+        found["release/workbuddy/上架资料.md"] = m.group(1) if m else None
+        m = re.search(r"v([0-9]+\.[0-9]+\.[0-9]+)", read("release/dsh/安装与分发.md").splitlines()[0])
+        found["release/dsh/安装与分发.md"] = m.group(1) if m else None
+
+        self.assertNotIn(None, found.values(), f"有文件读不到版本号：{found}")
+        self.assertEqual(len(set(found.values())), 1, f"各处版本号不一致：{found}")
+
+    def test_platform_tiers_and_invite_fallback(self):
+        """对话平台给在线链接而不是本机路径；参考文件都在；邀请页试听片也有在线兜底。"""
+        import re
+
+        root = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
+        with open(os.path.join(root, "SKILL.md"), encoding="utf-8") as f:
+            skill = f.read()
+        self.assertIn("https://joge11791-web.github.io/sleep-companion/", skill)
+        self.assertIn("对话平台", skill)
+        self.assertIn("references/06_平台接入.md", skill)
+        self.assertIn("点击即确认", skill)
+        for ref in sorted(set(re.findall(r"references/\d\d_[^\s`）)]+\.md", skill))):
+            self.assertTrue(os.path.isfile(os.path.join(root, ref)), f"SKILL.md 引用的文件不存在：{ref}")
+        with open(os.path.join(root, "release", "workbuddy", "SKILL.md"), encoding="utf-8") as f:
+            market = f.read()
+        self.assertIn("https://joge11791-web.github.io/sleep-companion/", market)
+        self.assertIn("对话平台", market)
+        with open(os.path.join(root, "invite", "index.html"), encoding="utf-8") as f:
+            invite = f.read()
+        self.assertIn("AI 合成人声", invite)
+        self.assertIn("https://joge11791-web.github.io/sleep-companion/audio/teaser_rain.mp3", invite)
 
 
 if __name__ == "__main__":

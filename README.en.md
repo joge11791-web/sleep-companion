@@ -2,7 +2,7 @@
 
 [![Try it live](https://img.shields.io/badge/try%20live-GitHub%20Pages-42617d)](https://joge11791-web.github.io/sleep-companion/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-7f9fc4)](LICENSE)
-[![Version](https://img.shields.io/badge/version-1.2.0-42617d)](CHANGELOG.md)
+[![Version](https://img.shields.io/badge/version-1.2.1-42617d)](CHANGELOG.md)
 
 👉 **[Try it live](https://joge11791-web.github.io/sleep-companion/)** · [简体中文](README.md) · [Install guide](INSTALL.md) · [Changelog](CHANGELOG.md)
 
@@ -10,7 +10,9 @@
 
 One tap. One episode. Then it goes quiet on its own.
 
-A bedtime wind-down **Skill + offline player** for **adults 18+**. The core idea is not "an AI that chats all night" — it is **a sound entrance that helps you put the phone down without thinking**.
+A bedtime wind-down **Skill + web player** for **adults 18+** (AI-synthesized voice). The core idea is not "an AI that chats all night" — it is **a sound entrance that helps you put the phone down without thinking**.
+
+> **v1.2.1**: online fallback and platform tiers. When the local audio files are missing (e.g. opening `web/index.html` from the Skill zip), stories, the long rain bed and the short rain loop now retry the same path online before falling back (status shows a soft preparing line) instead of dropping straight to pink noise. `SKILL.md` splits hosts into three tiers: chat platforms get the online link, never a local path. Both pages state AI-synthesized voice; WeChat gets a small lockscreen hint. Adds `references/06_平台接入.md` and a version-consistency test.
 
 > **v1.2.0**: a 30-minute rain bed and a 40-second preview clip are in. "Rain only" now plays a 30-minute track (fade-in at the start, the last minute fading to silence) and stops at the end instead of looping forever; if the long track fails to load it falls back to the 60-second seamless loop, and only if both are unavailable does it drop to locally synthesized pink noise. The invite page now has a "Listen for 40 seconds" preview button.
 
@@ -46,7 +48,7 @@ Lockscreen playback uses a single `<audio>` element plus the Media Session API, 
 ### 1. Web page (recommended, phone-friendly)
 
 - Online: <https://joge11791-web.github.io/sleep-companion/>
-- Offline: open `web/index.html`; audio loads same-origin, and if it is unavailable the page falls back to locally synthesized soft rain.
+- Local: open `web/index.html`; it reads `../audio/` first, then retries the same path online (status shows a soft preparing line), then the short rain loop, and only then locally synthesized soft rain. For fully offline use, keep the six mp3 files of the repository's `audio/` folder locally.
 - No account, no `localStorage`, no `fetch`, no saved chats; no network request besides loading the audio file.
 
 ### 2. Install as a Skill
@@ -64,7 +66,7 @@ Standard library only, no LLM, no network, no persistence.
 
 ## Audio assets
 
-The repository ships no large audio; the player reads [`audio/manifest.json`](audio/manifest.json):
+The repository's `audio/` folder ships six audio files (~32 MB, same-origin for GitHub Pages; the Skill zip excludes them). The player matches [`audio/manifest.json`](audio/manifest.json):
 
 | File | Purpose | Spec |
 | --- | --- | --- |
@@ -73,7 +75,7 @@ The repository ships no large audio; the player reads [`audio/manifest.json`](au
 | `audio/bed_rain.mp3` | 60-second fallback rain loop | mono 48kbps, seamless 60-second loop |
 | `audio/teaser_rain.mp3` | 40-second preview on the invite page | mono 48kbps, 0:40 |
 
-See [`audio/README.md`](audio/README.md) for the mixing spec: voice and rain are mixed into one track, the bed ducks under speech, and the slowdown curve and final fade are baked in. Audio files are not packed into the Skill zip.
+See [`audio/README.md`](audio/README.md) for the mixing spec: voice and rain are mixed into one track, the bed ducks under speech, and the slowdown curve and final fade are baked in. Audio files are not packed into the Skill zip; the page resolves sound as local `../audio/` -> same path online -> short rain loop -> synthesized pink noise. The voice is AI-synthesized and labelled on the page.
 
 ## Project layout
 
@@ -87,7 +89,8 @@ See [`audio/README.md`](audio/README.md) for the mixing spec: voice and rain are
 │   ├── 02_陪伴期.md                 # Text-fallback pacing
 │   ├── 03_降速期.md                 # Slowdown curve baked into audio
 │   ├── 04_静默与结束.md             # Auto-stop, no morning review
-│   └── 05_安全与合规.md             # Guardrails and compliance (internal)
+│   ├── 05_安全与合规.md
+│   └── 06_平台接入.md             # Guardrails and compliance (internal)
 ├── audio/
 │   ├── manifest.json               # Story, ambient bed, fallback
 │   └── README.md                   # Audio production and mixing spec

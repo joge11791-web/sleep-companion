@@ -1,4 +1,4 @@
-# 安装指南（sleep-companion v1.2.0）
+# 安装指南（sleep-companion v1.2.1）
 
 一份 Skill，多平台通用。`SKILL.md` 顶层仅保留 `name` / `description` / `metadata`，其余元信息收在 `metadata` 内；`description` 内含中文口语触发词，便于各宿主自动匹配。
 
@@ -31,7 +31,8 @@ python scripts/agent.py --interactive   # 交互式陪伴；不输入也会自�
 
 | 宿主能力 | 行为 |
 | --- | --- |
-| 能放音频/打开网页 | 首选：打开 `web/index.html`，点一次「开始今晚」 |
+| 对话平台（豆包 / WorkBuddy 手机或网页） | 直接回在线链接 `https://joge11791-web.github.io/sleep-companion/`，附一句「点一下『开始今晚』就行，可以锁屏」 |
+| 桌面端 / 有本地文件能力（DSH 等） | 先给在线链接；打不开再给本地 `web/index.html`（本地缺 `audio/` 时会自动改走在线音频） |
 | 有文件/脚本能力 | 按需加载 `references/`，调用 `scripts/safety_check.py` 做边界兜底 |
 | 只有纯文本对话 | 按 `SKILL.md` 与 `references/02` 执行：每句 ≤16 字、`……` 断句、约每 20–30 秒一句、20 分钟后收束 |
 | 无声音能力 | 只给文字，并说明「我没有声音能力，按这句慢慢念给自己听」 |

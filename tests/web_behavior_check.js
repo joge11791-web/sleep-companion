@@ -95,7 +95,10 @@ function runScenario(opts) {
       getAttribute(name) { return name === "src" ? this._attr : null; },
       play() {
         this.playCount += 1;
-        const failThis = (opts.failSrcs || []).some((frag) => this._attr.indexOf(frag) !== -1);
+        const isOnline = /^https?:\/\//.test(this._attr);
+        const failThis = (opts.failSrcs || []).some((frag) => this._attr.indexOf(frag) !== -1)
+          || (!isOnline && (opts.failLocal || []).some((frag) => this._attr.indexOf(frag) !== -1))
+          || (isOnline && (opts.failOnline || []).some((frag) => this._attr.indexOf(frag) !== -1));
         if (opts.audioFail || failThis) throw new Error("audio not available");
         this.paused = false;
       },
@@ -344,15 +347,63 @@ function checkFallback() {
 }
 
 function checkErrorEventFallback() {
+  // 本地故事已开播后报错：先换在线同一条，不直接退粉噪
   const r = runScenario({});
   r.elements.startBtn.click();
   const before = r.contexts.length;
   r.audios.player.dispatch("error");
   return {
     status: r.elements.status.textContent,
+    attr: r.audios.player._attr,
     fallbackStarted: r.contexts.length > before,
     ambientDisabled: r.elements.ambientBtn.disabled,
     hasNaN: r.gains.some((v) => !isFinite(v)),
+  };
+}
+
+function checkOnlineFallback() {
+  const ONLINE = "https://joge11791-web.github.io/sleep-companion/audio/";
+  // 1) 本地故事缺失（zip 解压后只有网页没有 audio/）：自动改播在线同一条
+  const a = runScenario({ failLocal: ["story_rain.mp3"] });
+  a.elements.startBtn.click();
+  const story = {
+    attr: a.audios.player._attr,
+    paused: a.audios.player.paused,
+    label: a.elements.startBtn.textContent,
+    status: a.elements.status.textContent,
+    contexts: a.contexts.length,
+    fallbackStarted: a.contexts.length > 0,
+    ambientDisabled: a.elements.ambientBtn.disabled,
+  };
+  // 2) 本地长雨声缺失、在线长雨声可用：播在线长轨，不降级到短雨声
+  const b = runScenario({ failLocal: ["bed_rain_long.mp3"] });
+  b.elements.ambientBtn.click();
+  const bed = {
+    attr: b.audios.bed._attr,
+    loop: b.audios.bed.loop,
+    paused: b.audios.bed.paused,
+    contexts: b.contexts.length,
+    status: b.elements.status.textContent,
+  };
+  // 3) 长雨声本地与在线都缺失、本地短雨声可用：退到本地短雨声循环
+  const c = runScenario({ failSrcs: ["bed_rain_long.mp3"] });
+  c.elements.ambientBtn.click();
+  const shortLocal = {
+    attr: c.audios.bed._attr, loop: c.audios.bed.loop, contexts: c.contexts.length,
+  };
+  // 4) 长雨声两条都缺、本地短雨声也缺、在线短雨声可用：播在线短雨声循环
+  const d = runScenario({ failLocal: ["bed_rain_long.mp3", "bed_rain.mp3"], failOnline: ["bed_rain_long.mp3"] });
+  d.elements.ambientBtn.click();
+  const shortOnline = {
+    attr: d.audios.bed._attr, loop: d.audios.bed.loop, paused: d.audios.bed.paused, contexts: d.contexts.length,
+  };
+  // 5) 本地与在线四处雨声全缺：才退粉噪
+  const e = runScenario({ audioFail: true });
+  e.elements.ambientBtn.click();
+  const none = { contexts: e.contexts.length, status: e.elements.status.textContent, ambientDisabled: e.elements.ambientBtn.disabled };
+  return {
+    online: ONLINE,
+    story, bed, shortLocal, shortOnline, none,
   };
 }
 
@@ -651,6 +702,7 @@ const result = {
   safety: checkSafety(),
   fallback: checkFallback(),
   errorFallback: checkErrorEventFallback(),
+  onlineFallback: checkOnlineFallback(),
   flags: checkMediaSessionAndFlags(),
   ventReset: checkVentReset(),
   externalPause: checkExternalPause(),
@@ -695,10 +747,18 @@ ok(result.bedFallback.short.src === "../audio/bed_rain.mp3" && result.bedFallbac
 ok(result.bedFallback.short.paused === false && result.bedFallback.short.label === "停止", "短雨声兜底应正常播放");
 ok(result.bedFallback.noise.contexts === 1 && result.bedFallback.noise.ambientDisabled === true, "两条雨声都缺失才退为粉噪");
 ok(result.longAmbient.mediaReplay.title === "今晚 · 轻雨声" && result.longAmbient.mediaReplay.bedPlays === 1 && result.longAmbient.mediaReplay.playerPlays === 0, "雨声播完后锁屏播放键应重听雨声而非切回故事");
+ok(result.onlineFallback.story.attr === result.onlineFallback.online + "story_rain.mp3" && result.onlineFallback.story.contexts === 0 && result.onlineFallback.story.paused === false, "本地故事缺失时应自动改播在线同一条，而不是直接退粉噪");
+ok(result.onlineFallback.story.label === "停止" && result.onlineFallback.story.status.indexOf("正在播放") === 0 && result.onlineFallback.story.ambientDisabled === false, "在线兜底播放时按钮与状态应与本地播放一致");
+ok(result.onlineFallback.bed.attr === result.onlineFallback.online + "bed_rain_long.mp3" && result.onlineFallback.bed.loop === false && result.onlineFallback.bed.contexts === 0, "本地长雨声缺失时应先播在线长雨声且不循环");
+ok(result.onlineFallback.shortLocal.attr === "../audio/bed_rain.mp3" && result.onlineFallback.shortLocal.loop === true && result.onlineFallback.shortLocal.contexts === 0, "长雨声本地与在线都缺时应退到本地短雨声循环");
+ok(result.onlineFallback.shortOnline.attr === result.onlineFallback.online + "bed_rain.mp3" && result.onlineFallback.shortOnline.loop === true && result.onlineFallback.shortOnline.paused === false && result.onlineFallback.shortOnline.contexts === 0, "本地短雨声也缺时应播在线短雨声循环");
+ok(result.onlineFallback.none.contexts === 1 && result.onlineFallback.none.ambientDisabled === true, "本地与在线四处雨声全缺才退为粉噪");
+ok(result.onlineFallback.story.fallbackStarted === false, "本地故事缺失但在线可用时不应启动粉噪");
+ok(result.errorFallback.attr === "https://joge11791-web.github.io/sleep-companion/audio/story_rain.mp3" && result.errorFallback.fallbackStarted === false, "故事报错时应先换在线同一条而不是直接退粉噪");
 if (failures.length) {
   console.error("FAIL:");
   failures.forEach((f) => console.error(" - " + f));
   process.exitCode = 1;
 } else {
-  console.error("ok: 网页行为检查通过（30 条断言）");
+  console.error("ok: 网页行为检查通过（38 条断言）");
 }

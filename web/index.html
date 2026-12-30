@@ -88,7 +88,8 @@
     <div class="title" id="title">今晚 · 雨夜客栈</div>
     <button class="play" id="startBtn" type="button" aria-pressed="false">开始今晚</button>
     <div class="status" id="status" role="status" aria-live="polite">点一下就开始 · 可以锁屏 · 播完自己会停</div>
-    <div class="tips">点击开始即表示我已满 18 岁<br>放松陪伴，非医疗建议；长期睡不好请就医</div>
+    <div class="tips">点击开始即表示我已满 18 岁 · AI 合成人声<br>放松陪伴，非医疗建议；长期睡不好请就医</div>
+    <div class="tips hidden" id="wechatTip">在微信里如果锁屏后停了，用系统浏览器打开会更稳。</div>
   </section>
 
   <div class="aux">
@@ -127,8 +128,12 @@
   ];
   var BED = { title: "轻雨声", src: "../audio/bed_rain_long.mp3", loop: false };
   var BED_SHORT = { src: "../audio/bed_rain.mp3" };
-  var bedShort = false;     // 长雨声不可用时切到 60 秒短雨声
+  // 在线兜底：本地音频缺失时改走同一个 Pages 地址；换国内镜像时只改这一处
+  var ONLINE_BASE = "https://joge11791-web.github.io/sleep-companion/audio/";
+  var chains = { player: null, bed: null };   // 每个播放器当前这一组「本地 → 在线」候选
+  var bedShort = false;     // 长雨声两条都不可用时切到 60 秒短雨声
   var bedSwitching = false;
+  var playerSwitching = false;
   var FALLBACK_MS = 20 * 60 * 1000;
   var MAX_VENT = 3;
 
@@ -171,10 +176,43 @@
     } catch (e) {}
   }
 
+  // 已在本机在线地址（github.io）时，相对路径与在线地址同源，不必重复兜底
+  function onlineBase() {
+    try {
+      if (typeof location !== "undefined" && location && /(^|\.)github\.io$/i.test(location.hostname || "")) return "";
+    } catch (e) {}
+    return ONLINE_BASE;
+  }
+
+  // 一条音频的候选顺序：本地 ../audio/ → 在线同路径；统一走这里，故事/长雨声/短雨声都不例外
+  function srcChain(src) {
+    var list = [src];
+    var base = onlineBase();
+    if (base && src.indexOf("../audio/") === 0) list.push(base + src.slice("../audio/".length));
+    return list;
+  }
+
+  // 同一组候选不重载（保住进度）；换集或首次装载时从本地第一条起
+  function ensureChain(audio, key, src) {
+    var list = srcChain(src);
+    var c = chains[key];
+    if (c && c.list.join("|") === list.join("|")) return;
+    chains[key] = { list: list, i: 0 };
+    setSrc(audio, list[0]);
+  }
+
+  function advanceChain(audio, key) {
+    var c = chains[key];
+    if (!c || c.i + 1 >= c.list.length) return false;
+    c.i += 1;
+    setSrc(audio, c.list[c.i]);
+    return true;
+  }
+
   function bedSrc() { return bedShort ? BED_SHORT.src : BED.src; }
   function bedLoop() { return bedShort ? true : !!BED.loop; }
 
-  // 播雨声；长雨声失败先退 60 秒短雨声，再失败才用粉噪
+  // 播雨声；长雨声本地→在线→短雨声本地→在线，四条都不可用才用粉噪
   function playBed() {
     try {
       var p = Bed.play();
@@ -183,24 +221,40 @@
   }
 
   function onBedFail() {
-    if (s.usingFallback || !s.ambient) return;
-    if (bedShort) {
-      if (bedSwitching) return;  // 长雨声失败会同时触发 error 与 promise reject，别重复处理
-      startFallback();
+    if (s.usingFallback || !s.ambient || bedSwitching) return;
+    if (advanceChain(Bed, "bed")) {
+      bedSwitching = true;
+      setStatus("正在准备今晚的声音……");
+      try {
+        var p = Bed.play();
+        if (p && typeof p.then === "function") {
+          p.then(function () { bedSwitching = false; markPlaying(); },
+                 function () { bedSwitching = false; onBedFail(); });
+        } else {
+          bedSwitching = false;
+          markPlaying();
+        }
+      } catch (e) { bedSwitching = false; onBedFail(); }
       return;
     }
-    bedShort = true;
-    bedSwitching = true;
-    setSrc(Bed, BED_SHORT.src);
-    Bed.loop = true;
-    try {
-      var p = Bed.play();
-      if (p && typeof p.then === "function") {
-        p.then(function () { bedSwitching = false; }, function () { bedSwitching = false; startFallback(); });
-      } else {
-        bedSwitching = false;
-      }
-    } catch (e) { bedSwitching = false; startFallback(); }
+    if (!bedShort) {
+      bedShort = true;
+      ensureChain(Bed, "bed", BED_SHORT.src);
+      Bed.loop = true;
+      bedSwitching = true;
+      try {
+        var q = Bed.play();
+        if (q && typeof q.then === "function") {
+          q.then(function () { bedSwitching = false; markPlaying(); },
+                 function () { bedSwitching = false; onBedFail(); });
+        } else {
+          bedSwitching = false;
+          markPlaying();
+        }
+      } catch (e) { bedSwitching = false; onBedFail(); }
+      return;
+    }
+    startFallback();
   }
 
   function syncSwitchBtn() {
@@ -378,6 +432,27 @@
     try { if (s.ambient) Bed.pause(); else Player.pause(); } catch (e) {}
   }
 
+  // 故事音频失败：先换在线同一条，全部候选都失败才退为本地粉噪
+  function onPlayerFail() {
+    if (s.state !== "playing" || s.ambient || s.usingFallback || playerSwitching) return;
+    if (advanceChain(Player, "player")) {
+      playerSwitching = true;
+      setStatus("正在准备今晚的声音……");
+      try {
+        var p = Player.play();
+        if (p && typeof p.then === "function") {
+          p.then(function () { playerSwitching = false; markPlaying(); },
+                 function () { playerSwitching = false; onPlayerFail(); });
+        } else {
+          playerSwitching = false;
+          markPlaying();
+        }
+      } catch (e) { playerSwitching = false; onPlayerFail(); }
+      return;
+    }
+    startFallback();
+  }
+
   function resume() {
     if (s.state === "stopped") return;  // 边界提示之后只能走「重新开始」，系统媒体键不能绕过
     if (s.state === "ended") {
@@ -390,11 +465,11 @@
     try {
       var p = s.ambient ? Bed.play() : Player.play();
       if (p && typeof p.then === "function") {
-        p.then(function () { markPlaying(); }, function () { startFallback(); });
+        p.then(function () { markPlaying(); }, function () { if (s.ambient) onBedFail(); else onPlayerFail(); });
       } else {
         markPlaying();
       }
-    } catch (e) { startFallback(); }
+    } catch (e) { if (s.ambient) onBedFail(); else onPlayerFail(); }
   }
 
   function startMain() {
@@ -406,7 +481,7 @@
     s.state = "playing";
     try { Bed.pause(); } catch (e) {}
     Player.loop = false;
-    setSrc(Player, story().src);
+    ensureChain(Player, "player", story().src);
     try { Player.currentTime = 0; } catch (e) {}
     $("ambientBtn").disabled = false;
     $("ambientBtn").textContent = "只想听雨声";
@@ -460,7 +535,7 @@
       if (s.ambient) {
         // 雨声暂停或播完后，按钮仍写着「换回今晚的一集」：切回正片，不重启雨声
         s.ambient = false;
-        setSrc(Player, story().src);
+        ensureChain(Player, "player", story().src);
         Player.loop = false;
         $("ambientBtn").textContent = "只想听雨声";
         $("title").textContent = "今晚 · " + story().title;
@@ -471,7 +546,7 @@
       s.ambient = true;
       s.state = "playing";
       s.usingFallback = false;
-      setSrc(Bed, bedSrc());
+      ensureChain(Bed, "bed", bedSrc());
       Bed.loop = bedLoop();
       setPlaybackState("playing");
       setPlayLabel(true);
@@ -487,7 +562,7 @@
     if (!s.ambient) {
       try { Player.pause(); } catch (e) {}
       s.ambient = true;
-      setSrc(Bed, bedSrc());
+      ensureChain(Bed, "bed", bedSrc());
       Bed.loop = bedLoop();
       setPlaybackState("playing");
       $("ambientBtn").textContent = "换回今晚的一集";
@@ -499,7 +574,7 @@
     } else {
       try { Bed.pause(); } catch (e) {}
       s.ambient = false;
-      setSrc(Player, story().src);
+      ensureChain(Player, "player", story().src);
       Player.loop = false;
       $("ambientBtn").textContent = "只想听雨声";
       $("title").textContent = "今晚 · " + story().title;
@@ -637,12 +712,17 @@
   });
 
   Player.addEventListener("error", function () {
-    if (s.state === "playing" && !s.ambient && !s.usingFallback) startFallback();
+    if (s.state === "playing" && !s.ambient && !s.usingFallback) onPlayerFail();
   });
 
   Bed.addEventListener("error", function () {
     if (s.state === "playing" && s.ambient && !s.usingFallback) onBedFail();
   });
+
+  // 只在微信内置浏览器里露出提示；平时不占版面
+  try {
+    if (/MicroMessenger/i.test(navigator.userAgent || "") && $("wechatTip")) $("wechatTip").classList.remove("hidden");
+  } catch (e) {}
 
   setPlayLabel(false);
   syncSwitchBtn();
