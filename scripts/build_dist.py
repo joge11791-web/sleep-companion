@@ -23,20 +23,15 @@ DIST = os.path.join(ROOT, "dist")
 MARKET_SKILL = os.path.join(ROOT, "release", "workbuddy", "SKILL.md")
 STAMP = (2026, 12, 30, 10, 0, 0)
 
-FILES = [
+# 市场/导入包：只放运行所需，两级目录以内，剔除剧本、测试语料、构建工具与无扩展名文件
+MARKET_FILES = [
     "SKILL.md",
-    ".gitignore",
-    ".nojekyll",
     "CHANGELOG.md",
     "INSTALL.md",
-    "LICENSE",
     "README.en.md",
     "README.md",
     "audio/README.md",
     "audio/manifest.json",
-    "audio/script/story_rain.txt",
-    "audio/script/story_ferry.txt",
-    "audio/script/story_shop.txt",
     "index.html",
     "references/01_人群与今晚声音.md",
     "references/02_陪伴期.md",
@@ -47,15 +42,34 @@ FILES = [
     "scripts/agent.py",
     "scripts/safety_check.py",
     "scripts/state_machine.py",
-    "scripts/tag_audio.py",
-    "tests/check_public_copy.py",
-    "tests/test_dialogue.py",
-    "tests/web_behavior_check.js",
     "web/index.html",
     "web/safety_rules.js",
     "web/icon-512.png",
     "web/manifest.webmanifest",
 ]
+
+# 离线完整包 / 仓库交付：额外保留剧本、构建脚本、测试与元数据
+FULL_FILES = MARKET_FILES + [
+    ".gitignore",
+    ".nojekyll",
+    "LICENSE",
+    "audio/script/story_rain.txt",
+    "audio/script/story_ferry.txt",
+    "audio/script/story_shop.txt",
+    "scripts/tag_audio.py",
+    "tests/check_public_copy.py",
+    "tests/test_dialogue.py",
+    "tests/web_behavior_check.js",
+]
+
+REQUIRED_FIELDS = (
+    "name", "display_name", "display_name_en", "description",
+    "description_zh", "description_en", "version", "author",
+)
+SECRET_RE = re.compile(
+    r"sk-[A-Za-z0-9]{16,}|AKID[A-Za-z0-9]{12,}|gh[pousr]_[A-Za-z0-9]{20,}|"
+    r"-----BEGIN [A-Z ]*PRIVATE KEY-----", re.I
+)
 
 MARKET_FRONTMATTER = """---
 name: sleep-companion
@@ -99,9 +113,9 @@ def make_market_skill() -> str:
 
 
 def build(out_name: str, prefix: str, overrides: dict[str, str] | None = None,
-          extra_files: list[str] | None = None) -> int:
+          extra_files: list[str] | None = None, files: list[str] | None = None) -> int:
     out = os.path.join(DIST, out_name)
-    files = list(FILES) + list(extra_files or [])
+    files = list(files if files is not None else FULL_FILES) + list(extra_files or [])
     with zipfile.ZipFile(out, "w", zipfile.ZIP_DEFLATED) as zf:
         for rel in files:
             src = os.path.join(ROOT, (overrides or {}).get(rel, rel))
@@ -122,6 +136,46 @@ def sha256(path: str) -> str:
     return h.hexdigest()
 
 
+def preflight(name: str, prefix: str = "", market: bool = True) -> None:
+    """按 WorkBuddy 开放平台实测规则做本地预检，避免上传后反复被打回。"""
+    path = os.path.join(DIST, name)
+    assert os.path.getsize(path) <= 3 * 1024 * 1024, f"{name} 超过 3 MB 上限"
+    with zipfile.ZipFile(path) as zf:
+        names = zf.namelist()
+        assert not any("__MACOSX" in n or n.endswith(".DS_Store") for n in names), f"{name} 含系统元数据"
+        assert not any(n.lower().endswith((".mp3", ".wav")) for n in names), f"{name} 含大音频"
+        rels = [n[len(prefix):] if prefix and n.startswith(prefix) else n for n in names]
+        deep = [r for r in rels if r.count("/") > 1]
+        assert not deep, f"{name} 超过两级目录：{deep}"
+        noext = [r for r in rels if not os.path.splitext(os.path.basename(r))[1]]
+        assert not noext, f"{name} 含无扩展名文件：{noext}"
+        skill = zf.read(prefix + "SKILL.md").decode("utf-8")
+        fm = skill.split("---", 2)[1] if skill.startswith("---") else ""
+        fields = {}
+        for line in fm.splitlines():
+            m = re.match(r"^\s*([a-z_]+):\s*(.*)$", line)
+            if m:
+                fields[m.group(1)] = m.group(2).strip()
+        required = REQUIRED_FIELDS if market else ("name", "description")
+        missing = [k for k in required if k not in fields]
+        assert not missing, f"{name} 缺必填字段：{missing}"
+        assert re.fullmatch(r"\"?\d+\.\d+\.\d+\"?", fields["version"]), f"{name} 版本非三段式"
+        for key in ("examples_zh", "examples_en", "examples"):
+            if key in fields:
+                cnt = len(re.findall(r'"[^"]+"', fields[key])) if fields[key].startswith("[") else 0
+                if cnt:
+                    assert cnt <= 3, f"{name} {key} 超过 3 条"
+        for line in fm.splitlines():
+            if re.search(r'"[^"]*:\s+[^"]*"', line):
+                assert False, f"{name} YAML 冒号炸弹风险：{line}"
+        text = "\n".join(
+            zf.read(n).decode("utf-8", "ignore")
+            for n in names if n.lower().endswith((".md", ".py", ".js", ".html", ".json", ".txt", ".webmanifest"))
+        )
+        hit = SECRET_RE.search(text)
+        assert not hit, f"{name} 疑似明文密钥：{hit.group(0)[:12]}..."
+
+
 def main() -> None:
     os.makedirs(DIST, exist_ok=True)
     with open(MARKET_SKILL, "w", encoding="utf-8", newline="\n") as f:
@@ -134,12 +188,13 @@ def main() -> None:
     offline_files = ["audio/" + name for name in audio_files]
 
     sizes = {
-        "sleep-companion-skill.zip": build("sleep-companion-skill.zip", ""),
+        "sleep-companion-skill.zip": build("sleep-companion-skill.zip", "", files=MARKET_FILES),
         "sleep-companion-skill-workbuddy.zip": build(
-            "sleep-companion-skill-workbuddy.zip", "", {"SKILL.md": "release/workbuddy/SKILL.md"}),
+            "sleep-companion-skill-workbuddy.zip", "", {"SKILL.md": "release/workbuddy/SKILL.md"},
+            files=MARKET_FILES),
         "sleep-companion-skill-workbuddy-foldered.zip": build(
             "sleep-companion-skill-workbuddy-foldered.zip", "sleep-companion/",
-            {"SKILL.md": "release/workbuddy/SKILL.md"}),
+            {"SKILL.md": "release/workbuddy/SKILL.md"}, files=MARKET_FILES),
         "sleep-companion-offline-full.zip": build(
             "sleep-companion-offline-full.zip", "", extra_files=offline_files),
     }
@@ -147,18 +202,15 @@ def main() -> None:
         print(f"{name}: {size/1024:.0f} KB")
 
     for name in list(sizes)[:3]:
-        with zipfile.ZipFile(os.path.join(DIST, name)) as zf:
-            bad = [n for n in zf.namelist() if n.lower().endswith((".mp3", ".wav"))]
-        assert not bad, f"市场包不应含大音频：{name} -> {bad}"
+        preflight(name, "sleep-companion/" if "foldered" in name else "", market="workbuddy" in name)
     with zipfile.ZipFile(os.path.join(DIST, "sleep-companion-offline-full.zip")) as zf:
         packed = [n for n in zf.namelist() if n.lower().endswith(".mp3")]
         assert sorted(packed) == sorted(offline_files), f"离线包音频不齐：{packed}"
-    assert all(sizes[n] < 3 * 1024 * 1024 for n in list(sizes)[:3]), "市场包超过 3 MB 上限"
 
     with open(os.path.join(DIST, "SHA256SUMS.txt"), "w", encoding="utf-8", newline="\n") as f:
         for name in sizes:
             f.write(f"{sha256(os.path.join(DIST, name))}  {name}\n")
-    print("ok: 3 个市场轻量包（无音频）+ 1 个离线完整包 + SHA256SUMS.txt 已生成")
+    print("ok: 3 个市场轻量包（预检通过）+ 1 个离线完整包 + SHA256SUMS.txt 已生成")
 
 
 if __name__ == "__main__":

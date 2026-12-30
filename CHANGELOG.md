@@ -17,6 +17,7 @@
 ### 工程与分发
 - **市场版 SKILL 单一源生成**：`scripts/build_dist.py` 由 `SKILL.md` 正文 + 市场必填 frontmatter 生成 `release/workbuddy/SKILL.md`，消除两份手工维护的漂移；新增正文一致性断言，并把 `release/workbuddy/上架资料.md` 版本号纳入版本一致性测试。
 - 打包产出 SHA-256 清单 `dist/SHA256SUMS.txt`；单测 23 → 25 项、网页行为断言 38 → 41 条（新增单一源生成、ID3 标识与多源候选链测试）。
+- **上架包适配与预检**：市场包瘦身至约 293 KB，剔除剧本、测试语料、构建工具与无扩展名文件，目录压平至两级以内（兼容开放平台解析器）；`scripts/build_dist.py` 内置 preflight（3 MB / 两级目录 / 8 必填字段 / YAML 冒号 / 明文密钥）。大陆手机流量不开 VPN 已实测可播，国内镜像暂不建。
 - 上架资料与 DSH 分发文档更新为免费公益口径，明确 dsh.fish 技能收录即时通过与「不建 Bundle 壳」的结论。
 
 ---
