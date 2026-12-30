@@ -38,6 +38,7 @@ function makeNode(initialClasses) {
     disabled: false,
     placeholder: "",
     classList: makeClassList(initialClasses || []),
+    style: {},
     _listeners: {},
     addEventListener(type, fn) { (this._listeners[type] = this._listeners[type] || []).push(fn); },
     click() { if (this.disabled) return; (this._listeners.click || []).forEach((fn) => fn()); },
@@ -101,6 +102,7 @@ function runScenario(opts) {
           || (isOnline && (opts.failOnline || []).some((frag) => this._attr.indexOf(frag) !== -1));
         if (opts.audioFail || failThis) throw new Error("audio not available");
         this.paused = false;
+        if (opts.pendingPlay) return new Promise(() => {});
       },
       pause() { this.paused = true; },
       // 真实浏览器里 load() 会重置进度；audio.src 读取时返回解析后的绝对地址
@@ -120,12 +122,13 @@ function runScenario(opts) {
   const elements = {};
   const ids = [
     "title", "startBtn", "status", "ambientBtn", "switchBtn", "ventToggle", "ventForm",
-    "userInput", "sendBtn", "echo", "referral",
+    "userInput", "sendBtn", "echo", "referral", "loadBar", "loadBarFill",
   ];
   ids.forEach((id) => { elements[id] = makeNode(); });
   elements.ventForm.classList.add("hidden");
   elements.referral.classList.add("hidden");
   elements.switchBtn.classList.add("hidden");
+  elements.loadBar.classList.add("hidden");
 
   audios.player = makeAudio("../audio/story_rain.mp3");
   audios.bed = makeAudio("../audio/bed_rain_long.mp3");
@@ -349,6 +352,21 @@ function checkFallback() {
   return { running, ended };
 
   // 说明：上面 advance 后立刻 return，下面的 error 事件分支改由独立场景覆盖
+}
+
+function checkLoadBar() {
+  const r = runScenario({ pendingPlay: true });
+  const bar = r.elements.loadBar, fill = r.elements.loadBarFill;
+  const initiallyHidden = bar.classList.contains("hidden");
+  r.elements.startBtn.click();
+  const shownOnStart = !bar.classList.contains("hidden");
+  const indeterminate = bar.classList.contains("indet");
+  r.audios.player.buffered = { length: 1, end: () => 30 };
+  r.audios.player.dispatch("progress");
+  const pct = fill.style.width;
+  r.audios.player.dispatch("canplay");
+  const hiddenOnCanplay = bar.classList.contains("hidden");
+  return { initiallyHidden, shownOnStart, indeterminate, pct, hiddenOnCanplay };
 }
 
 function checkErrorEventFallback() {
@@ -727,6 +745,7 @@ const result = {
   safety: checkSafety(),
   fallback: checkFallback(),
   errorFallback: checkErrorEventFallback(),
+  loadBar: checkLoadBar(),
   onlineFallback: checkOnlineFallback(),
   multiBase: checkMultiBase(),
   flags: checkMediaSessionAndFlags(),
@@ -774,6 +793,8 @@ ok(result.bedFallback.short.src === "../audio/bed_rain.mp3" && result.bedFallbac
 ok(result.bedFallback.short.paused === false && result.bedFallback.short.label === "停止", "短雨声兜底应正常播放");
 ok(result.bedFallback.noise.contexts === 1 && result.bedFallback.noise.ambientDisabled === true, "两条雨声都缺失才退为粉噪");
 ok(result.longAmbient.mediaReplay.title === "今晚 · 轻雨声" && result.longAmbient.mediaReplay.bedPlays === 1 && result.longAmbient.mediaReplay.playerPlays === 0, "雨声播完后锁屏播放键应重听雨声而非切回故事");
+const lb = result.loadBar;
+ok(lb.initiallyHidden && lb.shownOnStart && lb.indeterminate && lb.pct === "50%" && lb.hiddenOnCanplay, "加载进度条：初始隐藏、点开始显示不确定态、缓冲到 30 秒显示 50%、可播后收起");
 ok(result.onlineFallback.story.attr === result.onlineFallback.online + "story_rain.mp3" && result.onlineFallback.story.contexts === 0 && result.onlineFallback.story.paused === false, "本地故事缺失时应自动改播在线同一条，而不是直接退粉噪");
 ok(result.onlineFallback.story.label === "停止" && result.onlineFallback.story.status.indexOf("正在播放") === 0 && result.onlineFallback.story.ambientDisabled === false, "在线兜底播放时按钮与状态应与本地播放一致");
 ok(result.onlineFallback.bed.attr === result.onlineFallback.online + "bed_rain_long.mp3" && result.onlineFallback.bed.loop === false && result.onlineFallback.bed.contexts === 0, "本地长雨声缺失时应先播在线长雨声且不循环");

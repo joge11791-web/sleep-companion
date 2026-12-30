@@ -46,6 +46,12 @@
   .play:focus-visible { outline: 2px solid var(--accent); outline-offset: 4px; }
   .play.playing { border-color: #3c5878; box-shadow: 0 0 46px rgba(86,124,170,.22), inset 0 1px 0 rgba(255,255,255,.06); }
   .status { margin-top: 22px; font-size: 12.5px; color: var(--muted); min-height: 22px; }
+  .loadbar { margin: 12px auto 0; width: min(240px, 72vw); height: 4px; border-radius: 99px;
+    background: #232b3a; overflow: hidden; }
+  .loadbar-fill { height: 100%; width: 0; border-radius: inherit;
+    background: linear-gradient(90deg, #6f8db4, #b9c9df); transition: width .25s ease; }
+  .loadbar.indet .loadbar-fill { width: 38% !important; animation: loadslide 1.2s ease-in-out infinite; }
+  @keyframes loadslide { 0% { transform: translateX(-100%); } 100% { transform: translateX(320%); } }
   .tips { margin-top: 10px; font-size: 11px; color: #5f6878; line-height: 1.8; }
   .aux { display: flex; justify-content: center; gap: 22px; padding: 8px 0 14px; }
   .link {
@@ -88,6 +94,7 @@
     <div class="title" id="title">今晚 · 雨夜客栈</div>
     <button class="play" id="startBtn" type="button" aria-pressed="false">开始今晚</button>
     <div class="status" id="status" role="status" aria-live="polite">点一下就开始 · 可以锁屏 · 播完自己会停</div>
+    <div class="loadbar hidden" id="loadBar" aria-hidden="true"><div class="loadbar-fill" id="loadBarFill"></div></div>
     <div class="tips">点击开始即表示我已满 18 岁 · AI 合成人声<br>放松陪伴，非医疗建议；长期睡不好请就医</div>
     <div class="tips hidden" id="wechatTip">在微信里如果锁屏后停了，用系统浏览器打开会更稳。</div>
   </section>
@@ -112,7 +119,7 @@
   </div>
 </main>
 
-<audio id="player" preload="metadata" playsinline src="../audio/story_rain.mp3"></audio>
+<audio id="player" preload="metadata" playsinline></audio>
 <audio id="bed" preload="none" playsinline src="../audio/bed_rain_long.mp3"></audio>
 
 <script src="safety_rules.js"></script>
@@ -165,6 +172,38 @@
 
   function story() { return STORIES[s.index] || STORIES[0]; }
   function setStatus(t) { $("status").textContent = t; }
+
+  // 加载进度条：点开始就亮，缓冲到可播就收起；首播需下载约 7MB，让人知道在加载而不是卡住
+  function showLoad(pct) {
+    var bar = $("loadBar"), fill = $("loadBarFill");
+    if (!bar || !fill) return;
+    bar.classList.remove("hidden");
+    if (pct === null || !isFinite(pct)) {
+      bar.classList.add("indet");
+    } else {
+      bar.classList.remove("indet");
+      fill.style.width = Math.max(0, Math.min(100, pct)) + "%";
+    }
+  }
+  function hideLoad() {
+    var bar = $("loadBar");
+    if (bar) bar.classList.add("hidden");
+  }
+  function loadPct(a) {
+    try {
+      if (!a || !a.duration || !isFinite(a.duration) || !a.buffered || !a.buffered.length) return null;
+      var end = a.buffered.end(a.buffered.length - 1);
+      // 首播只须先攒够约 60 秒音频即可出声，用它当 100% 基准，不显示吓人的 2%
+      return Math.round(end / Math.min(60, a.duration) * 100);
+    } catch (e) { return null; }
+  }
+  function watchLoad(a) {
+    if (!a || !a.addEventListener) return;
+    a.addEventListener("progress", function () { if (s.state !== "idle") showLoad(loadPct(a)); });
+    a.addEventListener("waiting", function () { if (s.state !== "idle") showLoad(loadPct(a)); });
+    a.addEventListener("canplay", hideLoad);
+    a.addEventListener("playing", hideLoad);
+  }
 
   function setPlaybackState(v) {
     try { if (navigator.mediaSession) navigator.mediaSession.playbackState = v; } catch (e) {}
@@ -262,6 +301,7 @@
     if (advanceChain(Bed, "bed")) {
       bedSwitching = true;
       setStatus("正在准备今晚的声音……");
+      showLoad(null);
       try {
         var p = Bed.play();
         if (p && typeof p.then === "function") {
@@ -332,6 +372,7 @@
 
   function markPlaying() {
     if (s.usingFallback) return;
+    hideLoad();
     s.state = "playing";
     setPlaybackState("playing");
     setPlayLabel(true);
@@ -475,6 +516,7 @@
     if (advanceChain(Player, "player")) {
       playerSwitching = true;
       setStatus("正在准备今晚的声音……");
+      showLoad(null);
       try {
         var p = Player.play();
         if (p && typeof p.then === "function") {
@@ -526,11 +568,13 @@
     $("title").textContent = "今晚 · " + story().title;
     setPlayLabel(true);
     setStatus("正在准备今晚的声音……");
+    showLoad(null);
     setupMediaSession();
     resume();
   }
 
   function stopForIdle(label) {
+    hideLoad();
     s.state = "idle";
     s.ambient = false;
     s.usingFallback = false;
@@ -550,6 +594,7 @@
   }
 
   function stopForReferral() {
+    hideLoad();
     s.state = "stopped";
     s.usingFallback = false;
     s.ambient = false;
@@ -590,6 +635,7 @@
       $("ambientBtn").textContent = "换回今晚的一集";
       $("title").textContent = "今晚 · " + BED.title;
       setStatus("今晚只下雨声 · 想停就点停止");
+      showLoad(null);
       setupMediaSession();
       playBed();
       return;
@@ -604,6 +650,7 @@
       $("ambientBtn").textContent = "换回今晚的一集";
       $("title").textContent = "今晚 · " + BED.title;
       setStatus("今晚只下雨声 · 想停就点停止");
+      showLoad(null);
       setupMediaSession();
       playBed();
     } else {
@@ -675,6 +722,7 @@
     setPlaybackState("playing");
     setPlayLabel(true);
     setStatus("今晚只下雨声 · 想停就点停止");
+    showLoad(null);
     setupMediaSession();
     playBed();
   }
@@ -761,6 +809,8 @@
     if (/MicroMessenger/i.test(navigator.userAgent || "") && $("wechatTip")) $("wechatTip").classList.remove("hidden");
   } catch (e) {}
 
+  watchLoad(Player);
+  watchLoad(Bed);
   setPlayLabel(false);
   syncSwitchBtn();
 })();
