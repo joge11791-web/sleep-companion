@@ -2,7 +2,7 @@
 
 [![Try it live](https://img.shields.io/badge/try%20live-GitHub%20Pages-42617d)](https://joge11791-web.github.io/sleep-companion/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-7f9fc4)](LICENSE)
-[![Version](https://img.shields.io/badge/version-1.3.1-42617d)](CHANGELOG.md)
+[![Version](https://img.shields.io/badge/version-1.3.2-42617d)](CHANGELOG.md)
 
 👉 **[Try it live](https://joge11791-web.github.io/sleep-companion/)** · [简体中文](README.md) · [Install guide](INSTALL.md) · [Changelog](CHANGELOG.md)
 
@@ -11,6 +11,8 @@
 One tap. One episode. Then it goes quiet on its own.
 
 A bedtime wind-down **Skill + web player** for **adults 18+** (AI-synthesized voice). The core idea is not "an AI that chats all night" — it is **a sound entrance that helps you put the phone down without thinking**. **Free public welfare on every platform — no paywall, no ads, no data collection.**
+
+> **v1.3.2**: the three warm episodes now carry original AI-generated background music (soft piano + warm pad for *Warm Lamp Cottage*, piano + cello for *By the Hearth*, fingerstyle acoustic guitar for *Warm Evening Breeze*), ducked under the voice and fading with the closing curve; the 40-second warm preview was re-cut from the new master. All six stories and nine official audio files were re-exported to the same acceptance spec — no new episodes added.
 
 > **v1.3.1**: faster start-up. The page silently pre-buffers the current episode as soon as it opens, so the first minute is already local when you tap "Start tonight"; `?story=lamp` and the invite page's 40-second preview reuse their own preload instead of firing a second probe request; the 30-minute rain bed is only warmed up 60 seconds into playback so it never competes with the first bytes; opening the zip from `file://` goes straight to the online candidates, skipping a local 404 round-trip.
 
