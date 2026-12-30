@@ -125,7 +125,7 @@ function runScenario(opts) {
   elements.switchBtn.classList.add("hidden");
 
   audios.player = makeAudio("../audio/story_rain.mp3");
-  audios.bed = makeAudio("../audio/bed_rain.mp3");
+  audios.bed = makeAudio("../audio/bed_rain_long.mp3");
 
   const document = {
     getElementById(id) {
@@ -240,6 +240,7 @@ function checkAmbient() {
   const fromIdle = {
     bedPlays: r.audios.bed.playCount,
     bedLoop: r.audios.bed.loop,
+    bedAttr: r.audios.bed._attr,
     title: r.elements.title.textContent,
     label: r.elements.startBtn.textContent,
     ambientLabel: r.elements.ambientBtn.textContent,
@@ -363,7 +364,7 @@ function checkMediaSessionAndFlags() {
     hasMetadata: !!(meta.title && meta.artist),
     album: meta.album || "",
     intervalUsed: r.intervalUsed(),
-    bedPreloaded: r.audios.bed.preload === "auto",
+    bedPreloaded: r.audios.bed.preload === "metadata",
   };
 }
 
@@ -612,6 +613,25 @@ function checkLongAmbient() {
   return { started, ended, replayed, back, pausedLabel, pausedToStory };
 }
 
+function checkBedFallback() {
+  // 长雨声缺失：应退到 60 秒短雨声循环，而不是直接变粉噪
+  const r = runScenario({ failSrcs: ["bed_rain_long.mp3"] });
+  r.elements.ambientBtn.click();
+  const short = {
+    src: r.audios.bed._attr, loop: r.audios.bed.loop, paused: r.audios.bed.paused,
+    contexts: r.contexts.length, ambientDisabled: r.elements.ambientBtn.disabled,
+    status: r.elements.status.textContent, label: r.elements.startBtn.textContent,
+  };
+  // 两条雨声都缺失：才退为粉噪并禁用雨声按钮
+  const d = runScenario({ failSrcs: ["bed_rain_long.mp3", "bed_rain.mp3"] });
+  d.elements.ambientBtn.click();
+  const noise = {
+    contexts: d.contexts.length, ambientDisabled: d.elements.ambientBtn.disabled,
+    status: d.elements.status.textContent,
+  };
+  return { short, noise };
+}
+
 const result = {
   startStop: checkStartAndStop(),
   ended: checkEnded(),
@@ -626,6 +646,7 @@ const result = {
   multiStory: checkMultiStory(),
   switchResume: checkSwitchResume(),
   longAmbient: checkLongAmbient(),
+  bedFallback: checkBedFallback(),
 };
 console.log(JSON.stringify(result));
 
@@ -658,10 +679,13 @@ ok(result.longAmbient.ended.status === "晚安。" && result.longAmbient.ended.l
 ok(result.longAmbient.replayed.currentTime === 0 && result.longAmbient.replayed.paused === false && result.longAmbient.replayed.label === "停止", "再听一遍雨应从头播放");
 ok(result.longAmbient.back.ambientLabel === "只想听雨声" && result.longAmbient.back.playing && result.longAmbient.back.title.indexOf("雨夜") !== -1, "雨声播完后换回应回到正片");
 ok(result.longAmbient.pausedToStory.playerPlaying && result.longAmbient.pausedToStory.bedPlays === result.longAmbient.pausedToStory.bedPlaysBefore, "雨声暂停后换回应回正片且不重启雨声");
+ok(result.bedFallback.short.src === "../audio/bed_rain.mp3" && result.bedFallback.short.loop === true && result.bedFallback.short.contexts === 0 && result.bedFallback.short.ambientDisabled === false, "长雨声缺失应退到 60 秒短雨声而非粉噪");
+ok(result.bedFallback.short.paused === false && result.bedFallback.short.label === "停止", "短雨声兜底应正常播放");
+ok(result.bedFallback.noise.contexts === 1 && result.bedFallback.noise.ambientDisabled === true, "两条雨声都缺失才退为粉噪");
 if (failures.length) {
   console.error("FAIL:");
   failures.forEach((f) => console.error(" - " + f));
   process.exitCode = 1;
 } else {
-  console.error("ok: 网页行为检查通过（26 条断言）");
+  console.error("ok: 网页行为检查通过（29 条断言）");
 }

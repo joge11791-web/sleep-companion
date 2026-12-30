@@ -1,5 +1,5 @@
 {
-  "version": "1.1.0",
+  "version": "1.2.0",
   "stories": [
     {
       "id": "rain",
@@ -24,11 +24,14 @@
     }
   ],
   "ambient": {
-    "id": "bed_rain",
+    "id": "bed_rain_long",
     "title": "轻雨声",
-    "file": "bed_rain.mp3",
-    "loop": true,
-    "note": "60 秒可无缝循环，单独听雨时使用"
+    "file": "bed_rain_long.mp3",
+    "loop": false,
+    "dur": 1800,
+    "fallback": "bed_rain.mp3",
+    "fallbackLoop": true,
+    "note": "30 分钟长轨：开头 2 秒淡入、最后 60 秒渐弱到静音，播完自己停；60 秒短轨 bed_rain.mp3 留作兜底"
   },
   "fallback": "offline-pink-noise",
   "spec": {
@@ -36,5 +39,10 @@
     "channels": 1,
     "bitrate_kbps": 48,
     "target_minutes": 20
+  },
+  "teaser": {
+    "file": "teaser_rain.mp3",
+    "dur": 40,
+    "note": "从第 1 集 0:25–1:05 剪出的 40 秒试听片，邀请页「先听 40 秒」使用"
   }
 }

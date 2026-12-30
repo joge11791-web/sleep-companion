@@ -112,7 +112,7 @@
 </main>
 
 <audio id="player" preload="metadata" playsinline src="../audio/story_rain.mp3"></audio>
-<audio id="bed" preload="none" playsinline loop src="../audio/bed_rain.mp3"></audio>
+<audio id="bed" preload="none" playsinline src="../audio/bed_rain_long.mp3"></audio>
 
 <script src="safety_rules.js"></script>
 <script>
@@ -125,7 +125,10 @@
     { id: "ferry", title: "雨夜渡船", src: "../audio/story_ferry.mp3" },
     { id: "shop", title: "雨夜书铺", src: "../audio/story_shop.mp3" }
   ];
-  var BED = { title: "轻雨声", src: "../audio/bed_rain.mp3", loop: true };
+  var BED = { title: "轻雨声", src: "../audio/bed_rain_long.mp3", loop: false };
+  var BED_SHORT = { src: "../audio/bed_rain.mp3" };
+  var bedShort = false;     // 长雨声不可用时切到 60 秒短雨声
+  var bedSwitching = false;
   var FALLBACK_MS = 20 * 60 * 1000;
   var MAX_VENT = 3;
 
@@ -158,13 +161,46 @@
     try { if (navigator.mediaSession) navigator.mediaSession.playbackState = v; } catch (e) {}
   }
 
+  // 只预热元数据：长雨声 10MB，不在听故事时顺手把整条拖下来
   function warmBed() {
     try {
-      if (Bed.preload !== "auto") {
-        Bed.preload = "auto";
+      if (Bed.preload !== "metadata") {
+        Bed.preload = "metadata";
         if (Bed.load) Bed.load();
       }
     } catch (e) {}
+  }
+
+  function bedSrc() { return bedShort ? BED_SHORT.src : BED.src; }
+  function bedLoop() { return bedShort ? true : !!BED.loop; }
+
+  // 播雨声；长雨声失败先退 60 秒短雨声，再失败才用粉噪
+  function playBed() {
+    try {
+      var p = Bed.play();
+      if (p && typeof p.then === "function") p.then(function () {}, function () { onBedFail(); });
+    } catch (e) { onBedFail(); }
+  }
+
+  function onBedFail() {
+    if (s.usingFallback || !s.ambient) return;
+    if (bedShort) {
+      if (bedSwitching) return;  // 长雨声失败会同时触发 error 与 promise reject，别重复处理
+      startFallback();
+      return;
+    }
+    bedShort = true;
+    bedSwitching = true;
+    setSrc(Bed, BED_SHORT.src);
+    Bed.loop = true;
+    try {
+      var p = Bed.play();
+      if (p && typeof p.then === "function") {
+        p.then(function () { bedSwitching = false; }, function () { bedSwitching = false; startFallback(); });
+      } else {
+        bedSwitching = false;
+      }
+    } catch (e) { bedSwitching = false; startFallback(); }
   }
 
   function syncSwitchBtn() {
@@ -431,8 +467,8 @@
       s.ambient = true;
       s.state = "playing";
       s.usingFallback = false;
-      setSrc(Bed, BED.src);
-      Bed.loop = !!BED.loop;
+      setSrc(Bed, bedSrc());
+      Bed.loop = bedLoop();
       setPlaybackState("playing");
       setPlayLabel(true);
       $("ambientBtn").textContent = "换回今晚的一集";
@@ -440,28 +476,22 @@
       setStatus("今晚只下雨声 · 想停就点停止");
       setupMediaSession();
       warmBed();
-      try {
-        var b = Bed.play();
-        if (b && typeof b.then === "function") { b.then(function () {}, function () { startFallback(); }); }
-      } catch (e) { startFallback(); }
+      playBed();
       return;
     }
 
     if (!s.ambient) {
       try { Player.pause(); } catch (e) {}
       s.ambient = true;
-      setSrc(Bed, BED.src);
-      Bed.loop = !!BED.loop;
+      setSrc(Bed, bedSrc());
+      Bed.loop = bedLoop();
       setPlaybackState("playing");
       $("ambientBtn").textContent = "换回今晚的一集";
       $("title").textContent = "今晚 · " + BED.title;
       setStatus("今晚只下雨声 · 想停就点停止");
       setupMediaSession();
       warmBed();
-      try {
-        var b2 = Bed.play();
-        if (b2 && typeof b2.then === "function") { b2.then(function () {}, function () { startFallback(); }); }
-      } catch (e) { startFallback(); }
+      playBed();
     } else {
       try { Bed.pause(); } catch (e) {}
       s.ambient = false;
@@ -532,10 +562,7 @@
     setPlayLabel(true);
     setStatus("今晚只下雨声 · 想停就点停止");
     setupMediaSession();
-    try {
-      var b = Bed.play();
-      if (b && typeof b.then === "function") { b.then(function () {}, function () { startFallback(); }); }
-    } catch (e) { startFallback(); }
+    playBed();
   }
 
   $("startBtn").addEventListener("click", function () {
@@ -610,7 +637,7 @@
   });
 
   Bed.addEventListener("error", function () {
-    if (s.state === "playing" && s.ambient && !s.usingFallback) startFallback();
+    if (s.state === "playing" && s.ambient && !s.usingFallback) onBedFail();
   });
 
   setPlayLabel(false);

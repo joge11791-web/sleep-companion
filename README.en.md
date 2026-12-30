@@ -2,7 +2,7 @@
 
 [![Try it live](https://img.shields.io/badge/try%20live-GitHub%20Pages-42617d)](https://joge11791-web.github.io/sleep-companion/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-7f9fc4)](LICENSE)
-[![Version](https://img.shields.io/badge/version-1.1.0-42617d)](CHANGELOG.md)
+[![Version](https://img.shields.io/badge/version-1.2.0-42617d)](CHANGELOG.md)
 
 👉 **[Try it live](https://joge11791-web.github.io/sleep-companion/)** · [简体中文](README.md) · [Install guide](INSTALL.md) · [Changelog](CHANGELOG.md)
 
@@ -11,6 +11,8 @@
 One tap. One episode. Then it goes quiet on its own.
 
 A bedtime wind-down **Skill + offline player** for **adults 18+**. The core idea is not "an AI that chats all night" — it is **a sound entrance that helps you put the phone down without thinking**.
+
+> **v1.2.0**: a 30-minute rain bed and a 40-second preview clip are in. "Rain only" now plays a 30-minute track (fade-in at the start, the last minute fading to silence) and stops at the end instead of looping forever; if the long track fails to load it falls back to the 60-second seamless loop, and only if both are unavailable does it drop to locally synthesized pink noise. The invite page now has a "Listen for 40 seconds" preview button.
 
 > **v1.1.0**: three episodes in the rainy-night series — *Rainy Night Inn* (19:47), *Rainy Night Ferry* (19:47) and *Rainy Night Shop* (19:43), same voice and rain bed, around 20 minutes each. Episode 1 stays the default; the small "Swap episode" link below the button cycles through them and wraps back to episode 1, never by date. The manifest and the page are compared entry by entry. The 30-minute rain bed waits for its audio.
 
@@ -31,7 +33,7 @@ A bedtime wind-down **Skill + offline player** for **adults 18+**. The core idea
 ## Four things on the page
 
 1. **Start tonight** — tap to play, tap to stop; when it ends it shows "Good night." and only replays if you ask.
-2. **Rain only** — switch to a seamless 60-second rain loop, switch back anytime.
+2. **Rain only** — switch to a 30-minute rain track (fade-in, last minute fading to silence) that stops itself at the end; switch back to the episode anytime. If the long track is unavailable it falls back to the 60-second seamless loop.
 3. **Leave a line at the door** — optional, not saved; reflects one fragment without probing; capped at three lines.
 4. **Boundary notice** — out-of-scope input stops the sound and shows one fixed gentle line; later input does not hide it; "Start again" clears it.
 
@@ -67,7 +69,9 @@ The repository ships no large audio; the player reads [`audio/manifest.json`](au
 | File | Purpose | Spec |
 | --- | --- | --- |
 | `audio/story_rain.mp3` | Tonight's episode "Rainy Night Inn" | mono 48–64kbps, ~19–20 min, ~7–9MB |
-| `audio/bed_rain.mp3` | Rain only | mono 48kbps, seamless 60-second loop |
+| `audio/bed_rain_long.mp3` | Rain only (30-minute track, stops itself) | mono 48kbps, 30:00, 10.3MB |
+| `audio/bed_rain.mp3` | 60-second fallback rain loop | mono 48kbps, seamless 60-second loop |
+| `audio/teaser_rain.mp3` | 40-second preview on the invite page | mono 48kbps, 0:40 |
 
 See [`audio/README.md`](audio/README.md) for the mixing spec: voice and rain are mixed into one track, the bed ducks under speech, and the slowdown curve and final fade are baked in. Audio files are not packed into the Skill zip.
 

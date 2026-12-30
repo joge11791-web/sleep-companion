@@ -222,7 +222,8 @@ class TestAgentAndWeb(unittest.TestCase):
         # 只想听雨声：从空闲直接播雨声、可来回切、不打断主故事状态
         amb = data["ambient"]
         self.assertEqual(amb["fromIdle"]["bedPlays"], 1)
-        self.assertTrue(amb["fromIdle"]["bedLoop"])
+        self.assertFalse(amb["fromIdle"]["bedLoop"])
+        self.assertEqual(amb["fromIdle"]["bedAttr"], "../audio/bed_rain_long.mp3")
         self.assertIn("轻雨声", amb["fromIdle"]["title"])
         self.assertEqual(amb["fromIdle"]["label"], "停止")
         self.assertEqual(amb["fromIdle"]["ambientLabel"], "换回今晚的一集")
@@ -347,6 +348,17 @@ class TestAgentAndWeb(unittest.TestCase):
         self.assertEqual(sr["fallbackEnded"]["status"], "晚安。")
         self.assertFalse(sr["fallbackEnded"]["ambientDisabled"])
 
+        # 长雨声缺失退到短雨声循环；两条都缺才退为粉噪
+        bf = data["bedFallback"]
+        self.assertEqual(bf["short"]["src"], "../audio/bed_rain.mp3")
+        self.assertTrue(bf["short"]["loop"])
+        self.assertEqual(bf["short"]["contexts"], 0)
+        self.assertFalse(bf["short"]["ambientDisabled"])
+        self.assertFalse(bf["short"]["paused"])
+        self.assertEqual(bf["short"]["label"], "停止")
+        self.assertEqual(bf["noise"]["contexts"], 1)
+        self.assertTrue(bf["noise"]["ambientDisabled"])
+
         # 长雨声：播完自己停、可再听一遍、可换回正片；暂停后换回不重启雨声
         la = data["longAmbient"]
         self.assertEqual(la["started"]["src"], "../audio/bed_rain_long.mp3")
@@ -421,6 +433,9 @@ class TestAgentAndWeb(unittest.TestCase):
         self.assertIn("12356", rules)
         self.assertIn("我已满 18 岁", html)
         self.assertIn("../audio/story_rain.mp3", html)
+        self.assertIn("../audio/story_ferry.mp3", html)
+        self.assertIn("../audio/story_shop.mp3", html)
+        self.assertIn("../audio/bed_rain_long.mp3", html)
         self.assertIn("../audio/bed_rain.mp3", html)
         self.assertIn("mediaSession", html)
         self.assertIn("playbackState", html)
@@ -469,6 +484,11 @@ class TestAgentAndWeb(unittest.TestCase):
         )
         self.assertIn(manifest["ambient"]["file"], html)
         self.assertIn(manifest["ambient"]["title"], html)
+        self.assertIn(manifest["ambient"]["fallback"], html)
+        self.assertFalse(manifest["ambient"]["loop"])
+        with open(os.path.join(root, "invite", "index.html"), encoding="utf-8") as f:
+            invite = f.read()
+        self.assertIn(manifest["teaser"]["file"], invite, "邀请页应使用试听片")
         self.assertEqual(manifest["spec"]["channels"], 1)
 
     def test_story_scripts_follow_format(self):

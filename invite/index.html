@@ -71,6 +71,8 @@
   .cta:active { transform: scale(.985); }
   .cta:focus-visible { outline: 2px solid var(--accent); outline-offset: 4px; }
   .hint { margin: 12px 2px 0; text-align: center; color: var(--muted); font-size: 12.5px; }
+  .teaser { display: flex; justify-content: center; margin-top: 12px; }
+  .teaser .ghost { font-size: 12.5px; padding: 8px 16px; }
 
   .points { margin: 30px 0 0; padding: 0; list-style: none; border-top: 1px solid var(--line); }
   .points li {
@@ -121,6 +123,9 @@
       点开就播，中间不用做任何选择，也不用回复。
     </p>
     <a class="cta" href="../web/index.html">开始试听 · 约 20 分钟</a>
+    <div class="teaser">
+      <button class="ghost" id="teaserBtn" type="button" aria-pressed="false">先听 40 秒</button>
+    </div>
     <div class="hint">建议戴耳机，音量放小一点；听到一半睡着也没关系。<br>现在有三集：《雨夜客栈》《雨夜渡船》《雨夜书铺》，在播放器里点「换一集」就能听。</div>
   </section>
 
@@ -171,6 +176,8 @@
   </footer>
 </main>
 
+<audio id="teaser" preload="none" playsinline src="../audio/teaser_rain.mp3"></audio>
+
 <script>
 (function () {
   "use strict";
@@ -209,6 +216,39 @@
     } else {
       fallback();
     }
+  });
+})();
+</script>
+<script>
+(function () {
+  "use strict";
+  var btn = document.getElementById("teaserBtn");
+  var audio = document.getElementById("teaser");
+  if (!btn || !audio) return;
+  var label = "先听 40 秒";
+
+  function sync() {
+    btn.textContent = audio.paused ? label : "暂停试听";
+    btn.setAttribute("aria-pressed", audio.paused ? "false" : "true");
+  }
+
+  btn.addEventListener("click", function () {
+    if (audio.paused) {
+      try {
+        var p = audio.play();
+        if (p && typeof p.then === "function") p.then(sync, sync);
+        else sync();
+      } catch (e) {}
+    } else {
+      audio.pause();
+      sync();
+    }
+  });
+  audio.addEventListener("play", sync);
+  audio.addEventListener("pause", sync);
+  audio.addEventListener("ended", function () {
+    try { audio.currentTime = 0; } catch (e) {}
+    sync();
   });
 })();
 </script>
