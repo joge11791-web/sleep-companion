@@ -124,7 +124,8 @@
   var STORIES = [
     { id: "rain", title: "雨夜客栈", src: "../audio/story_rain.mp3" },
     { id: "ferry", title: "雨夜渡船", src: "../audio/story_ferry.mp3" },
-    { id: "shop", title: "雨夜书铺", src: "../audio/story_shop.mp3" }
+    { id: "shop", title: "雨夜书铺", src: "../audio/story_shop.mp3" },
+    { id: "lamp", title: "暖灯小屋", src: "../audio/story_lamp.mp3" }
   ];
   var BED = { title: "轻雨声", src: "../audio/bed_rain_long.mp3", loop: false };
   var BED_SHORT = { src: "../audio/bed_rain.mp3" };
@@ -168,6 +169,29 @@
   function setPlaybackState(v) {
     try { if (navigator.mediaSession) navigator.mediaSession.playbackState = v; } catch (e) {}
   }
+
+  // 邀请页带 ?story=lamp 且暖灯成片已上线时，临时置顶《暖灯小屋》；
+  // 不改默认清单与 manifest，成片未就绪则保持现有剧集，绝不出现空链接
+  (function () {
+    var q = "";
+    try { q = new URLSearchParams(location.search).get("story") || ""; } catch (e) {}
+    if (q !== "lamp") return;
+    var probe = document.createElement("audio");
+    probe.preload = "metadata";
+    probe.addEventListener("loadedmetadata", function () {
+      var found = -1;
+      for (var i = 0; i < STORIES.length; i++) if (STORIES[i].id === "lamp") { found = i; break; }
+      if (found < 0) {
+        STORIES.unshift({ id: "lamp", title: "暖灯小屋", src: "../audio/story_lamp.mp3" });
+        found = 0;
+      }
+      s.index = found;
+      ensureChain(Player, "player", story().src);
+      $("title").textContent = "今晚 · " + story().title;
+      setStatus("点一下就开始 · 可以锁屏 · 播完自己会停");
+    }, { once: true });
+    try { probe.src = "../audio/story_lamp.mp3"; } catch (e) {}
+  })();
 
   // 只预热元数据：长雨声 10MB，不在听故事时顺手把整条拖下来
   function warmBed() {

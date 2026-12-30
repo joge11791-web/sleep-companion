@@ -298,7 +298,7 @@ def draw_qr_card(img: Image.Image, x: float, y: float, card: float, qr_inner: fl
                  (230, 220, 200, 240), tracking=1.2, anchor="center")
 
 
-def render_poster(path: str, square: bool = False) -> None:
+def render_poster(path: str, square: bool = False, warm: bool = False) -> None:
     W, H = (1080, 1080) if square else (1080, 1440)
     w, h = W * S, H * S
     if square:
@@ -326,54 +326,91 @@ def render_poster(path: str, square: bool = False) -> None:
         moon_r = 86
         body_y1 = 790
 
-    bg = vertical_gradient(w, h, [
-        (0.0, (5, 8, 18)),
-        (0.30, (9, 15, 31)),
-        (0.62, (17, 27, 49)),
-        (0.84, (22, 34, 60)),
-        (1.0, (8, 13, 25)),
-    ]).convert("RGBA")
+    if warm:
+        bg = vertical_gradient(w, h, [
+            (0.0, (24, 15, 9)),
+            (0.30, (37, 23, 14)),
+            (0.62, (50, 32, 19)),
+            (0.84, (43, 28, 17)),
+            (1.0, (18, 12, 8)),
+        ]).convert("RGBA")
+    else:
+        bg = vertical_gradient(w, h, [
+            (0.0, (5, 8, 18)),
+            (0.30, (9, 15, 31)),
+            (0.62, (17, 27, 49)),
+            (0.84, (22, 34, 60)),
+            (1.0, (8, 13, 25)),
+        ]).convert("RGBA")
     img = bg
 
-    draw_sky_and_moon(img, moon, moon_r)
-    draw_mist(img, body_y1 + 190, 150)
+    if warm:
+        # 室内暖光晕，不画雨、不画月色
+        add_glow(img, moon[0], moon[1], moon_r * 5.5, moon_r * 5.5, (255, 198, 119), 34, moon_r * 2.0)
+        add_glow(img, moon[0], moon[1], moon_r * 2.4, moon_r * 2.4, (255, 214, 150), 46, moon_r * 0.9)
+        add_glow(img, w / S * 0.25, body_y1 + 190, 560, 109, (186, 116, 62), 24, 80)
+        add_glow(img, w / S * 0.78, body_y1 + 230, 480, 90, (168, 102, 54), 20, 72)
+    else:
+        draw_sky_and_moon(img, moon, moon_r)
+        draw_mist(img, body_y1 + 190, 150)
     draw_scene(img, layout)
-    draw_rain(img, 11, 240, 1.8, 8, 20)
-    draw_rain(img, 23, 230, 0.5, 16, 42)
+    if warm:
+        # 窗光更暖更宽，像一盏没关的灯
+        wx, wy, ww, wh = layout["win"]
+        add_glow(img, wx + ww / 2, wy + wh / 2, ww * 4.2, wh * 3.6, (255, 186, 108), 72, ww * 0.9)
+    else:
+        draw_rain(img, 11, 240, 1.8, 8, 20)
+        draw_rain(img, 23, 230, 0.5, 16, 42)
     bottom_scrim(img, 1120 if not square else 800, 128)
     add_grain(img, 7)
 
     d = ImageDraw.Draw(img)
+    if warm:
+        series = "睡前陪伴 · 温暖系列"
+        eyebrow = "邀 请 你 试 听 一 晚"
+        h1a, h1b = "留一盏灯，", "慢慢暖下来"
+        sub_sq1, sub_sq2 = "20 分钟的温暖故事，点开就播。", "可以锁屏，播完自己停。"
+        sub1, sub2 = "一段 20 分钟的温暖故事，点开就播。", "可以锁屏，播完，它会自己停下来。"
+        meta = "不用注册　·　不保存你说的话　·　只想听环境声也可以"
+        ep, title = "第 4 集", "《暖灯小屋》"
+        series_c, meta_c = (232, 196, 152, 235), (186, 154, 119, 255)
+    else:
+        series = "睡前陪伴 · 雨夜系列"
+        eyebrow = "邀 请 你 试 听 一 晚"
+        h1a, h1b = "听一场雨，", "慢慢安静下来"
+        sub_sq1, sub_sq2 = "20 分钟的雨夜故事，点开就播。", "可以锁屏，播完自己停。"
+        sub1, sub2 = "一段 20 分钟的雨夜故事，点开就播。", "可以锁屏，播完，它会自己停下来。"
+        meta = "不用注册　·　不保存你说的话　·　只想听雨也可以"
+        ep, title = "第 1 集", "《雨夜客栈》"
+        series_c, meta_c = (172, 188, 214, 235), (150, 168, 196, 255)
+
     if square:
         # ---- 方版 ----
-        draw_tracked(d, 64, 88, "睡前陪伴 · 雨夜系列", font(SANS, 24), (172, 188, 214, 235), tracking=4)
+        draw_tracked(d, 64, 88, series, font(SANS, 24), series_c, tracking=4)
         d.line([(64 * S, 108 * S), (100 * S, 108 * S)], fill=(220, 203, 162, 220), width=max(1, int(2 * S)))
-        draw_tracked(d, 64, 388, "邀 请 你 试 听 一 晚", font(SANS_LIGHT, 25), (222, 205, 164, 240), tracking=6)
-        draw_tracked(d, 64, 500, "听一场雨，", font(SERIF, 92), CREAM + (255,), tracking=3)
-        draw_tracked(d, 64, 606, "慢慢安静下来", font(SERIF, 92), CREAM + (255,), tracking=3)
-        draw_tracked(d, 64, 684, "20 分钟的雨夜故事，点开就播。", font(SANS_LIGHT, 31), BODY + (255,), tracking=1)
-        draw_tracked(d, 64, 734, "可以锁屏，播完自己停。", font(SANS_LIGHT, 31), BODY + (255,), tracking=1)
+        draw_tracked(d, 64, 388, eyebrow, font(SANS_LIGHT, 25), (222, 205, 164, 240), tracking=6)
+        draw_tracked(d, 64, 500, h1a, font(SERIF, 92), CREAM + (255,), tracking=3)
+        draw_tracked(d, 64, 606, h1b, font(SERIF, 92), CREAM + (255,), tracking=3)
+        draw_tracked(d, 64, 684, sub_sq1, font(SANS_LIGHT, 31), BODY + (255,), tracking=1)
+        draw_tracked(d, 64, 734, sub_sq2, font(SANS_LIGHT, 31), BODY + (255,), tracking=1)
         draw_tracked(d, 64, 790, "不用注册 · 不保存你说的话", font(SANS_LIGHT, 25), MUTED + (255,), tracking=1)
-        # 底部小字
         draw_tracked(d, 64, 1032, "18 岁以上 · 免费试听 · 非医疗建议", font(SANS_LIGHT, 21), (150, 163, 186, 240), tracking=0.5)
-        # 二维码卡片
         draw_qr_card(img, 726, 738, 260, 212, "长按识别 · 直接开始听", 1038, 856)
     else:
         # ---- 竖版 ----
-        draw_tracked(d, 84, 100, "睡前陪伴 · 雨夜系列", font(SANS, 26), (172, 188, 214, 235), tracking=5)
+        draw_tracked(d, 84, 100, series, font(SANS, 26), series_c, tracking=5)
         d.line([(84 * S, 124 * S), (128 * S, 124 * S)], fill=(220, 203, 162, 220), width=max(1, int(2 * S)))
 
-        draw_tracked(d, 84, 438, "邀 请 你 试 听 一 晚", font(SANS_LIGHT, 28), (222, 205, 164, 240), tracking=7)
-        draw_tracked(d, 84, 578, "听一场雨，", font(SERIF, 108), CREAM + (255,), tracking=4)
-        draw_tracked(d, 84, 712, "慢慢安静下来", font(SERIF, 108), CREAM + (255,), tracking=4)
-        draw_tracked(d, 84, 792, "一段 20 分钟的雨夜故事，点开就播。", font(SANS_LIGHT, 34), BODY + (255,), tracking=1.2)
-        draw_tracked(d, 84, 846, "可以锁屏，播完，它会自己停下来。", font(SANS_LIGHT, 34), BODY + (255,), tracking=1.2)
-        draw_tracked(d, 84, 926, "不用注册　·　不保存你说的话　·　只想听雨也可以",
-                     font(SANS_LIGHT, 27), MUTED + (255,), tracking=1)
+        draw_tracked(d, 84, 438, eyebrow, font(SANS_LIGHT, 28), (222, 205, 164, 240), tracking=7)
+        draw_tracked(d, 84, 578, h1a, font(SERIF, 108), CREAM + (255,), tracking=4)
+        draw_tracked(d, 84, 712, h1b, font(SERIF, 108), CREAM + (255,), tracking=4)
+        draw_tracked(d, 84, 792, sub1, font(SANS_LIGHT, 34), BODY + (255,), tracking=1.2)
+        draw_tracked(d, 84, 846, sub2, font(SANS_LIGHT, 34), BODY + (255,), tracking=1.2)
+        draw_tracked(d, 84, 926, meta, font(SANS_LIGHT, 27), meta_c, tracking=1)
 
-        draw_tracked(d, 84, 1118, "第 1 集", font(SANS_LIGHT, 25), WARM + (245,), tracking=5)
-        draw_tracked(d, 84, 1182, "《雨夜客栈》", font(SERIF, 56), CREAM + (255,), tracking=2)
-        draw_tracked(d, 84, 1236, "18 岁以上 · 免费试听", font(SANS_LIGHT, 25), (160, 176, 202, 255), tracking=1)
+        draw_tracked(d, 84, 1118, ep, font(SANS_LIGHT, 25), WARM + (245,), tracking=5)
+        draw_tracked(d, 84, 1182, title, font(SERIF, 56), CREAM + (255,), tracking=2)
+        draw_tracked(d, 84, 1236, "18 岁以上 · 免费试听", font(SANS_LIGHT, 25), meta_c, tracking=1)
         draw_tracked(d, 84, 1404, "放松陪伴，非医疗建议 · 长期睡不好请就医",
                      font(SANS_LIGHT, 22), FAINT + (250,), tracking=0.5)
 
@@ -386,5 +423,10 @@ def render_poster(path: str, square: bool = False) -> None:
 
 
 if __name__ == "__main__":
-    render_poster(os.path.join(ROOT, "assets", "invite-poster.png"), square=False)
-    render_poster(os.path.join(ROOT, "assets", "invite-poster-square.png"), square=True)
+    import sys
+    if "--warm" in sys.argv:
+        render_poster(os.path.join(ROOT, "assets", "invite-poster-lamp.png"), square=False, warm=True)
+        render_poster(os.path.join(ROOT, "assets", "invite-poster-lamp-square.png"), square=True, warm=True)
+    else:
+        render_poster(os.path.join(ROOT, "assets", "invite-poster.png"), square=False)
+        render_poster(os.path.join(ROOT, "assets", "invite-poster-square.png"), square=True)

@@ -19,14 +19,20 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 VERSION = "1.2.2"
 ARTIST = "AI 合成人声 · 睡前陪伴"
 ALBUM = "雨夜系列"
+ALBUMS = {
+    "story_lamp.mp3": "温暖系列",
+    "teaser_lamp.mp3": "温暖系列",
+}
 GENRE = "睡前放松陪伴"
 TITLES = {
     "story_rain.mp3": "雨夜客栈",
     "story_ferry.mp3": "雨夜渡船",
     "story_shop.mp3": "雨夜书铺",
+    "story_lamp.mp3": "暖灯小屋",
     "bed_rain_long.mp3": "轻雨声（30 分钟）",
     "bed_rain.mp3": "轻雨声（60 秒）",
     "teaser_rain.mp3": "雨夜试听片（40 秒）",
+    "teaser_lamp.mp3": "暖灯试听片（40 秒）",
 }
 
 
@@ -55,7 +61,7 @@ def build_tag(name: str) -> bytes:
     frames = b"".join([
         text_frame(b"TIT2", TITLES.get(name, "睡前陪伴")),
         text_frame(b"TPE1", ARTIST),
-        text_frame(b"TALB", ALBUM),
+        text_frame(b"TALB", ALBUMS.get(name, ALBUM)),
         text_frame(b"TCON", GENRE),
         txxx_frame("AI生成合成标识", "1"),
         txxx_frame("AI生成合成类型", "AI 合成人声"),
