@@ -1,8 +1,10 @@
 # -*- coding: utf-8 -*-
-"""生成 512x512 技能头像（纯标准库，无文字、无第三方依赖）。
+"""生成 512x512 月牙夜空图标（纯标准库，无文字、无第三方依赖）。
 
 用法：python scripts/make_avatar.py
-输出：release/workbuddy/icon-512.png（512x512 PNG，≤500KB）
+输出（单一源，字节完全一致，避免市场头像与网页 PWA 图标漂移）：
+- release/workbuddy/icon-512.png（WorkBuddy 市场头像）
+- web/icon-512.png（网页 favicon / apple-touch-icon / PWA 图标，邀请页共用）
 """
 from __future__ import annotations
 
@@ -12,7 +14,10 @@ import struct
 import zlib
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-OUT = os.path.join(ROOT, "release", "workbuddy", "icon-512.png")
+OUTS = (
+    os.path.join(ROOT, "release", "workbuddy", "icon-512.png"),
+    os.path.join(ROOT, "web", "icon-512.png"),
+)
 SIZE = 512
 
 
@@ -89,10 +94,11 @@ def render() -> bytes:
 
 def main() -> None:
     data = render()
-    with open(OUT, "wb") as f:
-        f.write(data)
     assert len(data) <= 500 * 1024, "头像超过 500KB"
-    print(f"ok: {OUT} 512x512 PNG, {len(data)/1024:.1f} KB")
+    for out in OUTS:
+        with open(out, "wb") as f:
+            f.write(data)
+        print(f"ok: {os.path.relpath(out, ROOT)} 512x512 PNG, {len(data)/1024:.1f} KB")
 
 
 if __name__ == "__main__":

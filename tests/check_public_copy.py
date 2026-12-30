@@ -13,7 +13,8 @@ PUBLIC_FORBIDDEN = re.compile(
     r"自杀|轻生|不想活|不想睁开眼|活够了|消失算了|结束生命|自伤|自残|"
     r"SOFT_PROBE|随口说说|(?<!\d)(12356|120|110)(?!\d)"
 )
-ALLOWED_CODE_ONLY = {"scripts/safety_check.py", "web/safety_rules.js"}
+# 内部词表/绘图脚本不含对外文案；绘图坐标可能误命中紧急号码字面量
+ALLOWED_CODE_ONLY = {"scripts/safety_check.py", "web/safety_rules.js", "scripts/make_avatar.py"}
 EXTS = {".md", ".html", ".js", ".py", ".json", ".yaml", ".yml", ".txt"}
 REQUIRED_FIELDS = [
     "name", "display_name", "display_name_en", "description",
