@@ -389,10 +389,11 @@ class TestAgentAndWeb(unittest.TestCase):
         self.assertFalse(saf["lockRestart"]["paused"])
         self.assertGreater(saf["lockRestart"]["plays"], saf["stoppedLock"]["playCount"])
 
-        # 媒体信息与雨声预加载
+        # 媒体信息与首播缓冲策略（正片优先，出声后才预热长雨声）
         fl = data["flags"]
         self.assertTrue(fl["hasMetadata"])
         self.assertEqual(fl["album"], "雨夜系列")
+        self.assertEqual(fl["playerPreload"], "auto")
         self.assertTrue(fl["bedPreloaded"])
 
         # 音频在线兜底：本地缺失（zip 解压后没有 audio/）时先走在线同一条，再短雨声，最后才粉噪

@@ -518,15 +518,15 @@
     s.state = "playing";
     try { Bed.pause(); } catch (e) {}
     Player.loop = false;
+    try { Player.preload = "auto"; } catch (e) {}
     ensureChain(Player, "player", story().src);
     try { Player.currentTime = 0; } catch (e) {}
     $("ambientBtn").disabled = false;
     $("ambientBtn").textContent = "只想听雨声";
     $("title").textContent = "今晚 · " + story().title;
     setPlayLabel(true);
-    setStatus("正在播放 · 可以锁屏 · 播完自己会停");
+    setStatus("正在准备今晚的声音……");
     setupMediaSession();
-    warmBed();
     resume();
   }
 
@@ -591,7 +591,6 @@
       $("title").textContent = "今晚 · " + BED.title;
       setStatus("今晚只下雨声 · 想停就点停止");
       setupMediaSession();
-      warmBed();
       playBed();
       return;
     }
@@ -606,7 +605,6 @@
       $("title").textContent = "今晚 · " + BED.title;
       setStatus("今晚只下雨声 · 想停就点停止");
       setupMediaSession();
-      warmBed();
       playBed();
     } else {
       try { Bed.pause(); } catch (e) {}
@@ -733,6 +731,8 @@
     if (s.state === "stopped") { try { Bed.pause(); } catch (e) {} return; }
     if (s.state === "paused" && s.ambient) markPlaying();
   });
+  // 正片真正出声后再预热长雨声元数据，避免和首播抢带宽导致点开始后几秒静音
+  Player.addEventListener("playing", warmBed, { once: true });
   Player.addEventListener("loadedmetadata", updatePosition);
   Player.addEventListener("timeupdate", updatePosition);
   Bed.addEventListener("loadedmetadata", updatePosition);

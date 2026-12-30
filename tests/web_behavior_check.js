@@ -415,11 +415,15 @@ function checkOnlineFallback() {
 function checkMediaSessionAndFlags() {
   const r = runScenario({});
   r.elements.startBtn.click();
+  const playerPreload = r.audios.player.preload;
+  // 正片真正出声后才预热长雨声，避免和首播抢带宽
+  r.audios.player.dispatch("playing");
   const meta = r.mediaSession.metadata || {};
   return {
     hasMetadata: !!(meta.title && meta.artist),
     album: meta.album || "",
     intervalUsed: r.intervalUsed(),
+    playerPreload,
     bedPreloaded: r.audios.bed.preload === "metadata",
   };
 }
