@@ -371,7 +371,7 @@ def render_poster(path: str, square: bool = False, warm: bool = False) -> None:
         h1a, h1b = "留一盏灯，", "慢慢暖下来"
         sub_sq1, sub_sq2 = "20 分钟的温暖故事，点开就播。", "可以锁屏，播完自己停。"
         sub1, sub2 = "一段 20 分钟的温暖故事，点开就播。", "可以锁屏，播完，它会自己停下来。"
-        meta = "不用注册　·　不保存你说的话　·　只想听环境声也可以"
+        meta = "不用注册　·　不保存你说的话　·　点开就播"
         ep, title = "第 4 集", "《暖灯小屋》"
         series_c, meta_c = (232, 196, 152, 235), (186, 154, 119, 255)
     else:

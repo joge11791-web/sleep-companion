@@ -50,6 +50,7 @@
     background: #232b3a; overflow: hidden; }
   .loadbar-fill { height: 100%; width: 0; border-radius: inherit;
     background: linear-gradient(90deg, #6f8db4, #b9c9df); transition: width .25s ease; }
+  .loadbar.warm .loadbar-fill { background: linear-gradient(90deg, #b98d5a, #f0d7ae); }
   .loadbar.indet .loadbar-fill { width: 38% !important; animation: loadslide 1.2s ease-in-out infinite; }
   @keyframes loadslide { 0% { transform: translateX(-100%); } 100% { transform: translateX(320%); } }
   .tips { margin-top: 10px; font-size: 11px; color: #5f6878; line-height: 1.8; }
@@ -115,7 +116,7 @@
 
   <div class="foot">
     声音约 20 分钟，播完自动停；不保存对话，不建档案。<br>
-    声音还没到时，会先下一场小雨陪着你。
+    <span id="waitNote">声音还没到时，会先下一场小雨陪着你。</span>
   </div>
 </main>
 
@@ -132,7 +133,7 @@
     { id: "rain", title: "雨夜客栈", src: "../audio/story_rain.mp3" },
     { id: "ferry", title: "雨夜渡船", src: "../audio/story_ferry.mp3" },
     { id: "shop", title: "雨夜书铺", src: "../audio/story_shop.mp3" },
-    { id: "lamp", title: "暖灯小屋", src: "../audio/story_lamp.mp3" }
+    { id: "lamp", title: "暖灯小屋", src: "../audio/story_lamp.mp3", warm: true }
   ];
   var BED = { title: "轻雨声", src: "../audio/bed_rain_long.mp3", loop: false };
   var BED_SHORT = { src: "../audio/bed_rain.mp3" };
@@ -171,6 +172,15 @@
   var Bed = $("bed");
 
   function story() { return STORIES[s.index] || STORIES[0]; }
+  function isWarm() { return !!(story().warm); }
+  // 等待提示与「只想听雨声」入口按故事系列走，暖灯系不承诺也不切到雨声
+  function syncStoryCopy() {
+    var warm = isWarm();
+    var note = $("waitNote");
+    if (note) note.textContent = warm ? "声音还没到时，留一盏灯陪你等一下。" : "声音还没到时，会先下一场小雨陪着你。";
+    var b = $("ambientBtn");
+    if (b && b.classList) b.classList.toggle("hidden", warm && !s.ambient);
+  }
   function setStatus(t) { $("status").textContent = t; }
 
   // 加载进度条：点开始就亮，缓冲到可播就收起；首播需下载约 7MB，让人知道在加载而不是卡住
@@ -178,6 +188,7 @@
     var bar = $("loadBar"), fill = $("loadBarFill");
     if (!bar || !fill) return;
     bar.classList.remove("hidden");
+    if (bar.classList) bar.classList.toggle("warm", isWarm());
     if (pct === null || !isFinite(pct)) {
       bar.classList.add("indet");
     } else {
@@ -225,6 +236,7 @@
         found = 0;
       }
       s.index = found;
+      syncStoryCopy();
       ensureChain(Player, "player", story().src);
       $("title").textContent = "今晚 · " + story().title;
       setStatus("点一下就开始 · 可以锁屏 · 播完自己会停");
@@ -493,7 +505,7 @@
         navigator.mediaSession.metadata = new MediaMetadata({
           title: s.ambient ? BED.title : story().title,
           artist: "睡前陪伴",
-          album: "雨夜系列"
+          album: isWarm() ? "温暖系列" : "雨夜系列"
         });
       }
       if (navigator.mediaSession.setActionHandler) {
@@ -569,12 +581,14 @@
     setPlayLabel(true);
     setStatus("正在准备今晚的声音……");
     showLoad(null);
+    syncStoryCopy();
     setupMediaSession();
     resume();
   }
 
   function stopForIdle(label) {
     hideLoad();
+    syncStoryCopy();
     s.state = "idle";
     s.ambient = false;
     s.usingFallback = false;
@@ -621,6 +635,7 @@
         Player.loop = false;
         $("ambientBtn").textContent = "只想听雨声";
         $("title").textContent = "今晚 · " + story().title;
+        syncStoryCopy();
         if (s.state === "ended") { startMain(); return; }
         resume();
         return;
@@ -660,6 +675,7 @@
       Player.loop = false;
       $("ambientBtn").textContent = "只想听雨声";
       $("title").textContent = "今晚 · " + story().title;
+      syncStoryCopy();
       setStatus("正在播放 · 可以锁屏 · 播完自己会停");
       setupMediaSession();
       resume();
@@ -670,6 +686,7 @@
   function switchStory() {
     if (STORIES.length < 2) return;
     s.index = (s.index + 1) % STORIES.length;
+    syncStoryCopy();
     startMain();
   }
 
@@ -811,6 +828,7 @@
 
   watchLoad(Player);
   watchLoad(Bed);
+  syncStoryCopy();
   setPlayLabel(false);
   syncSwitchBtn();
 })();
