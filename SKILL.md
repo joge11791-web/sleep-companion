@@ -9,7 +9,7 @@ description: >-
 metadata:
   display_name: 睡前陪伴·今晚一集
   display_name_en: Bedtime Companion
-  version: "1.3.0"
+  version: "1.3.1"
   author: Feng
   license: MIT
   homepage: https://joge11791-web.github.io/sleep-companion/

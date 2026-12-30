@@ -459,17 +459,24 @@ function checkOnlineFallback() {
 
 function checkMediaSessionAndFlags() {
   const r = runScenario({});
+  const preloadedOnIdle = r.audios.player.preload === "auto" && r.audios.player._attr === "../audio/story_rain.mp3";
   r.elements.startBtn.click();
   const playerPreload = r.audios.player.preload;
-  // 正片真正出声后才预热长雨声，避免和首播抢带宽
+  // 正片出声 60 秒后才预热长雨声，避免和首播抢带宽
   r.audios.player.dispatch("playing");
+  const bedPreloadedOnPlaying = r.audios.bed.preload === "metadata";
+  r.audios.player.currentTime = 65;
+  r.audios.player.dispatch("timeupdate");
+  const bedPreloadedLate = r.audios.bed.preload === "metadata";
   const meta = r.mediaSession.metadata || {};
   return {
     hasMetadata: !!(meta.title && meta.artist),
     album: meta.album || "",
     intervalUsed: r.intervalUsed(),
     playerPreload,
-    bedPreloaded: r.audios.bed.preload === "metadata",
+    preloadedOnIdle,
+    bedPreloaded: bedPreloadedOnPlaying,
+    bedPreloadedLate,
   };
 }
 
@@ -795,6 +802,7 @@ ok(result.startStop.playing.label === "停止", "点开始后按钮应为「停�
 ok(result.startStop.stopped.paused === true, "点停止后应暂停");
 ok(result.ended.ended.label === "再放一遍" && result.ended.noAutoReplay, "播完应停且不自动重播");
 ok(result.flags.hasMetadata && result.flags.album === "雨夜系列", "锁屏媒体信息应带专辑名");
+ok(result.flags.preloadedOnIdle && result.flags.playerPreload === "auto" && !result.flags.bedPreloaded && result.flags.bedPreloadedLate, "打开页面预缓冲当前一集，长雨声延后到正片 60 秒后才预热");
 ok(result.flags.intervalUsed === false, "主路径不应使用 setInterval");
 ok(result.ventReset.reopened.playing && !result.ventReset.reopened.disabled, "重开后倾诉输入应恢复");
 ok(result.externalPause.paused.label === "继续" && result.externalPause.resumed.paused === false, "被系统暂停后应可继续");

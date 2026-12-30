@@ -13,6 +13,7 @@
 <meta property="og:image" content="https://joge11791-web.github.io/sleep-companion/assets/invite-poster-lamp.png">
 <meta property="og:url" content="https://joge11791-web.github.io/sleep-companion/invite/">
 <meta name="twitter:card" content="summary_large_image">
+<link rel="preconnect" href="https://joge11791-web.github.io">
 <link rel="icon" href="../web/icon-512.png">
 <style>
   :root {
@@ -177,7 +178,7 @@
   </footer>
 </main>
 
-<audio id="teaser" preload="none" playsinline src="../audio/teaser_lamp.mp3"></audio>
+<audio id="teaser" preload="auto" playsinline src="../audio/teaser_lamp.mp3"></audio>
 
 <script>
 (function () {
@@ -294,7 +295,6 @@
       sync();
     }
   });
-  audio.addEventListener("error", function () { advance(false); });
   audio.addEventListener("play", sync);
   audio.addEventListener("pause", sync);
   audio.addEventListener("ended", function () {
@@ -302,28 +302,24 @@
     sync();
   });
 
-  // 探测《暖灯小屋》成片是否就绪：就绪则 CTA 指定暖灯，否则先听雨夜版
-  var probe = document.createElement("audio");
-  probe.preload = "metadata";
+  // 复用试听片自身的预加载结果决定 CTA，不另发探测请求；
+  // 同时让「先听 40 秒」点下即响，不必等首包
   var note = document.getElementById("readyNote");
   var startLink = document.getElementById("startLink");
-  probe.addEventListener("loadedmetadata", function () {
-    if (startLink) startLink.href = "../web/index.html?story=lamp";
+  function showReady(warm) {
+    if (startLink) startLink.href = warm ? "../web/index.html?story=lamp" : "../web/index.html";
     if (note) {
-      note.textContent = "今晚是《暖灯小屋》";
+      note.textContent = warm
+        ? "今晚是《暖灯小屋》"
+        : "《暖灯小屋》声音正在收尾，今晚先听雨夜版；上线后这一页会自动切回暖灯。";
       note.classList.remove("hidden");
     }
+  }
+  audio.addEventListener("loadedmetadata", function () { showReady(isWarm()); sync(); });
+  audio.addEventListener("error", function () {
+    if (!advance(false)) showReady(false);
     sync();
-  }, { once: true });
-  probe.addEventListener("error", function () {
-    if (startLink) startLink.href = "../web/index.html";
-    if (note) {
-      note.textContent = "《暖灯小屋》声音正在收尾，今晚先听雨夜版；上线后这一页会自动切回暖灯。";
-      note.classList.remove("hidden");
-    }
-    sync();
-  }, { once: true });
-  try { probe.src = "../audio/teaser_lamp.mp3"; } catch (e) {}
+  });
 })();
 </script>
 </body>

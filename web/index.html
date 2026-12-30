@@ -13,6 +13,7 @@
 <meta property="og:description" content="一晚约 20 分钟的雨夜故事，点开就播，可以锁屏，播完自己停。">
 <meta property="og:image" content="https://joge11791-web.github.io/sleep-companion/assets/invite-poster.png">
 <meta property="og:url" content="https://joge11791-web.github.io/sleep-companion/web/index.html">
+<link rel="preconnect" href="https://joge11791-web.github.io">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-512.png">
 <link rel="apple-touch-icon" href="icon-512.png">
@@ -222,28 +223,26 @@
     try { if (navigator.mediaSession) navigator.mediaSession.playbackState = v; } catch (e) {}
   }
 
-  // 邀请页带 ?story=lamp 时置顶《暖灯小屋》；不改默认第 1 集，
-  // 音频未就绪则保持现有剧集，绝不出现空链接
+  // 邀请页带 ?story=lamp 时置顶《暖灯小屋》，直接复用主播放器预缓冲，不再多发一次探测请求；
+  // 不改默认第 1 集，音频不可用时回退默认集，绝不出现空链接
   (function () {
     var q = "";
     try { q = new URLSearchParams(location.search).get("story") || ""; } catch (e) {}
     if (q !== "lamp") return;
-    var probe = document.createElement("audio");
-    probe.preload = "metadata";
-    probe.addEventListener("loadedmetadata", function () {
-      var found = -1;
-      for (var i = 0; i < STORIES.length; i++) if (STORIES[i].id === "lamp") { found = i; break; }
-      if (found < 0) {
-        STORIES.unshift({ id: "lamp", title: "暖灯小屋", src: "../audio/story_lamp.mp3" });
-        found = 0;
-      }
-      s.index = found;
+    var found = -1;
+    for (var i = 0; i < STORIES.length; i++) if (STORIES[i].id === "lamp") { found = i; break; }
+    if (found < 0) return;
+    s.index = found;
+    syncStoryCopy();
+    $("title").textContent = "今晚 · " + story().title;
+    setStatus("点一下就开始 · 可以锁屏 · 播完自己会停");
+    Player.addEventListener("error", function () {
+      if (s.state !== "idle" || story().id !== "lamp") return;
+      s.index = 0;
       syncStoryCopy();
       ensureChain(Player, "player", story().src);
       $("title").textContent = "今晚 · " + story().title;
-      setStatus("点一下就开始 · 可以锁屏 · 播完自己会停");
-    }, { once: true });
-    try { probe.src = "../audio/story_lamp.mp3"; } catch (e) {}
+    });
   })();
 
   // 只预热元数据：长雨声 10MB，不在听故事时顺手把整条拖下来
@@ -273,9 +272,13 @@
   }
 
   // 一条音频的候选顺序：本地 ../audio/ → 在线候选逐个；故事/长雨声/短雨声都走这里
+  // 从 file:// 直接打开 zip 时没有本地音频，跳过本地 404 往返，直接走在线，少一次等待
   function srcChain(src) {
-    var list = [src];
+    var list = [];
     var bases = onlineBases();
+    var localOk = true;
+    try { if (location && location.protocol === "file:") localOk = false; } catch (e) {}
+    if (localOk) list.push(src);
     if (src.indexOf("../audio/") === 0) {
       for (var i = 0; i < bases.length; i++) list.push(bases[i] + src.slice("../audio/".length));
     }
@@ -798,8 +801,10 @@
     if (s.state === "stopped") { try { Bed.pause(); } catch (e) {} return; }
     if (s.state === "paused" && s.ambient) markPlaying();
   });
-  // 正片真正出声后再预热长雨声元数据，避免和首播抢带宽导致点开始后几秒静音
-  Player.addEventListener("playing", warmBed, { once: true });
+  // 正片出声 60 秒后才预热长雨声元数据，避免和首播抢带宽导致点开始后几秒静音
+  Player.addEventListener("timeupdate", function () {
+    try { if (Player.currentTime >= 60) warmBed(); } catch (e) {}
+  });
   Player.addEventListener("loadedmetadata", updatePosition);
   Player.addEventListener("timeupdate", updatePosition);
   Bed.addEventListener("loadedmetadata", updatePosition);
@@ -828,6 +833,10 @@
     if (/MicroMessenger/i.test(navigator.userAgent || "") && $("wechatTip")) $("wechatTip").classList.remove("hidden");
   } catch (e) {}
 
+  // 打开页面就静默预缓冲当前这一集，点「开始今晚」时前 60 秒已在本地，不必等首包；
+  // 只预缓冲这一集，长雨声仍按上面的延后策略，不抢带宽
+  try { Player.preload = "auto"; } catch (e) {}
+  ensureChain(Player, "player", story().src);
   watchLoad(Player);
   watchLoad(Bed);
   syncStoryCopy();

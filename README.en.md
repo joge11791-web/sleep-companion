@@ -2,7 +2,7 @@
 
 [![Try it live](https://img.shields.io/badge/try%20live-GitHub%20Pages-42617d)](https://joge11791-web.github.io/sleep-companion/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-7f9fc4)](LICENSE)
-[![Version](https://img.shields.io/badge/version-1.3.0-42617d)](CHANGELOG.md)
+[![Version](https://img.shields.io/badge/version-1.3.1-42617d)](CHANGELOG.md)
 
 👉 **[Try it live](https://joge11791-web.github.io/sleep-companion/)** · [简体中文](README.md) · [Install guide](INSTALL.md) · [Changelog](CHANGELOG.md)
 
@@ -11,6 +11,8 @@
 One tap. One episode. Then it goes quiet on its own.
 
 A bedtime wind-down **Skill + web player** for **adults 18+** (AI-synthesized voice). The core idea is not "an AI that chats all night" — it is **a sound entrance that helps you put the phone down without thinking**. **Free public welfare on every platform — no paywall, no ads, no data collection.**
+
+> **v1.3.1**: faster start-up. The page silently pre-buffers the current episode as soon as it opens, so the first minute is already local when you tap "Start tonight"; `?story=lamp` and the invite page's 40-second preview reuse their own preload instead of firing a second probe request; the 30-minute rain bed is only warmed up 60 seconds into playback so it never competes with the first bytes; opening the zip from `file://` goes straight to the online candidates, skipping a local 404 round-trip.
 
 > **v1.3.0**: the complete warm series is in — *Warm Lamp Cottage*, *By the Hearth* and *Warm Evening Breeze* — bringing the library to six episodes and nine official audio files. The player switches waiting copy, the rain-only shortcut, loading-bar color and lockscreen album by series; warm episodes never mention rain. All nine mp3 files carry ID3 AI-generated implicit labels.
 

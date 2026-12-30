@@ -389,12 +389,14 @@ class TestAgentAndWeb(unittest.TestCase):
         self.assertFalse(saf["lockRestart"]["paused"])
         self.assertGreater(saf["lockRestart"]["plays"], saf["stoppedLock"]["playCount"])
 
-        # 媒体信息与首播缓冲策略（正片优先，出声后才预热长雨声）
+        # 媒体信息与首播缓冲策略（打开即预缓冲当前集，出声 60 秒后才预热长雨声）
         fl = data["flags"]
         self.assertTrue(fl["hasMetadata"])
         self.assertEqual(fl["album"], "雨夜系列")
         self.assertEqual(fl["playerPreload"], "auto")
-        self.assertTrue(fl["bedPreloaded"])
+        self.assertTrue(fl["preloadedOnIdle"])
+        self.assertFalse(fl["bedPreloaded"])
+        self.assertTrue(fl["bedPreloadedLate"])
 
         # 加载进度条与故事系列文案（雨夜三集 vs 温暖三集）
         lb = data["loadBar"]

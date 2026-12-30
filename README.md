@@ -2,7 +2,7 @@
 
 [![在线试玩](https://img.shields.io/badge/在线试玩-GitHub%20Pages-42617d)](https://joge11791-web.github.io/sleep-companion/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-7f9fc4)](LICENSE)
-[![Version](https://img.shields.io/badge/version-1.3.0-42617d)](CHANGELOG.md)
+[![Version](https://img.shields.io/badge/version-1.3.1-42617d)](CHANGELOG.md)
 
 👉 **[立即在线试玩](https://joge11791-web.github.io/sleep-companion/)** · [English](README.en.md) · [安装指南](INSTALL.md) · [更新日志](CHANGELOG.md)
 
@@ -11,6 +11,8 @@
 点一下，听一集，然后它自己安静下来。
 
 一个面向 **18 岁及以上成年人** 的睡前放松陪伴 Skill + 网页播放器（AI 合成人声）。核心不是「会聊天的 AI」，而是**一个让你把手机放下、不用动脑的声音入口**。**全平台免费公益发布，不设付费墙、不加广告、不收集数据。**
+
+> **v1.3.1**：首播加载提速。打开页面就静默预缓冲当前一集，点「开始今晚」时前 60 秒已在本地；`?story=lamp` 与邀请页试听片复用同一播放器/试听片自身的预加载，去掉重复探测请求；30 分钟长雨声延后到正片出声 60 秒后才预热，不与首播抢带宽；从 `file://` 打开 zip 直接走在线候选，省一次本地 404 往返。
 
 > **v1.3.0**：温暖系三集《暖灯小屋》《炉火边》《晚风还暖》全部接齐，共六集、九个正式音频，内容定版。首页按故事系列自动切换等待文案、雨声岔路、加载条配色与锁屏专辑；暖灯系不提雨、不显示雨声入口；九个 mp3 均带 ID3 AI 生成合成隐式标识。
 
