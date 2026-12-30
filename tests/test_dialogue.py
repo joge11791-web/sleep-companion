@@ -376,6 +376,9 @@ class TestAgentAndWeb(unittest.TestCase):
         self.assertTrue(la["pausedToStory"]["playerPlaying"])
         self.assertEqual(la["pausedToStory"]["bedPlays"], la["pausedToStory"]["bedPlaysBefore"])
         self.assertTrue(la["pausedToStory"]["bedPaused"])
+        self.assertEqual(la["mediaReplay"]["title"], "今晚 · 轻雨声")
+        self.assertEqual(la["mediaReplay"]["bedPlays"], 1)
+        self.assertEqual(la["mediaReplay"]["playerPlays"], 0)
 
         # 边界提示之后，系统媒体键不能绕过停止把声音放出来；点「重新开始」才恢复
         self.assertTrue(saf["stoppedLock"]["paused"])

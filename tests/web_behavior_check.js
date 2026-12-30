@@ -610,7 +610,19 @@ function checkLongAmbient() {
     playerPlaying: !p.audios.player.paused, title: p.elements.title.textContent,
     ambientLabel: p.elements.ambientBtn.textContent, label: p.elements.startBtn.textContent,
   };
-  return { started, ended, replayed, back, pausedLabel, pausedToStory };
+  // 长雨声播完后按锁屏播放键：应重听雨声，不切回故事
+  const mp = runScenario({ bed, stories });
+  mp.elements.ambientBtn.click();
+  mp.audios.bed.dispatch("ended");
+  const bedPlaysBeforeMedia = mp.audios.bed.playCount;
+  mp.mediaSession.handlers.play();
+  const mediaReplay = {
+    title: mp.elements.title.textContent,
+    bedPlays: mp.audios.bed.playCount - bedPlaysBeforeMedia,
+    playerPlays: mp.audios.player.playCount,
+    label: mp.elements.startBtn.textContent,
+  };
+  return { started, ended, replayed, back, pausedLabel, pausedToStory, mediaReplay };
 }
 
 function checkBedFallback() {
@@ -682,10 +694,11 @@ ok(result.longAmbient.pausedToStory.playerPlaying && result.longAmbient.pausedTo
 ok(result.bedFallback.short.src === "../audio/bed_rain.mp3" && result.bedFallback.short.loop === true && result.bedFallback.short.contexts === 0 && result.bedFallback.short.ambientDisabled === false, "长雨声缺失应退到 60 秒短雨声而非粉噪");
 ok(result.bedFallback.short.paused === false && result.bedFallback.short.label === "停止", "短雨声兜底应正常播放");
 ok(result.bedFallback.noise.contexts === 1 && result.bedFallback.noise.ambientDisabled === true, "两条雨声都缺失才退为粉噪");
+ok(result.longAmbient.mediaReplay.title === "今晚 · 轻雨声" && result.longAmbient.mediaReplay.bedPlays === 1 && result.longAmbient.mediaReplay.playerPlays === 0, "雨声播完后锁屏播放键应重听雨声而非切回故事");
 if (failures.length) {
   console.error("FAIL:");
   failures.forEach((f) => console.error(" - " + f));
   process.exitCode = 1;
 } else {
-  console.error("ok: 网页行为检查通过（29 条断言）");
+  console.error("ok: 网页行为检查通过（30 条断言）");
 }

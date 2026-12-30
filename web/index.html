@@ -380,7 +380,11 @@
 
   function resume() {
     if (s.state === "stopped") return;  // 边界提示之后只能走「重新开始」，系统媒体键不能绕过
-    if (s.state === "ended") { startMain(); return; }
+    if (s.state === "ended") {
+      if (s.ambient) { replayAmbient(); return; }  // 雨声播完后按锁屏播放键，应重听雨声而不是切回故事
+      startMain();
+      return;
+    }
     s.state = "playing";
     setPlayLabel(true);
     try {
