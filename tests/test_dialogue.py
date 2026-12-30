@@ -396,6 +396,24 @@ class TestAgentAndWeb(unittest.TestCase):
         self.assertEqual(fl["playerPreload"], "auto")
         self.assertTrue(fl["bedPreloaded"])
 
+        # 加载进度条与故事系列文案（雨夜三集 vs 温暖三集）
+        lb = data["loadBar"]
+        self.assertTrue(lb["initiallyHidden"])
+        self.assertTrue(lb["shownOnStart"])
+        self.assertTrue(lb["indeterminate"])
+        self.assertEqual(lb["pct"], "50%")
+        self.assertTrue(lb["hiddenOnCanplay"])
+        wc = data["warmCopy"]
+        self.assertIn("小雨", wc["rainNote"])
+        self.assertFalse(wc["rainBtnHidden"])
+        self.assertEqual(wc["rainAlbum"], "雨夜系列")
+        self.assertEqual(len(wc["warmNotes"]), 3)
+        for note, hidden, album in zip(wc["warmNotes"], wc["warmBtnHiddens"], wc["warmAlbums"]):
+            self.assertIn("留一盏灯", note)
+            self.assertNotIn("雨", note)
+            self.assertTrue(hidden)
+            self.assertEqual(album, "温暖系列")
+
         # 音频在线兜底：本地缺失（zip 解压后没有 audio/）时先走在线同一条，再短雨声，最后才粉噪
         on = data["onlineFallback"]
         self.assertEqual(on["story"]["attr"], "https://joge11791-web.github.io/sleep-companion/audio/story_rain.mp3")
@@ -466,6 +484,9 @@ class TestAgentAndWeb(unittest.TestCase):
         self.assertIn("../audio/story_rain.mp3", html)
         self.assertIn("../audio/story_ferry.mp3", html)
         self.assertIn("../audio/story_shop.mp3", html)
+        self.assertIn("../audio/story_lamp.mp3", html)
+        self.assertIn("../audio/story_hearth.mp3", html)
+        self.assertIn("../audio/story_warmbreeze.mp3", html)
         self.assertIn("../audio/bed_rain_long.mp3", html)
         self.assertIn("../audio/bed_rain.mp3", html)
         self.assertIn("mediaSession", html)
@@ -552,7 +573,7 @@ class TestAgentAndWeb(unittest.TestCase):
 
 
     def test_version_consistency(self):
-        """版本号九处（含上架资料表单）必须同版，防止再出现本机两处副本版本混装。"""
+        """版本号十处（含上架资料表单）必须同版，防止再出现本机两处副本版本混装。"""
         import re
 
         root = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
@@ -623,7 +644,7 @@ class TestAgentAndWeb(unittest.TestCase):
         self.assertIn("免费公益", form, "上架资料应写明免费公益定位")
 
     def test_audio_id3_ai_labels(self):
-        """六个正式 mp3 均带 AI 生成合成 ID3 隐式标识。"""
+        """九个正式 mp3 均带 AI 生成合成 ID3 隐式标识。"""
         import json
         import sys
 

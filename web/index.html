@@ -133,7 +133,9 @@
     { id: "rain", title: "雨夜客栈", src: "../audio/story_rain.mp3" },
     { id: "ferry", title: "雨夜渡船", src: "../audio/story_ferry.mp3" },
     { id: "shop", title: "雨夜书铺", src: "../audio/story_shop.mp3" },
-    { id: "lamp", title: "暖灯小屋", src: "../audio/story_lamp.mp3", warm: true }
+    { id: "lamp", title: "暖灯小屋", src: "../audio/story_lamp.mp3", warm: true },
+    { id: "hearth", title: "炉火边", src: "../audio/story_hearth.mp3", warm: true },
+    { id: "warmbreeze", title: "晚风还暖", src: "../audio/story_warmbreeze.mp3", warm: true }
   ];
   var BED = { title: "轻雨声", src: "../audio/bed_rain_long.mp3", loop: false };
   var BED_SHORT = { src: "../audio/bed_rain.mp3" };
@@ -220,8 +222,8 @@
     try { if (navigator.mediaSession) navigator.mediaSession.playbackState = v; } catch (e) {}
   }
 
-  // 邀请页带 ?story=lamp 且暖灯成片已上线时，临时置顶《暖灯小屋》；
-  // 不改默认清单与 manifest，成片未就绪则保持现有剧集，绝不出现空链接
+  // 邀请页带 ?story=lamp 时置顶《暖灯小屋》；不改默认第 1 集，
+  // 音频未就绪则保持现有剧集，绝不出现空链接
   (function () {
     var q = "";
     try { q = new URLSearchParams(location.search).get("story") || ""; } catch (e) {}

@@ -359,17 +359,26 @@ function checkWarmCopy() {
   const stories = [
     { id: "rain", title: "雨夜客栈", src: "../audio/story_rain.mp3" },
     { id: "lamp", title: "暖灯小屋", src: "../audio/story_lamp.mp3", warm: true },
+    { id: "hearth", title: "炉火边", src: "../audio/story_hearth.mp3", warm: true },
+    { id: "warmbreeze", title: "晚风还暖", src: "../audio/story_warmbreeze.mp3", warm: true },
   ];
   const r = runScenario({ stories });
   r.elements.startBtn.click();
   const rainNote = r.elements.waitNote.textContent;
   const rainBtnHidden = r.elements.ambientBtn.classList.contains("hidden");
   const rainAlbum = (r.mediaSession.metadata || {}).album;
-  r.elements.switchBtn.click();
-  const warmNote = r.elements.waitNote.textContent;
-  const warmBtnHidden = r.elements.ambientBtn.classList.contains("hidden");
-  const warmAlbum = (r.mediaSession.metadata || {}).album;
-  return { rainNote, rainBtnHidden, rainAlbum, warmNote, warmBtnHidden, warmAlbum };
+  const warmNotes = [], warmBtnHiddens = [], warmAlbums = [];
+  for (let i = 1; i < stories.length; i++) {
+    r.elements.switchBtn.click();
+    warmNotes.push(r.elements.waitNote.textContent);
+    warmBtnHiddens.push(r.elements.ambientBtn.classList.contains("hidden"));
+    warmAlbums.push((r.mediaSession.metadata || {}).album);
+  }
+  return {
+    rainNote, rainBtnHidden, rainAlbum,
+    warmNote: warmNotes[0], warmBtnHidden: warmBtnHiddens[0], warmAlbum: warmAlbums[0],
+    warmNotes, warmBtnHiddens, warmAlbums,
+  };
 }
 
 function checkLoadBar() {
@@ -816,6 +825,7 @@ const lb = result.loadBar;
 ok(lb.initiallyHidden && lb.shownOnStart && lb.indeterminate && lb.pct === "50%" && lb.hiddenOnCanplay, "加载进度条：初始隐藏、点开始显示不确定态、缓冲到 30 秒显示 50%、可播后收起");
 const wc = result.warmCopy;
 ok(wc.rainNote.indexOf("小雨") >= 0 && !wc.rainBtnHidden && wc.rainAlbum === "雨夜系列" && wc.warmNote.indexOf("留一盏灯") >= 0 && wc.warmBtnHidden && wc.warmAlbum === "温暖系列", "等待文案与雨声入口按故事系列切换：雨夜保留小雨，暖灯不提雨且隐藏雨声入口");
+ok(wc.warmNotes.length === 3 && wc.warmNotes.every((n) => n.indexOf("留一盏灯") >= 0 && n.indexOf("雨") < 0) && wc.warmBtnHiddens.every(Boolean) && wc.warmAlbums.every((a) => a === "温暖系列"), "温暖系三集均不提雨、隐藏雨声入口并显示温暖系列专辑");
 ok(result.onlineFallback.story.attr === result.onlineFallback.online + "story_rain.mp3" && result.onlineFallback.story.contexts === 0 && result.onlineFallback.story.paused === false, "本地故事缺失时应自动改播在线同一条，而不是直接退粉噪");
 ok(result.onlineFallback.story.label === "停止" && result.onlineFallback.story.status.indexOf("正在播放") === 0 && result.onlineFallback.story.ambientDisabled === false, "在线兜底播放时按钮与状态应与本地播放一致");
 ok(result.onlineFallback.bed.attr === result.onlineFallback.online + "bed_rain_long.mp3" && result.onlineFallback.bed.loop === false && result.onlineFallback.bed.contexts === 0, "本地长雨声缺失时应先播在线长雨声且不循环");

@@ -16,11 +16,13 @@ import os
 import sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-VERSION = "1.2.2"
+VERSION = "1.3.0"
 ARTIST = "AI 合成人声 · 睡前陪伴"
 ALBUM = "雨夜系列"
 ALBUMS = {
     "story_lamp.mp3": "温暖系列",
+    "story_hearth.mp3": "温暖系列",
+    "story_warmbreeze.mp3": "温暖系列",
     "teaser_lamp.mp3": "温暖系列",
 }
 GENRE = "睡前放松陪伴"
@@ -29,6 +31,8 @@ TITLES = {
     "story_ferry.mp3": "雨夜渡船",
     "story_shop.mp3": "雨夜书铺",
     "story_lamp.mp3": "暖灯小屋",
+    "story_hearth.mp3": "炉火边",
+    "story_warmbreeze.mp3": "晚风还暖",
     "bed_rain_long.mp3": "轻雨声（30 分钟）",
     "bed_rain.mp3": "轻雨声（60 秒）",
     "teaser_rain.mp3": "雨夜试听片（40 秒）",
