@@ -325,6 +325,46 @@ class TestAgentAndWeb(unittest.TestCase):
         self.assertEqual(ms["replaySame"]["src"], "../audio/story_ferry.mp3")
         self.assertEqual(ms["replaySame"]["plays"], 2)
 
+        # 切雨声再换回正片：保留进度、不重复 load；兜底粉噪不会残留或盖住新一集
+        sr = data["switchResume"]
+        self.assertEqual(sr["back"]["t"], 300)
+        self.assertEqual(sr["back"]["loadDelta"], 0)
+        self.assertFalse(sr["back"]["paused"])
+        self.assertEqual(sr["back"]["attr"], "../audio/story_rain.mp3")
+        self.assertTrue(sr["after"]["oldClosed"])
+        self.assertTrue(sr["after"]["playing"])
+        self.assertEqual(sr["after"]["attr"], "../audio/story_ferry.mp3")
+        self.assertIn("正在播放", sr["after20"]["status"])
+        self.assertEqual(sr["after20"]["pendingTimers"], 0)
+        self.assertEqual(sr["fallbackEnded"]["status"], "晚安。")
+        self.assertFalse(sr["fallbackEnded"]["ambientDisabled"])
+
+        # 长雨声：播完自己停、可再听一遍、可换回正片；暂停后换回不重启雨声
+        la = data["longAmbient"]
+        self.assertEqual(la["started"]["src"], "../audio/bed_rain_long.mp3")
+        self.assertFalse(la["started"]["loop"])
+        self.assertEqual(la["ended"]["status"], "晚安。")
+        self.assertEqual(la["ended"]["label"], "再听一遍雨")
+        self.assertEqual(la["ended"]["playback"], "none")
+        self.assertEqual(la["replayed"]["currentTime"], 0)
+        self.assertFalse(la["replayed"]["paused"])
+        self.assertEqual(la["replayed"]["label"], "停止")
+        self.assertEqual(la["back"]["ambientLabel"], "只想听雨声")
+        self.assertIn("雨夜", la["back"]["title"])
+        self.assertTrue(la["back"]["playing"])
+        self.assertEqual(la["pausedLabel"], "继续")
+        self.assertTrue(la["pausedToStory"]["playerPlaying"])
+        self.assertEqual(la["pausedToStory"]["bedPlays"], la["pausedToStory"]["bedPlaysBefore"])
+        self.assertTrue(la["pausedToStory"]["bedPaused"])
+
+        # 边界提示之后，系统媒体键不能绕过停止把声音放出来；点「重新开始」才恢复
+        self.assertTrue(saf["stoppedLock"]["paused"])
+        self.assertEqual(saf["stoppedLock"]["playCount"], saf["stoppedLock"]["playsBefore"])
+        self.assertEqual(saf["stoppedLock"]["label"], "重新开始")
+        self.assertTrue(saf["stoppedLock"]["referralShown"])
+        self.assertFalse(saf["lockRestart"]["paused"])
+        self.assertGreater(saf["lockRestart"]["plays"], saf["stoppedLock"]["playCount"])
+
         # 媒体信息与雨声预加载
         fl = data["flags"]
         self.assertTrue(fl["hasMetadata"])

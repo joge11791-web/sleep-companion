@@ -7,6 +7,12 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="睡前陪伴">
+<meta name="description" content="一晚 20 分钟的雨夜故事，点开就播，可以锁屏，播完自己停。18 岁以上，免费试听。">
+<meta property="og:type" content="website">
+<meta property="og:title" content="睡前陪伴 · 今晚一集">
+<meta property="og:description" content="一晚 20 分钟的雨夜故事，点开就播，可以锁屏，播完自己停。">
+<meta property="og:image" content="https://joge11791-web.github.io/sleep-companion/assets/invite-poster.png">
+<meta property="og:url" content="https://joge11791-web.github.io/sleep-companion/web/index.html">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-512.png">
 <link rel="apple-touch-icon" href="icon-512.png">
@@ -117,7 +123,7 @@
   var STORIES = [
     { id: "rain", title: "雨夜客栈", src: "../audio/story_rain.mp3" }
   ];
-  var BED = { title: "轻雨声", src: "../audio/bed_rain.mp3" };
+  var BED = { title: "轻雨声", src: "../audio/bed_rain.mp3", loop: true };
   var FALLBACK_MS = 20 * 60 * 1000;
   var MAX_VENT = 3;
 
@@ -167,7 +173,10 @@
   }
 
   function setSrc(audio, src) {
-    if (String(audio.src || "").indexOf(src) === -1) {
+    // 浏览器里 audio.src 返回绝对地址，不能拿相对路径去 indexOf，否则每次切换都会重新 load、把进度冲回 0
+    var cur = "";
+    try { cur = (audio.getAttribute && audio.getAttribute("src")) || ""; } catch (e) {}
+    if (cur !== src) {
       audio.src = src;
       try { if (audio.load) audio.load(); } catch (e) {}
     }
@@ -176,7 +185,7 @@
   function setPlayLabel(playing) {
     var b = $("startBtn");
     b.textContent = playing ? "停止"
-      : (s.state === "ended" ? "再放一遍"
+      : (s.state === "ended" ? (s.ambient ? "再听一遍雨" : "再放一遍")
       : (s.state === "stopped" ? "重新开始"
       : (s.state === "paused" ? "继续" : "开始今晚")));
     if (b.classList) b.classList.toggle("playing", !!playing);
@@ -200,24 +209,30 @@
     setStatus(s.ambient ? "今晚只下雨声 · 想停就点停止" : "正在播放 · 可以锁屏 · 播完自己会停");
   }
 
-  // 锁屏被电话/系统打断后，页面不能还显示「正在播放」
-  function onExternalPause(isBed) {
+  function markPaused() {
     if (s.state !== "playing" || s.usingFallback) return;
-    if (isBed !== s.ambient) return;
     s.state = "paused";
     setPlaybackState("paused");
     setPlayLabel(false);
     setStatus("已暂停 · 点一下继续");
   }
 
+  // 锁屏被电话/系统打断后，页面不能还显示「正在播放」
+  function onExternalPause(isBed) {
+    if (s.state !== "playing" || s.usingFallback) return;
+    if (isBed !== s.ambient) return;
+    markPaused();
+  }
+
   function updatePosition() {
     try {
       if (!navigator.mediaSession || !navigator.mediaSession.setPositionState) return;
-      var d = Player.duration;
+      var a = (s.ambient && !s.usingFallback) ? Bed : Player;
+      var d = a.duration;
       if (!isFinite(d) || d <= 0) return;
       navigator.mediaSession.setPositionState({
         duration: d,
-        position: Math.min(Player.currentTime || 0, d),
+        position: Math.min(a.currentTime || 0, d),
         playbackRate: 1
       });
     } catch (e) {}
@@ -274,6 +289,9 @@
       s.timer = null;
       stopNoise();
       s.state = "ended";
+      s.usingFallback = false;
+      setPlaybackState("none");
+      $("ambientBtn").disabled = false;
       setPlayLabel(false);
       setStatus("晚安。");
     }, FALLBACK_MS);
@@ -292,6 +310,7 @@
       setStatus("今晚先听雨声 · 约 20 分钟后自己停");
     } else {
       s.state = "idle";
+      s.usingFallback = false;
       setPlayLabel(false);
       setStatus("当前浏览器不支持声音，闭眼躺着就好。");
     }
@@ -316,12 +335,14 @@
   }
 
   function pauseCurrent() {
-    if (s.state !== "playing") return;
-    setPlaybackState("paused");
+    if (s.state !== "playing" || s.usingFallback) return;
+    markPaused();
     try { if (s.ambient) Bed.pause(); else Player.pause(); } catch (e) {}
   }
 
   function resume() {
+    if (s.state === "stopped") return;  // 边界提示之后只能走「重新开始」，系统媒体键不能绕过
+    if (s.state === "ended") { startMain(); return; }
     s.state = "playing";
     setPlayLabel(true);
     try {
@@ -336,6 +357,7 @@
 
   function startMain() {
     $("referral").classList.add("hidden");
+    stopNoise();  // 从兜底雨声切回正片时，先收掉合成声与它的 20 分钟计时器
     resetVent();
     s.ambient = false;
     s.usingFallback = false;
@@ -393,11 +415,22 @@
     $("referral").classList.add("hidden");
 
     if (s.state !== "playing") {
+      if (s.ambient) {
+        // 雨声暂停或播完后，按钮仍写着「换回今晚的一集」：切回正片，不重启雨声
+        s.ambient = false;
+        setSrc(Player, story().src);
+        Player.loop = false;
+        $("ambientBtn").textContent = "只想听雨声";
+        $("title").textContent = "今晚 · " + story().title;
+        if (s.state === "ended") { startMain(); return; }
+        resume();
+        return;
+      }
       s.ambient = true;
       s.state = "playing";
       s.usingFallback = false;
       setSrc(Bed, BED.src);
-      Bed.loop = true;
+      Bed.loop = !!BED.loop;
       setPlaybackState("playing");
       setPlayLabel(true);
       $("ambientBtn").textContent = "换回今晚的一集";
@@ -416,7 +449,7 @@
       try { Player.pause(); } catch (e) {}
       s.ambient = true;
       setSrc(Bed, BED.src);
-      Bed.loop = true;
+      Bed.loop = !!BED.loop;
       setPlaybackState("playing");
       $("ambientBtn").textContent = "换回今晚的一集";
       $("title").textContent = "今晚 · " + BED.title;
@@ -488,6 +521,21 @@
     }
   }
 
+  function replayAmbient() {
+    s.ambient = true;
+    s.state = "playing";
+    s.usingFallback = false;
+    try { Bed.currentTime = 0; } catch (e) {}
+    setPlaybackState("playing");
+    setPlayLabel(true);
+    setStatus("今晚只下雨声 · 想停就点停止");
+    setupMediaSession();
+    try {
+      var b = Bed.play();
+      if (b && typeof b.then === "function") { b.then(function () {}, function () { startFallback(); }); }
+    } catch (e) { startFallback(); }
+  }
+
   $("startBtn").addEventListener("click", function () {
     if (s.state === "playing") {
       stopForIdle("已停。晚安。");
@@ -495,6 +543,10 @@
     }
     if (s.state === "paused") {
       resume();
+      return;
+    }
+    if (s.state === "ended" && s.ambient) {
+      replayAmbient();
       return;
     }
     startMain();
@@ -528,10 +580,28 @@
   // 锁屏被电话、其他 App 或系统回收打断：页面状态跟着变，回来时点「继续」能接上
   Player.addEventListener("pause", function () { onExternalPause(false); });
   Bed.addEventListener("pause", function () { onExternalPause(true); });
-  Player.addEventListener("play", function () { if (s.state === "paused" && !s.ambient) markPlaying(); });
-  Bed.addEventListener("play", function () { if (s.state === "paused" && s.ambient) markPlaying(); });
+  Player.addEventListener("play", function () {
+    if (s.state === "stopped") { try { Player.pause(); } catch (e) {} return; }
+    if (s.state === "paused" && !s.ambient) markPlaying();
+  });
+  Bed.addEventListener("play", function () {
+    if (s.state === "stopped") { try { Bed.pause(); } catch (e) {} return; }
+    if (s.state === "paused" && s.ambient) markPlaying();
+  });
   Player.addEventListener("loadedmetadata", updatePosition);
   Player.addEventListener("timeupdate", updatePosition);
+  Bed.addEventListener("loadedmetadata", updatePosition);
+  Bed.addEventListener("timeupdate", updatePosition);
+
+  // 30 分钟长雨声播完：也自己停，不自动重播，不切到故事
+  Bed.addEventListener("ended", function () {
+    if (!s.ambient || s.usingFallback) return;
+    s.state = "ended";
+    setPlaybackState("none");
+    try { Bed.pause(); } catch (e) {}
+    setPlayLabel(false);
+    setStatus("晚安。");
+  });
 
   Player.addEventListener("error", function () {
     if (s.state === "playing" && !s.ambient && !s.usingFallback) startFallback();

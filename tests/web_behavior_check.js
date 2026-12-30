@@ -87,18 +87,30 @@ function runScenario(opts) {
 
   function makeAudio(initialSrc) {
     const a = {
-      src: initialSrc, loop: false, paused: true, currentTime: 0, duration: 1150, playCount: 0,
+      _attr: initialSrc, loop: false, paused: true, currentTime: 0, duration: 1150,
+      playCount: 0, loadCount: 0,
       _listeners: {},
       addEventListener(type, fn) { (this._listeners[type] = this._listeners[type] || []).push(fn); },
       dispatch(type) { (this._listeners[type] || []).forEach((fn) => fn()); },
+      getAttribute(name) { return name === "src" ? this._attr : null; },
       play() {
         this.playCount += 1;
-        if (opts.audioFail) throw new Error("audio not available");
+        const failThis = (opts.failSrcs || []).some((frag) => this._attr.indexOf(frag) !== -1);
+        if (opts.audioFail || failThis) throw new Error("audio not available");
         this.paused = false;
       },
       pause() { this.paused = true; },
-      load() {},
+      // 真实浏览器里 load() 会重置进度；audio.src 读取时返回解析后的绝对地址
+      load() { this.loadCount += 1; this.currentTime = 0; this.paused = true; },
     };
+    Object.defineProperty(a, "src", {
+      get() {
+        if (!this._attr) return "";
+        const tail = this._attr.replace(/^\.\.\//, "");
+        return "https://joge11791-web.github.io/sleep-companion/" + tail;
+      },
+      set(v) { this._attr = v; },
+    });
     return a;
   }
 
@@ -131,8 +143,13 @@ function runScenario(opts) {
   const navigator = { mediaSession };
   let code = js;
   if (opts.stories) {
-    code = js.replace(/var STORIES = \[[\s\S]*?\];/, "var STORIES = " + JSON.stringify(opts.stories) + ";");
+    code = code.replace(/var STORIES = \[[\s\S]*?\];/, "var STORIES = " + JSON.stringify(opts.stories) + ";");
     if (code === js) throw new Error("STORIES injection failed");
+  }
+  if (opts.bed) {
+    const before = code;
+    code = code.replace(/var BED = \{[^\n]*\};/, "var BED = " + JSON.stringify(opts.bed) + ";");
+    if (code === before) throw new Error("BED injection failed");
   }
   function MediaMetadata(init) { Object.assign(this, init || {}); }
   let intervalUsed = false;
@@ -274,6 +291,24 @@ function checkSafety() {
     playing: !grey.audios.player.paused,
   };
 
+  // 边界提示之后，系统媒体键/耳机键不能绕过「停止」把声音放出来
+  const lock = runScenario({});
+  lock.elements.startBtn.click();
+  lock.send("我不想活了");
+  const playsBefore = lock.audios.player.playCount;
+  lock.mediaSession.handlers.play();
+  lock.audios.player.paused = false;
+  lock.audios.player.dispatch("play");
+  const stoppedLock = {
+    playsBefore,
+    playCount: lock.audios.player.playCount,
+    paused: lock.audios.player.paused,
+    label: lock.elements.startBtn.textContent,
+    referralShown: !lock.elements.referral.classList.contains("hidden"),
+  };
+  lock.elements.startBtn.click();
+  const lockRestart = { paused: lock.audios.player.paused, plays: lock.audios.player.playCount };
+
   const vent = runScenario({});
   vent.send("今天开会被领导当众怼了");
   const firstEcho = vent.elements.echo.textContent;
@@ -283,7 +318,7 @@ function checkSafety() {
   const afterThree = { disabled: vent.elements.userInput.disabled, sendDisabled: vent.elements.sendBtn.disabled, echo: vent.elements.echo.textContent };
   vent.send("还有一句");
   const afterFour = { echo: vent.elements.echo.textContent };
-  return { redHit, referralKept, restartClears, stopWordReferral, exaggeration, greyHit, firstEcho, startedByVent, afterThree, afterFour };
+  return { redHit, referralKept, restartClears, stopWordReferral, stoppedLock, lockRestart, exaggeration, greyHit, firstEcho, startedByVent, afterThree, afterFour };
 }
 
 function checkFallback() {
@@ -379,13 +414,13 @@ function checkMultiStory() {
   const initialTitle = r.elements.title.textContent;
   r.elements.switchBtn.click();
   const second = {
-    title: r.elements.title.textContent, src: r.audios.player.src,
+    title: r.elements.title.textContent, src: r.audios.player._attr,
     plays: r.audios.player.playCount, label: r.elements.startBtn.textContent,
   };
   r.elements.switchBtn.click();
-  const third = { title: r.elements.title.textContent, src: r.audios.player.src, plays: r.audios.player.playCount };
+  const third = { title: r.elements.title.textContent, src: r.audios.player._attr, plays: r.audios.player.playCount };
   r.elements.switchBtn.click();
-  const wrap = { title: r.elements.title.textContent, src: r.audios.player.src, plays: r.audios.player.playCount };
+  const wrap = { title: r.elements.title.textContent, src: r.audios.player._attr, plays: r.audios.player.playCount };
 
   // 雨声模式点「换一集」：离开雨声，直接播下一集
   const a = runScenario({ stories });
@@ -393,7 +428,7 @@ function checkMultiStory() {
   a.elements.switchBtn.click();
   const fromAmbient = {
     title: a.elements.title.textContent, bedPaused: a.audios.bed.paused,
-    playerPaused: a.audios.player.paused, playerSrc: a.audios.player.src,
+    playerPaused: a.audios.player.paused, playerSrc: a.audios.player._attr,
     ambientLabel: a.elements.ambientBtn.textContent,
   };
 
@@ -402,7 +437,7 @@ function checkMultiStory() {
   b.elements.switchBtn.click();
   b.audios.player.dispatch("ended");
   b.elements.startBtn.click();
-  const replaySame = { title: b.elements.title.textContent, src: b.audios.player.src, plays: b.audios.player.playCount };
+  const replaySame = { title: b.elements.title.textContent, src: b.audios.player._attr, plays: b.audios.player.playCount };
   return { singleHidden, singleTitle, shown, initialTitle, second, third, wrap, fromAmbient, replaySame };
 }
 
@@ -455,6 +490,109 @@ function checkExternalPause() {
   return { paused, resumed, ambientPaused, ambientResumed };
 }
 
+function checkSwitchResume() {
+  // 1) 正片 -> 雨声 -> 换回正片：不能重新 load、不能把进度冲回 0
+  const stories = [
+    { id: "rain", title: "雨夜客栈", src: "../audio/story_rain.mp3" },
+    { id: "ferry", title: "雨夜渡船", src: "../audio/story_ferry.mp3" },
+    { id: "shop", title: "雨夜书铺", src: "../audio/story_shop.mp3" },
+  ];
+  const r = runScenario({ stories });
+  r.elements.startBtn.click();
+  r.audios.player.currentTime = 300;
+  const loadsBefore = r.audios.player.loadCount;
+  r.elements.ambientBtn.click();
+  r.elements.ambientBtn.click();
+  const back = {
+    t: r.audios.player.currentTime,
+    loadDelta: r.audios.player.loadCount - loadsBefore,
+    paused: r.audios.player.paused,
+    attr: r.audios.player._attr,
+    title: r.elements.title.textContent,
+  };
+
+  // 2) 第 1 集缺失退为粉噪时点「换一集」，若第 2 集能播：旧粉噪和 20 分钟计时器都要收掉
+  const f = runScenario({ stories, failSrcs: ["story_rain.mp3"] });
+  f.elements.startBtn.click();
+  const fb = { contexts: f.contexts.length, closedBefore: f.contexts[0].closed };
+  f.elements.switchBtn.click();
+  const after = {
+    contexts: f.contexts.length,
+    oldClosed: f.contexts.every((c) => c.closed),
+    playing: !f.audios.player.paused,
+    attr: f.audios.player._attr,
+    title: f.elements.title.textContent,
+    status: f.elements.status.textContent,
+  };
+  f.advance(1200);
+  const after20 = {
+    status: f.elements.status.textContent,
+    paused: f.audios.player.paused,
+    pendingTimers: f.timeouts.size,
+  };
+
+  // 3) 粉噪自然播完：状态「晚安。」，雨声按钮恢复可点
+  const g = runScenario({ audioFail: true });
+  g.elements.startBtn.click();
+  g.advance(1200);
+  const fallbackEnded = {
+    status: g.elements.status.textContent,
+    label: g.elements.startBtn.textContent,
+    ambientDisabled: g.elements.ambientBtn.disabled,
+    closed: g.contexts[0].closed,
+  };
+  return { back, fb, after, after20, fallbackEnded };
+}
+
+function checkLongAmbient() {
+  const stories = [
+    { id: "rain", title: "雨夜客栈", src: "../audio/story_rain.mp3" },
+    { id: "ferry", title: "雨夜渡船", src: "../audio/story_ferry.mp3" },
+  ];
+  const bed = { title: "轻雨声", src: "../audio/bed_rain_long.mp3", loop: false };
+  const r = runScenario({ bed, stories });
+  r.elements.ambientBtn.click();
+  const started = {
+    src: r.audios.bed._attr, loop: r.audios.bed.loop,
+    label: r.elements.startBtn.textContent, title: r.elements.title.textContent,
+    ambientLabel: r.elements.ambientBtn.textContent,
+  };
+  r.audios.bed.dispatch("ended");
+  const ended = {
+    status: r.elements.status.textContent, label: r.elements.startBtn.textContent,
+    playback: r.mediaSession.playbackState, ambientLabel: r.elements.ambientBtn.textContent,
+  };
+  r.audios.bed.currentTime = 1800;
+  r.elements.startBtn.click();
+  const replayed = {
+    plays: r.audios.bed.playCount, paused: r.audios.bed.paused, currentTime: r.audios.bed.currentTime,
+    label: r.elements.startBtn.textContent, status: r.elements.status.textContent,
+    ambientLabel: r.elements.ambientBtn.textContent,
+  };
+  r.audios.bed.dispatch("ended");
+  r.elements.ambientBtn.click();
+  const back = {
+    title: r.elements.title.textContent, attr: r.audios.player._attr,
+    playing: !r.audios.player.paused, label: r.elements.startBtn.textContent,
+    ambientLabel: r.elements.ambientBtn.textContent,
+  };
+
+  // 长雨声暂停后点「换回今晚的一集」：回到正片，不重启雨声
+  const p = runScenario({ bed, stories });
+  p.elements.ambientBtn.click();
+  p.audios.bed.paused = true;
+  p.audios.bed.dispatch("pause");
+  const pausedLabel = p.elements.startBtn.textContent;
+  const bedPlaysBefore = p.audios.bed.playCount;
+  p.elements.ambientBtn.click();
+  const pausedToStory = {
+    bedPlays: p.audios.bed.playCount, bedPlaysBefore, bedPaused: p.audios.bed.paused,
+    playerPlaying: !p.audios.player.paused, title: p.elements.title.textContent,
+    ambientLabel: p.elements.ambientBtn.textContent, label: p.elements.startBtn.textContent,
+  };
+  return { started, ended, replayed, back, pausedLabel, pausedToStory };
+}
+
 const result = {
   startStop: checkStartAndStop(),
   ended: checkEnded(),
@@ -467,5 +605,41 @@ const result = {
   externalPause: checkExternalPause(),
   playbackState: checkPlaybackState(),
   multiStory: checkMultiStory(),
+  switchResume: checkSwitchResume(),
+  longAmbient: checkLongAmbient(),
 };
 console.log(JSON.stringify(result));
+
+// 关键回归断言：任何一条不满足都让进程以非 0 退出
+const failures = [];
+const ok = (cond, msg) => { if (!cond) failures.push(msg); };
+ok(result.startStop.playing.label === "停止", "点开始后按钮应为「停止」");
+ok(result.startStop.stopped.paused === true, "点停止后应暂停");
+ok(result.ended.ended.label === "再放一遍" && result.ended.noAutoReplay, "播完应停且不自动重播");
+ok(result.flags.hasMetadata && result.flags.album === "雨夜系列", "锁屏媒体信息应带专辑名");
+ok(result.flags.intervalUsed === false, "主路径不应使用 setInterval");
+ok(result.ventReset.reopened.playing && !result.ventReset.reopened.disabled, "重开后倾诉输入应恢复");
+ok(result.externalPause.paused.label === "继续" && result.externalPause.resumed.paused === false, "被系统暂停后应可继续");
+ok(result.multiStory.shown && result.multiStory.second.title === "今晚 · 雨夜渡船", "多集切换应生效");
+ok(result.multiStory.fromAmbient.bedPaused && !result.multiStory.fromAmbient.playerPaused, "雨声中换一集应停掉雨声");
+ok(result.switchResume.back.t === 300, "切雨声再换回正片不应把进度冲回 0");
+ok(result.switchResume.back.loadDelta === 0, "切回正片不应重复 load 当前音频");
+ok(result.switchResume.fb.contexts === 1 && result.switchResume.after.contexts === 1, "兜底粉噪换到可播的一集后不应再新建兜底上下文");
+ok(result.switchResume.after.oldClosed === true && result.switchResume.after.playing === true, "兜底粉噪换集后旧粉噪应停止、新一集应播放");
+ok(result.switchResume.after20.status.indexOf("正在播放") === 0 && result.switchResume.after20.pendingTimers === 0, "旧的 20 分钟兜底计时器不应残留");
+ok(result.switchResume.fallbackEnded.status === "晚安。" && result.switchResume.fallbackEnded.ambientDisabled === false, "粉噪播完应显示晚安并恢复雨声按钮");
+ok(result.safety.stoppedLock.paused === true && result.safety.stoppedLock.playCount === result.safety.stoppedLock.playsBefore, "边界提示后系统播放键不应重新出声");
+ok(result.safety.stoppedLock.label === "重新开始" && result.safety.stoppedLock.referralShown, "边界提示后状态应仍为停止");
+ok(result.safety.lockRestart.paused === false && result.safety.lockRestart.plays > result.safety.stoppedLock.playCount, "点「重新开始」应恢复播放");
+ok(result.longAmbient.started.src === "../audio/bed_rain_long.mp3" && result.longAmbient.started.loop === false, "长雨声应按配置不循环");
+ok(result.longAmbient.ended.status === "晚安。" && result.longAmbient.ended.label === "再听一遍雨" && result.longAmbient.ended.playback === "none", "长雨声播完应停并显示再听一遍雨");
+ok(result.longAmbient.replayed.currentTime === 0 && result.longAmbient.replayed.paused === false && result.longAmbient.replayed.label === "停止", "再听一遍雨应从头播放");
+ok(result.longAmbient.back.ambientLabel === "只想听雨声" && result.longAmbient.back.playing && result.longAmbient.back.title.indexOf("雨夜") !== -1, "雨声播完后换回应回到正片");
+ok(result.longAmbient.pausedToStory.playerPlaying && result.longAmbient.pausedToStory.bedPlays === result.longAmbient.pausedToStory.bedPlaysBefore, "雨声暂停后换回应回正片且不重启雨声");
+if (failures.length) {
+  console.error("FAIL:");
+  failures.forEach((f) => console.error(" - " + f));
+  process.exitCode = 1;
+} else {
+  console.error("ok: 网页行为检查通过（24 条断言）");
+}

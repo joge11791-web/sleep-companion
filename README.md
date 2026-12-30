@@ -42,6 +42,7 @@
 ### 1. 网页（首选，手机也能用）
 
 - 在线：<https://joge11791-web.github.io/sleep-companion/>
+- 试听邀请页（适合转给朋友，带海报与扫码入口）：<https://joge11791-web.github.io/sleep-companion/invite/>
 - 离线：直接打开 `web/index.html`；音频与手机浏览器同源加载，断网时自动退为本地实时合成的轻雨声。
 - 页面无账号、无 `localStorage`、无 `fetch`、不保存对话；除加载音频文件外不发起请求。
 
@@ -91,6 +92,9 @@ python scripts/agent.py --interactive   # 交互式走一遍今晚的陪伴
 │   └── agent.py                    # 命令行智能体
 ├── web/index.html                  # 一键播放器（GitHub Pages 可直接托管）
 ├── web/safety_rules.js             # 内部边界判定规则（仅程序引用，不向用户展示）
+├── invite/index.html               # 试听邀请页（朋友圈/扫码入口）
+├── assets/invite-poster.png        # 邀请海报（竖版 1080×1440，含二维码）
+├── scripts/make_invite_poster.py   # 海报与二维码生成脚本
 ├── tests/test_dialogue.py          # 边界、状态机、播放器行为与规则对拍自检
 ├── tests/web_behavior_check.js     # 播放器行为测试（DOM stub + 可控时钟）
 ├── tests/check_public_copy.py      # 对外文案零负面词与上架版字段验收
@@ -105,7 +109,7 @@ python scripts/safety_check.py
 python tests/check_public_copy.py
 ```
 
-自检覆盖 18+ 门禁、一键开始/停止/重播、多集切换与回绕、播放状态同步、剧本格式约束、播完自动停且不自动重播、纯雨声来回切换、入口一句话复述与三句上限、超范围输入优先停止且不被后续输入抹掉、口语夸张不误杀、音频缺失/报错退为粉噪且无 NaN 并 20 分钟后自己停、锁定不用 `setInterval` 倒计时、Python/网页规则对拍、对外文案零负面词与上架版字段齐全。
+自检覆盖 18+ 门禁、一键开始/停止/重播、多集切换与回绕、播放状态同步、切雨声再换回正片保留进度、兜底粉噪换集不残留、媒体键不能绕过边界停止、剧本格式约束、播完自动停且不自动重播、纯雨声来回切换、入口一句话复述与三句上限、超范围输入优先停止且不被后续输入抹掉、口语夸张不误杀、音频缺失/报错退为粉噪且无 NaN 并 20 分钟后自己停、锁定不用 `setInterval` 倒计时、Python/网页规则对拍、对外文案零负面词与上架版字段齐全。
 
 ## 数据与合规
 
