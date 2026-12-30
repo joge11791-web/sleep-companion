@@ -304,8 +304,16 @@ class TestAgentAndWeb(unittest.TestCase):
         self.assertEqual(ps["bedPlaying"], "playing")
         self.assertEqual(ps["bedPausedBySystem"], "paused")
 
-        # 多集：只有一集不显示「换一集」；多集时默认第 1 集，点一下才切、可回绕
+        # 默认页面（仓库当前配置）：三集，默认第 1 集，点「换一集」依次到第 2、3 集
         ms = data["multiStory"]
+        self.assertTrue(ms["realSwitch"])
+        self.assertEqual(ms["realFirst"], "今晚 · 雨夜客栈")
+        self.assertEqual(ms["realSecond"]["title"], "今晚 · 雨夜渡船")
+        self.assertEqual(ms["realSecond"]["src"], "../audio/story_ferry.mp3")
+        self.assertEqual(ms["realThird"]["title"], "今晚 · 雨夜书铺")
+        self.assertEqual(ms["realThird"]["src"], "../audio/story_shop.mp3")
+
+        # 多集：只有一集不显示「换一集」；多集时默认第 1 集，点一下才切、可回绕
         self.assertTrue(ms["singleHidden"])
         self.assertTrue(ms["shown"])
         self.assertEqual(ms["second"]["title"], "今晚 · 雨夜渡船")
@@ -432,6 +440,7 @@ class TestAgentAndWeb(unittest.TestCase):
     def test_audio_manifest_matches_page(self):
         """清单与页面必须指向同一份音频，换文件名时不会只剩一边生效。"""
         import json
+        import re
 
         root = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
         with open(os.path.join(root, "audio", "manifest.json"), encoding="utf-8") as f:
@@ -445,7 +454,19 @@ class TestAgentAndWeb(unittest.TestCase):
         for st in stories:
             self.assertIn(st["file"], html, f"页面缺少音频文件：{st['file']}")
             self.assertIn(st["title"], html, f"页面缺少标题：{st['title']}")
+            self.assertTrue(os.path.exists(os.path.join(root, "audio", st["file"])),
+                            f"清单里的音频不存在：{st['file']}")
+            self.assertGreater(st.get("dur", 0), 0, f"清单缺少时长：{st['file']}")
         self.assertIn("var STORIES = [", html)
+        # 页面 STORIES 的顺序与内容必须和清单逐条一致，避免「清单加了、页面没加」或顺序错位
+        story_block = re.search(r"var STORIES = \[(.*?)\];", html, re.S)
+        self.assertIsNotNone(story_block, "页面找不到 STORIES 数组")
+        pairs = re.findall(r'id:\s*"([^"]+)",\s*title:\s*"([^"]+)",\s*src:\s*"\.\./audio/([^"]+)"', story_block.group(1))
+        self.assertEqual(
+            [(st["id"], st["title"], st["file"]) for st in stories],
+            [(i, t, f) for i, t, f in pairs],
+            "manifest.json 与页面 STORIES 顺序/条目不一致",
+        )
         self.assertIn(manifest["ambient"]["file"], html)
         self.assertIn(manifest["ambient"]["title"], html)
         self.assertEqual(manifest["spec"]["channels"], 1)

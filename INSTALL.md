@@ -1,4 +1,4 @@
-# 安装指南（sleep-companion v1.0.1）
+# 安装指南（sleep-companion v1.1.0）
 
 一份 Skill，多平台通用。`SKILL.md` 顶层仅保留 `name` / `description` / `metadata`，其余元信息收在 `metadata` 内；`description` 内含中文口语触发词，便于各宿主自动匹配。
 

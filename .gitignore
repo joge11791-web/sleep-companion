@@ -13,3 +13,4 @@ prototype/
 audio/*.wav
 # 试听小样只留本机，不进仓库；正式音频 story_rain.mp3 / bed_rain.mp3 入库，Pages 同源直接播放
 audio/audition.mp3
+audio/audition_*.mp3

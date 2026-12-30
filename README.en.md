@@ -2,7 +2,7 @@
 
 [![Try it live](https://img.shields.io/badge/try%20live-GitHub%20Pages-42617d)](https://joge11791-web.github.io/sleep-companion/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-7f9fc4)](LICENSE)
-[![Version](https://img.shields.io/badge/version-1.0.1-42617d)](CHANGELOG.md)
+[![Version](https://img.shields.io/badge/version-1.1.0-42617d)](CHANGELOG.md)
 
 👉 **[Try it live](https://joge11791-web.github.io/sleep-companion/)** · [简体中文](README.md) · [Install guide](INSTALL.md) · [Changelog](CHANGELOG.md)
 
@@ -11,6 +11,8 @@
 One tap. One episode. Then it goes quiet on its own.
 
 A bedtime wind-down **Skill + offline player** for **adults 18+**. The core idea is not "an AI that chats all night" — it is **a sound entrance that helps you put the phone down without thinking**.
+
+> **v1.1.0**: three episodes in the rainy-night series — *Rainy Night Inn* (19:47), *Rainy Night Ferry* (19:47) and *Rainy Night Shop* (19:43), same voice and rain bed, around 20 minutes each. Episode 1 stays the default; the small "Swap episode" link below the button cycles through them and wraps back to episode 1, never by date. The manifest and the page are compared entry by entry. The 30-minute rain bed waits for its audio.
 
 > **v1.0.1**: multi-episode ready and lockscreen polish. The page now reads stories from a `STORIES` array, ready for episodes 2 and 3 of the rainy-night series; with more than one episode a small "Swap episode" link appears (the first episode is always the default; nothing rotates by date). Playback state now syncs with the lockscreen / media panel, iOS gets `playsinline`, the rain bed is preloaded, the page can be added to the home screen (PWA icon), the offline note at the bottom reads softer, and the text fallback scripts now use 20 minutes instead of 15.
 
@@ -33,7 +35,7 @@ A bedtime wind-down **Skill + offline player** for **adults 18+**. The core idea
 3. **Leave a line at the door** — optional, not saved; reflects one fragment without probing; capped at three lines.
 4. **Boundary notice** — out-of-scope input stops the sound and shows one fixed gentle line; later input does not hide it; "Start again" clears it.
 
-Once more episodes are in place, a small **"Swap episode"** link appears: the first episode is always the default, it only switches when tapped, never by date, and stays hidden while there is only one episode.
+Three episodes are ready: *Rainy Night Inn* (1), *Rainy Night Ferry* (2) and *Rainy Night Shop* (3). A small **"Swap episode"** link sits below the play button: the first episode is always the default, it only switches when tapped, wraps back to episode 1, never by date, and stays hidden while there is only one episode.
 
 Lockscreen playback uses a single `<audio>` element plus the Media Session API, with no Web Audio graph on the story path, so mobile browsers keep playing in the background.
 

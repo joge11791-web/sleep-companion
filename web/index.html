@@ -7,10 +7,10 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="睡前陪伴">
-<meta name="description" content="一晚 20 分钟的雨夜故事，点开就播，可以锁屏，播完自己停。18 岁以上，免费试听。">
+<meta name="description" content="一晚约 20 分钟的雨夜故事，点开就播，可以锁屏，播完自己停。18 岁以上，免费试听。">
 <meta property="og:type" content="website">
 <meta property="og:title" content="睡前陪伴 · 今晚一集">
-<meta property="og:description" content="一晚 20 分钟的雨夜故事，点开就播，可以锁屏，播完自己停。">
+<meta property="og:description" content="一晚约 20 分钟的雨夜故事，点开就播，可以锁屏，播完自己停。">
 <meta property="og:image" content="https://joge11791-web.github.io/sleep-companion/assets/invite-poster.png">
 <meta property="og:url" content="https://joge11791-web.github.io/sleep-companion/web/index.html">
 <link rel="manifest" href="manifest.webmanifest">
@@ -121,7 +121,9 @@
 
   // 多集时按数组顺序轮换；默认永远是第 1 集，不按日期自动换
   var STORIES = [
-    { id: "rain", title: "雨夜客栈", src: "../audio/story_rain.mp3" }
+    { id: "rain", title: "雨夜客栈", src: "../audio/story_rain.mp3" },
+    { id: "ferry", title: "雨夜渡船", src: "../audio/story_ferry.mp3" },
+    { id: "shop", title: "雨夜书铺", src: "../audio/story_shop.mp3" }
   ];
   var BED = { title: "轻雨声", src: "../audio/bed_rain.mp3", loop: true };
   var FALLBACK_MS = 20 * 60 * 1000;

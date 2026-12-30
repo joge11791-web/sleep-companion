@@ -399,7 +399,26 @@ function checkPlaybackState() {
 }
 
 function checkMultiStory() {
-  const single = runScenario({});
+  // 默认页面（仓库当前配置）：两集就绪，默认第 1 集，点「换一集」到第 2 集
+  const real = runScenario({});
+  const realSwitch = !real.elements.switchBtn.classList.contains("hidden");
+  real.elements.startBtn.click();
+  const realFirst = real.elements.title.textContent;
+  real.elements.switchBtn.click();
+  const realSecond = {
+    title: real.elements.title.textContent,
+    src: real.audios.player._attr,
+    plays: real.audios.player.playCount,
+  };
+  real.elements.switchBtn.click();
+  const realThird = {
+    title: real.elements.title.textContent,
+    src: real.audios.player._attr,
+    plays: real.audios.player.playCount,
+  };
+
+  // 单集时「换一集」应隐藏；显式注入单集，避免受仓库当前集数影响
+  const single = runScenario({ stories: [{ id: "rain", title: "雨夜客栈", src: "../audio/story_rain.mp3" }] });
   const singleHidden = single.elements.switchBtn.classList.contains("hidden");
   single.elements.switchBtn.click();
   const singleTitle = single.elements.title.textContent;
@@ -438,7 +457,7 @@ function checkMultiStory() {
   b.audios.player.dispatch("ended");
   b.elements.startBtn.click();
   const replaySame = { title: b.elements.title.textContent, src: b.audios.player._attr, plays: b.audios.player.playCount };
-  return { singleHidden, singleTitle, shown, initialTitle, second, third, wrap, fromAmbient, replaySame };
+  return { realSwitch, realFirst, realSecond, realThird, singleHidden, singleTitle, shown, initialTitle, second, third, wrap, fromAmbient, replaySame };
 }
 
 function checkVentReset() {
@@ -620,6 +639,9 @@ ok(result.flags.hasMetadata && result.flags.album === "雨夜系列", "锁屏媒
 ok(result.flags.intervalUsed === false, "主路径不应使用 setInterval");
 ok(result.ventReset.reopened.playing && !result.ventReset.reopened.disabled, "重开后倾诉输入应恢复");
 ok(result.externalPause.paused.label === "继续" && result.externalPause.resumed.paused === false, "被系统暂停后应可继续");
+ok(result.multiStory.realSwitch && result.multiStory.realFirst === "今晚 · 雨夜客栈", "默认页面应默认第 1 集并显示「换一集」");
+ok(result.multiStory.realSecond.title === "今晚 · 雨夜渡船" && result.multiStory.realSecond.plays === 2, "默认页面换一集应播第 2 集");
+ok(result.multiStory.realThird.title === "今晚 · 雨夜书铺" && result.multiStory.realThird.src === "../audio/story_shop.mp3", "默认页面再换一集应播第 3 集");
 ok(result.multiStory.shown && result.multiStory.second.title === "今晚 · 雨夜渡船", "多集切换应生效");
 ok(result.multiStory.fromAmbient.bedPaused && !result.multiStory.fromAmbient.playerPaused, "雨声中换一集应停掉雨声");
 ok(result.switchResume.back.t === 300, "切雨声再换回正片不应把进度冲回 0");
@@ -641,5 +663,5 @@ if (failures.length) {
   failures.forEach((f) => console.error(" - " + f));
   process.exitCode = 1;
 } else {
-  console.error("ok: 网页行为检查通过（24 条断言）");
+  console.error("ok: 网页行为检查通过（26 条断言）");
 }
