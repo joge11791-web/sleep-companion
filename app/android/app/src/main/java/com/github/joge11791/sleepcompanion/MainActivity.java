@@ -62,6 +62,31 @@ public class MainActivity extends BridgeActivity {
         });
     }
 
+    // 加载异常时不能把人困在原生白底错误页里：返回键先回首页，否则正常退出并停前台服务
+    @Override
+    public void onBackPressed() {
+        WebView webView = getBridge() != null ? getBridge().getWebView() : null;
+        if (webView != null) {
+            String url = webView.getUrl();
+            if (url != null && url.endsWith("/web/error.html")) {
+                webView.loadUrl(getBridge().getServerUrl() + "/web/index.html");
+                return;
+            }
+            if (webView.canGoBack()) {
+                webView.goBack();
+                return;
+            }
+        }
+        ForegroundPlaybackService.stop(this);
+        super.onBackPressed();
+    }
+
+    @Override
+    protected void onDestroy() {
+        ForegroundPlaybackService.stop(this);
+        super.onDestroy();
+    }
+
     private class SleepBridge {
         @JavascriptInterface
         public void start(String title) {

@@ -863,6 +863,23 @@ class TestAgentAndWeb(unittest.TestCase):
         for url in public_hrefs:
             self.assertTrue(url.startswith("https://"), f"公网外链必须是绝对 https 地址：{url}")
 
+    def test_android_error_page_and_back_navigation(self):
+        """主框架加载失败要有同源错误页和可用的返回路径，不能把人困在原生白底错误页。"""
+        root = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
+        with open(os.path.join(root, "app", "capacitor.config.json"), encoding="utf-8") as f:
+            cap = json.load(f)
+        self.assertEqual((cap.get("server") or {}).get("errorPath"), "web/error.html")
+        with open(os.path.join(root, "web", "error.html"), encoding="utf-8") as f:
+            err = f.read()
+        self.assertIn('id="homeBtn"', err)
+        self.assertIn('location.replace("./index.html")', err)
+        self.assertIn("history.back()", err)
+        with open(os.path.join(root, "app", "android", "app", "src", "main", "java", "com", "github",
+                               "joge11791", "sleepcompanion", "MainActivity.java"), encoding="utf-8") as f:
+            java = f.read()
+        for token in ("onBackPressed", "canGoBack", "goBack", "ForegroundPlaybackService.stop"):
+            self.assertIn(token, java, f"安卓返回路径缺少：{token}")
+
 
 if __name__ == "__main__":
     unittest.main()

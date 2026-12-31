@@ -4,7 +4,8 @@
   "webDir": "www",
   "androidScheme": "https",
   "server": {
-    "androidScheme": "https"
+    "androidScheme": "https",
+    "errorPath": "web/error.html"
   },
   "plugins": {
     "SplashScreen": {

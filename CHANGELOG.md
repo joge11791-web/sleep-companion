@@ -1,5 +1,12 @@
 # 更新日志
 
+## v1.3.10 · 加载异常可返回，不再困在错误页（2026-12-31）
+
+- 真机反馈：加载失败出现原生「网页无法打开」白底页后无法返回，只能清后台。
+- Capacitor 配置 `server.errorPath` 指向同源 `web/error.html`，主框架加载失败时自动显示暗调提示页，带「回到今晚一集」与「返回上一页」按钮，不用清后台。
+- `MainActivity` 覆写 `onBackPressed`：错误页按返回键直接回首页，其余情况正常回退或退出并停止前台播放服务；`onDestroy` 同步停服务，避免残留。
+- 双包与 Skill 包同步升版；错误页纳入分发包白名单与回归单测。
+
 ## v1.3.9 · 修复 App 内更新通道点不开（2026-12-31）
 
 - 真机反馈：App 内点「下载最新版 APK」报 `https://localhost/download/web/index.html` 无法加载。根因是 App 内地址为 `https://localhost/web/index.html`，相对链接 `../download/` 落到本地不存在的 `/download/`，再被根跳转页拼成错误路径。
