@@ -8,7 +8,7 @@
 👉 **[Try it live](https://joge11791-web.github.io/sleep-companion/)** · **[Download Android APK](https://joge11791-web.github.io/sleep-companion/download/)** · [简体中文](README.md) · [Install guide](INSTALL.md) · [Changelog](CHANGELOG.md)
 
 **Get it**
-- **Android**: pick the full offline APK (~61.01 MB, all ten audio files bundled, no network needed) or the lite APK (~14 MB, first episode and fallback rain bundled; the rest stream online with **no caching and no add-on offline pack** — install the full build for offline listening) on the [download page](https://joge11791-web.github.io/sleep-companion/download/); also available from the [v1.3.12-android release](https://github.com/joge11791-web/sleep-companion/releases/tag/v1.3.12-android).
+- **Android**: pick the full offline APK (~62.51 MB, all ten audio files bundled, no network needed) or the lite APK (~16.18 MB, first episode and fallback rain bundled; the rest stream online with **no caching and no add-on offline pack** — install the full build for offline listening) on the [download page](https://joge11791-web.github.io/sleep-companion/download/); also available from the [v1.3.12-android release](https://github.com/joge11791-web/sleep-companion/releases/tag/v1.3.12-android).
 - **iPhone**: open the [invite page](https://joge11791-web.github.io/sleep-companion/invite/) in Safari, then tap "Share → Add to Home Screen" to launch it like an app.
 
 ![Sleep Companion](assets/sleep-companion-cover.png)
