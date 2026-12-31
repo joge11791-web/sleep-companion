@@ -7,7 +7,7 @@
 | 版本 | 文件 | 体积 | 包含内容 |
 |---|---|---|---|
 | 完整离线版（推荐） | `sleep-companion-android-1.3.4.apk` | 约 58 MB | 六集故事 + 30 分钟长雨声等十段音频全内置，装上不联网也能听 |
-| 轻量尝鲜版 | `sleep-companion-android-1.3.4-lite.apk` | 约 17 MB | 内置《雨夜客栈》第 1 集与兜底短雨声；其余五集与 30 分钟长雨声首次收听时联网加载 |
+| 轻量尝鲜版 | `sleep-companion-android-1.3.4-lite.apk` | 约 14 MB | 内置《雨夜客栈》第 1 集与兜底短雨声；其余五集与 30 分钟长雨声首次收听时联网加载 |
 
 两包版本号相同、签名相同；想全部离线请装完整版。也可直接从同源下载页 <https://joge11791-web.github.io/sleep-companion/download/> 选择下载。
 
