@@ -1,7 +1,8 @@
-"""用「夜航月」单一源生成安卓 App 启动器图标与启动图。运行：python scripts/make_app_icons.py
+"""用选定的星空月牙图（assets/app-icon.png）生成安卓 App 启动器图标、启动图与网页图标。
+运行：python scripts/make_app_icons.py
 
-自适应图标（Android 8+）拆为深蓝渐变背景 + 透明前景，圆角/圆形由系统统一裁切，
-不再用白色背景，避免桌面出现突兀的白框；旧设备用无白边的全幅合成图标。
+自适应图标（Android 8+）：整张满版图缩进 108dp 视口的安全区（84dp 居中）作前景，
+圆角/圆形由系统统一裁切，无白边；旧设备用全幅方图。
 """
 from __future__ import annotations
 
@@ -10,11 +11,16 @@ import sys
 
 from PIL import Image, ImageDraw
 
-sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from make_avatar import render_layers  # noqa: E402
-
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
 RES = os.path.join(ROOT, "app", "android", "app", "src", "main", "res")
+SRC = os.path.join(ROOT, "assets", "app-icon.png")
+
+WEB_TARGETS = [
+    os.path.join(ROOT, "web", "icon-512.png"),
+    os.path.join(ROOT, "app", "www", "web", "icon-512.png"),
+    os.path.join(RES, "..", "assets", "public", "web", "icon-512.png"),
+    os.path.join(ROOT, "release", "workbuddy", "icon-512.png"),
+]
 
 DENSITIES = {
     "mdpi": 1.0,
@@ -47,14 +53,14 @@ BG_DRAWABLE_XML = """<?xml version="1.0" encoding="utf-8"?>
     <gradient
         android:type="linear"
         android:angle="270"
-        android:startColor="#0C1830"
-        android:centerColor="#162A4C"
-        android:endColor="#244068"/>
+        android:startColor="#0A1230"
+        android:centerColor="#16234A"
+        android:endColor="#2A2F6B"/>
 </shape>
 """
 BG_VALUE_XML = """<?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="ic_launcher_background">#0C1830</color>
+    <color name="ic_launcher_background">#0A1230</color>
 </resources>
 """
 
@@ -68,10 +74,8 @@ def circle_mask(size: int) -> Image.Image:
 
 
 def main() -> None:
-    bg, fg = render_layers(1024)
-    full = bg.convert("RGBA")
-    full.alpha_composite(fg)
-    full_rgb = full.convert("RGB")
+    with Image.open(SRC) as im:
+        full_rgb = im.convert("RGB")
 
     for name, k in DENSITIES.items():
         d = os.path.join(RES, "mipmap-" + name)
@@ -83,11 +87,14 @@ def main() -> None:
         round_icon.putalpha(circle_mask(size))
         round_icon.save(os.path.join(d, "ic_launcher_round.png"), optimize=True)
 
-        # 自适应前景：108dp 视口，内容已按居中 66dp 安全圆绘制
+        # 自适应前景：108dp 视口，图缩进 84dp 居中，落在系统安全区内
         vp = int(round(108 * k))
-        fg.resize((vp, vp), Image.LANCZOS).save(
-            os.path.join(d, "ic_launcher_foreground.png"), optimize=True
-        )
+        content = int(round(84 * k))
+        fg = Image.new("RGBA", (vp, vp), (0, 0, 0, 0))
+        im_small = full_rgb.resize((content, content), Image.LANCZOS).convert("RGBA")
+        off = (vp - content) // 2
+        fg.paste(im_small, (off, off))
+        fg.save(os.path.join(d, "ic_launcher_foreground.png"), optimize=True)
 
     for name, (w, h) in SPLASHES.items():
         canvas = Image.new("RGB", (w, h), (13, 15, 20))
@@ -105,7 +112,12 @@ def main() -> None:
     with open(os.path.join(RES, "values", "ic_launcher_background.xml"), "w", encoding="utf-8") as f:
         f.write(BG_VALUE_XML)
 
-    print("已生成夜航月自适应图标、各密度启动器图标与启动图（无白边）")
+    web = full_rgb.resize((512, 512), Image.LANCZOS)
+    for target in WEB_TARGETS:
+        os.makedirs(os.path.dirname(target), exist_ok=True)
+        web.save(target, optimize=True)
+
+    print("已用星空月牙图生成自适应图标、各密度启动器图标、启动图与网页图标（无白边）")
 
 
 if __name__ == "__main__":

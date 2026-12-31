@@ -3,12 +3,12 @@
 [![在线试玩](https://img.shields.io/badge/在线试玩-GitHub%20Pages-42617d)](https://joge11791-web.github.io/sleep-companion/)
 [![下载安卓 APK](https://img.shields.io/badge/下载安卓%20APK-同源直链-2e7d5b)](https://joge11791-web.github.io/sleep-companion/download/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-7f9fc4)](LICENSE)
-[![Version](https://img.shields.io/badge/version-1.3.11-42617d)](CHANGELOG.md)
+[![Version](https://img.shields.io/badge/version-1.3.12-42617d)](CHANGELOG.md)
 
 👉 **[立即在线试玩](https://joge11791-web.github.io/sleep-companion/)** · **[下载安卓 APK](https://joge11791-web.github.io/sleep-companion/download/)** · [English](README.en.md) · [安装指南](INSTALL.md) · [更新日志](CHANGELOG.md)
 
 **获取方式**
-- **安卓**：在[同源下载页](https://joge11791-web.github.io/sleep-companion/download/)选「完整离线版」（61.01 MB，十段音频全内置，无需联网）或「轻量尝鲜版」（约 14 MB，内置第 1 集与兜底短雨声；其余联网流式播放、**不缓存到手机、不能补下载离线包**，想离线请装完整版）；也可从 [v1.3.11-android Release](https://github.com/joge11791-web/sleep-companion/releases/tag/v1.3.11-android) 下载。
+- **安卓**：在[同源下载页](https://joge11791-web.github.io/sleep-companion/download/)选「完整离线版」（61.01 MB，十段音频全内置，无需联网）或「轻量尝鲜版」（约 14 MB，内置第 1 集与兜底短雨声；其余联网流式播放、**不缓存到手机、不能补下载离线包**，想离线请装完整版）；也可从 [v1.3.12-android Release](https://github.com/joge11791-web/sleep-companion/releases/tag/v1.3.12-android) 下载。
 - **iPhone**：用 Safari 打开[邀请页](https://joge11791-web.github.io/sleep-companion/invite/)，点「分享 → 添加到主屏幕」，即可像 App 一样从桌面点开。
 
 ![睡前陪伴](assets/sleep-companion-cover.png)
@@ -20,7 +20,9 @@
 
 一个面向 **18 岁及以上成年人** 的睡前放松陪伴 Skill + 网页播放器（AI 合成人声）。核心不是「会聊天的 AI」，而是**一个让你把手机放下、不用动脑的声音入口**。**全平台免费公益发布，不设付费墙、不加广告、不收集数据。**
 
-> **v1.3.11**：重做安卓 App 图标「夜航月」，去掉白边，深蓝夜空与暖月牙连成一体，圆角由系统统一裁切；市场头像与网页图标同源更新。
+> **v1.3.12**：换上选定的「星空月牙」App 图标（豆包定稿 `assets/app-icon.png`）：深蓝星空与山影层次更细腻，自适应前景/背景、启动图、市场头像与网页图标同源更新，圆角由系统统一裁切，无白边。
+
+> **v1.3.11**：重做安卓 App 图标「夜航月」，去掉自适应图标白色背景造成的桌面白框，改为深蓝渐变背景 + 透明前景。
 
 > **v1.3.10**：加载异常时显示同源错误页并支持返回键回到今晚一集，不再需要清后台。
 

@@ -895,7 +895,12 @@ class TestAgentAndWeb(unittest.TestCase):
         self.assertNotIn("#FFFFFF", bg_color.upper(), "自适应图标背景不能是白色，会在桌面形成白框")
         shape = read(os.path.join("drawable", "ic_launcher_background.xml"))
         self.assertIn("<gradient", shape)
-        self.assertIn("#0C1830", shape)
+        import re
+        colors = re.findall(r"#([0-9A-Fa-f]{6})", shape)
+        self.assertTrue(colors, "自适应图标背景渐变缺少色号")
+        for c in colors:
+            r, g, b = (int(c[i:i + 2], 16) for i in (0, 2, 4))
+            self.assertLess(r + g + b, 300, f"自适应图标背景不能是浅色，会在桌面形成白框：#{c}")
         for name in ("ic_launcher.xml", "ic_launcher_round.xml"):
             xml = read(os.path.join("mipmap-anydpi-v26", name))
             self.assertIn("@drawable/ic_launcher_background", xml)
