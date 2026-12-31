@@ -6,6 +6,7 @@
 - Capacitor 配置 `server.errorPath` 指向同源 `web/error.html`，主框架加载失败时自动显示暗调提示页，带「回到今晚一集」与「返回上一页」按钮，不用清后台。
 - `MainActivity` 覆写 `onBackPressed`：错误页按返回键直接回首页，其余情况正常回退或退出并停止前台播放服务；`onDestroy` 同步停服务，避免残留。
 - 双包与 Skill 包同步升版；错误页纳入分发包白名单与回归单测。
+- 增量英文首集《Rain on the Window》人声重配（豆包 v2，与中文六集同一路文生音频）：20:00.2 · 6.87 MB · 峰值 -1.9 dBFS，音色更低更柔；`audio/catalog.json` 时长同步为 1200 秒。增量语音包联网即取新文件，APK 与版本号不变。
 
 ## v1.3.9 · 修复 App 内更新通道点不开（2026-12-31）
 

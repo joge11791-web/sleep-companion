@@ -78,9 +78,9 @@
 ### 首集英文《Rain on the Window》实测（v1.3.5 已接入）
 
 - 剧本 `audio/script_en/story_en_rain_window.txt`：20 段、1729 词，第二人称雨夜房间漫游，无对白、无冲突、无悬念、无第一人称、无问句感叹句。
-- 制作 `prototype/build_en_rain_window.py`：edge-tts `en-US-AriaNeural`（`rate=-20%`，`pitch=-3Hz`）分段合成，沿用 `atempo 0.92/0.82/0.72`、段间留白 1.8→6.0 秒（第 10/14 段后追加长静默）、轻微降调 0.94、音量 0.95→0.16、结尾 35 秒雨声淡出；底噪直接复用项目内 `prototype/bgm_雨夜氛围.wav`，未混入第三方录音。
-- `python scripts/verify_audio.py audio/story_en_rain_window.mp3`：**20:02.8 · 6.88 MB · 单声道 44.1kHz · ~48kbps CBR · 峰值 -4.5 dBFS · 最后 1 秒 -77.1 dBFS**；每分钟 RMS 从 -22.7 递减到 -38.9 dBFS，符合既有验收口径。已写 ID3v2.3 AI 合成标识。
-- **音色条款提醒**：edge-tts 使用微软 Edge 朗读接口，非官方公开发布授权 API；若后续条款不允许随 MIT 仓库公开分发该合成音频，只需用同一剧本与混音脚本换用明确可公开发布的音色重生成 `story_en_rain_window.mp3`，前端与目录契约无需改动。
+- 制作（初始版 `prototype/build_en_rain_window.py`）：edge-tts 分段合成，沿用段间留白、音量递减与雨声压低曲线。后因听感偏亮偏平，2026-12-31 由豆包重配人声（脚本 `prototype/build_en_rain_window_v2.py`）：改用与中文六集同一路「文生音频」，20 段独立生成、统一温柔沉稳低音女声提示词，裁短句间过长静默并仅做 `atempo 1.045` 轻校准，不再整体降调；段间留白 1.8→6.0 秒（第 10/14 段后追加长静默）、音量 0.95→0.16、结尾雨声淡出；底噪复用项目内 `prototype/bgm_雨夜氛围.wav`，未混入第三方录音。
+- `python scripts/verify_audio.py audio/story_en_rain_window.mp3`：**20:00.2 · 6.87 MB · 单声道 44.1kHz · ~48kbps CBR · 峰值 -1.9 dBFS · 最后 1 秒 -76.7 dBFS**；每分钟 RMS 从 -20.6 递减到 -38.4 dBFS，符合既有验收口径。已写 ID3v2.3 AI 合成标识，`audio/catalog.json` 对应 `dur: 1200`。
+- **音色条款**：v2 已改用与中文六集同一路文生音频，不再依赖 edge-tts；如需再次替换音色，用同一剧本与混音脚本重生成 `story_en_rain_window.mp3` 即可，前端与目录契约无需改动。
 
 ## 时长与字数预算（给后续新集）
 
