@@ -16,13 +16,14 @@ import os
 import sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-VERSION = "1.3.4"
+VERSION = "1.3.5"
 ARTIST = "AI 合成人声 · 睡前陪伴"
 ALBUM = "雨夜系列"
 ALBUMS = {
     "story_lamp.mp3": "温暖系列",
     "story_hearth.mp3": "温暖系列",
     "story_warmbreeze.mp3": "温暖系列",
+    "story_en_rain_window.mp3": "英文系列",
     "teaser_lamp.mp3": "温暖系列",
 }
 GENRE = "睡前放松陪伴"
@@ -33,6 +34,7 @@ TITLES = {
     "story_lamp.mp3": "暖灯小屋",
     "story_hearth.mp3": "炉火边",
     "story_warmbreeze.mp3": "晚风还暖",
+    "story_en_rain_window.mp3": "Rain on the Window",
     "bed_rain_long.mp3": "轻雨声（30 分钟）",
     "bed_rain.mp3": "轻雨声（60 秒）",
     "teaser_rain.mp3": "雨夜试听片（40 秒）",
@@ -94,6 +96,11 @@ def main() -> int:
         manifest = json.load(f)
     names = [item["file"] for item in manifest["stories"]]
     names += [manifest["ambient"]["file"], manifest["ambient"]["fallback"], manifest["teaser"]["file"]]
+    catalog_path = os.path.join(ROOT, "audio", "catalog.json")
+    if os.path.isfile(catalog_path):
+        with open(catalog_path, encoding="utf-8") as f:
+            catalog = json.load(f)
+        names += [item["file"] for item in catalog.get("stories", [])]
     paths = [os.path.join(ROOT, "audio", name) for name in names]
     if not paths:
         print("audio/ 下没有 mp3")
@@ -109,13 +116,14 @@ def main() -> int:
             if not ok:
                 errors.append(name)
             continue
+        # 默认只补缺标识的文件，避免以后加一集就重写全部老音频、制造大体积二进制 diff
+        if has_ai_label(raw):
+            print(f"已有 AI 标识，跳过：{name}")
+            continue
         tagged = build_tag(name) + strip_id3(raw)
-        if tagged != raw:
-            with open(path, "wb") as f:
-                f.write(tagged)
-            print(f"已写入 ID3 标识：{name}")
-        else:
-            print(f"已是最新标识：{name}")
+        with open(path, "wb") as f:
+            f.write(tagged)
+        print(f"已写入 ID3 标识：{name}")
     if errors:
         print(f"缺少 AI 标识：{errors}")
         return 1

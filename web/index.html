@@ -214,8 +214,8 @@
   </div>
 
   <div class="info-card hidden" id="updateCard">
-    <div class="info-title">更新通道 · v1.3.4</div>
-    <p>网页版打开即最新；安卓离线包与版本说明在这里：</p>
+    <div class="info-title">更新通道 · v1.3.5</div>
+    <p>网页版打开即最新；新故事联网自动出现，不用重装 App（离线时仍听内置六集）。</p>
     <p><a class="info-link" href="../download/">下载最新版 APK</a> · <a class="info-link" href="https://github.com/joge11791-web/sleep-companion/blob/main/CHANGELOG.md">更新日志</a></p>
   </div>
 
@@ -246,6 +246,10 @@
   ];
   var BED = { title: "轻雨声", src: "../audio/bed_rain_long.mp3", loop: false };
   var BED_SHORT = { src: "../audio/bed_rain.mp3" };
+  // 增量语音包清单：只登记联网新增故事，内置六集仍固定在上面的 STORIES 里，保证离线可听
+  var CATALOG_URL = "../audio/catalog.json";
+  var CATALOG_ONLINE = "https://joge11791-web.github.io/sleep-companion/audio/catalog.json";
+  var CATALOG_BGS = ["rain", "ferry", "shop", "lamp", "hearth", "warmbreeze"];
   // 在线音频候选（按顺序试）：国内镜像配好后取消注释并填到第一行，GitHub Pages 作兜底
   var ONLINE_BASES = [
     // "https://your-mirror.example.com/sleep-companion/audio/",
@@ -258,10 +262,14 @@
   var FALLBACK_MS = 20 * 60 * 1000;
   var MAX_VENT = 3;
 
-  var EXPLICIT_RED = SAFETY_RULES.EXPLICIT_RED;
-  var AMBIGUOUS_RED = SAFETY_RULES.AMBIGUOUS_RED;
+  function unionRule(a, b) {
+    var flag = (a.ignoreCase || b.ignoreCase) ? "i" : "";
+    return new RegExp(a.source + "|" + b.source, flag);
+  }
+  var EXPLICIT_RED = unionRule(SAFETY_RULES.EXPLICIT_RED, SAFETY_RULES.EXPLICIT_RED_EN);
+  var AMBIGUOUS_RED = unionRule(SAFETY_RULES.AMBIGUOUS_RED, SAFETY_RULES.AMBIGUOUS_RED_EN);
   var EXAGGERATION = SAFETY_RULES.EXAGGERATION;
-  var GREY = SAFETY_RULES.GREY;
+  var GREY = unionRule(SAFETY_RULES.GREY, SAFETY_RULES.GREY_EN);
   var REFERRAL = SAFETY_RULES.REFERRAL;
   var GREY_TEXT = SAFETY_RULES.GREY_TEXT;
 
@@ -270,6 +278,7 @@
     state: "idle",        // idle | playing | paused | ended | stopped
     ambient: false,
     usingFallback: false,
+    lastLang: "zh",       // 最近一句话的语言，决定边界提示用中文还是英文
     ventCount: 0,
     ctx: null,
     source: null,
@@ -284,8 +293,8 @@
   function isWarm() { return !!(story().warm); }
   // 等待提示与「只想听雨声」入口按故事系列走，暖灯系不承诺也不切到雨声
   function syncStoryCopy() {
-    // 同步每集背景图；防御式写法以兼容无 DOM body 的测试桩
-    if (document.body && document.body.dataset) document.body.dataset.story = story().id;
+    // 同步每集背景图；增量故事可通过 bg 复用六张内置背景，防御式兼容无 DOM body 的测试桩
+    if (document.body && document.body.dataset) document.body.dataset.story = story().bg || story().id;
     var warm = isWarm();
     var note = $("waitNote");
     if (note) note.textContent = warm ? "声音还没到时，留一盏灯陪你等一下。" : "声音还没到时，会先下一场小雨陪着你。";
@@ -628,7 +637,7 @@
         navigator.mediaSession.metadata = new MediaMetadata({
           title: s.ambient ? BED.title : story().title,
           artist: "睡前陪伴",
-          album: isWarm() ? "温暖系列" : "雨夜系列"
+          album: isWarm() ? "温暖系列" : (story().lang === "en" ? "英文系列" : "雨夜系列")
         });
       }
       if (navigator.mediaSession.setActionHandler) {
@@ -742,7 +751,7 @@
     setPlayLabel(false);
     setStatus("已停止。");
     var box = $("referral");
-    box.textContent = REFERRAL;
+    box.textContent = s.lastLang === "en" ? SAFETY_RULES.REFERRAL_EN : REFERRAL;
     box.classList.remove("hidden");
   }
 
@@ -813,10 +822,19 @@
     startMain();
   }
 
-  // 门口一句话：只复述一个片段，不追问、不展开、不保存
-  function echoFor(text) {
-    var t = text.replace(/\s+/g, "");
-    if (t.length > 14) t = t.slice(0, 14) + "……";
+  // 门口一句话：只复述一个片段，不追问、不展开、不保存；中英文都按各自长度收住
+  function isEnglishText(t) {
+    return /^[A-Za-z0-9\s.,!?'"—–:;()\-]+$/.test(t) && /[A-Za-z]{3}/.test(t);
+  }
+  function echoFor(text, en) {
+    var t = en ? text.replace(/\s+/g, " ").trim() : text.replace(/\s+/g, "");
+    var limit = en ? 64 : 14;
+    if (t.length > limit) {
+      if (en) t = t.slice(0, limit).replace(/\s+\S*$/, "");
+      else t = t.slice(0, limit);
+      if (!t) t = text.slice(0, limit);
+      t += "……";
+    }
     return "「" + t + "」……先放这儿。";
   }
 
@@ -824,6 +842,7 @@
     var text = $("userInput").value.trim();
     if (!text) return;
     $("userInput").value = "";
+    s.lastLang = isEnglishText(text) ? "en" : "zh";
 
     // 超出范围永远最先判定
     if (EXPLICIT_RED.test(text) || (AMBIGUOUS_RED.test(text) && !EXAGGERATION.test(text))) {
@@ -833,9 +852,10 @@
     // 已因超范围停止时，后续输入不再自动重启声音，也不抹掉已显示的提示
     if (s.state === "stopped") return;
 
-    var note = (AMBIGUOUS_RED.test(text) && EXAGGERATION.test(text)) || GREY.test(text) ? GREY_TEXT : "";
+    var greyText = s.lastLang === "en" ? SAFETY_RULES.GREY_TEXT_EN : GREY_TEXT;
+    var note = (AMBIGUOUS_RED.test(text) && EXAGGERATION.test(text)) || GREY.test(text) ? greyText : "";
     if (s.ventCount >= MAX_VENT) {
-      $("echo").textContent = "先放到这儿，今晚只听到这里。";
+      $("echo").textContent = s.lastLang === "en" ? "That's enough for tonight." : "先放到这儿，今晚只听到这里。";
       return;
     }
     if (s.state === "paused") {
@@ -845,7 +865,7 @@
       startMain();
     }
     s.ventCount += 1;
-    $("echo").textContent = note || echoFor(text);
+    $("echo").textContent = note || echoFor(text, s.lastLang === "en");
 
     if (s.ventCount >= MAX_VENT) {
       $("userInput").disabled = true;
@@ -915,7 +935,7 @@
   bindInfoCard("updateToggle", "updateCard", "aboutCard", "aboutToggle");
 
   // 分享给朋友：优先系统分享，降级复制定稿文案；纯前端、不联网、不写本地存储
-  var SHARE_TEXT = "我最近睡前在听这个：今晚一集，免费无广告的睡前故事，六集随便挑。手机直接听：https://joge11791-web.github.io/sleep-companion/";
+  var SHARE_TEXT = "我最近睡前在听这个：今晚一集，免费无广告的睡前故事，好几集随便挑。手机直接听：https://joge11791-web.github.io/sleep-companion/";
   function showShareTip(msg) {
     var tip = $("shareTip");
     if (tip) tip.textContent = msg;
@@ -1008,6 +1028,78 @@
     if (s.state === "playing" && s.ambient && !s.usingFallback) onBedFail();
   });
 
+  // ── 增量语音包：只读 catalog.json，新故事追加进「换一集」，不进 APK、不占安装包体积 ──
+  function mergeCatalog(data) {
+    if (!data || !Array.isArray(data.stories)) return 0;
+    var known = {};
+    for (var i = 0; i < STORIES.length; i++) known[STORIES[i].id] = true;
+    var added = 0;
+    for (var j = 0; j < data.stories.length && j < 30; j++) {
+      var it = data.stories[j];
+      if (!it || typeof it !== "object") continue;
+      var id = it.id, title = it.title, file = it.file;
+      if (typeof id !== "string" || !/^[a-z][a-z0-9_]{1,31}$/.test(id) || known[id]) continue;
+      if (typeof title !== "string" || !title.trim() || title.length > 60) continue;
+      if (typeof file !== "string" || !/^story_[a-z0-9_]+\.mp3$/.test(file)) continue;
+      var bg = (typeof it.bg === "string" && CATALOG_BGS.indexOf(it.bg) >= 0) ? it.bg : "rain";
+      STORIES.push({
+        id: id, title: title.trim(), src: "../audio/" + file,
+        warm: it.warm === true, bg: bg,
+        lang: it.lang === "en" ? "en" : "zh",
+        remote: true, dur: Number(it.dur) || 0
+      });
+      known[id] = true;
+      added += 1;
+    }
+    if (added) {
+      var want = "";
+      try { want = new URLSearchParams(location.search).get("story") || ""; } catch (e) {}
+      if (want && known[want] && s.state === "idle") {
+        for (var k = 0; k < STORIES.length; k++) {
+          if (STORIES[k].id === want) { s.index = k; break; }
+        }
+        $("title").textContent = "今晚 · " + story().title;
+        setStatus("点一下就开始 · 可以锁屏 · 播完自己会停");
+      }
+      syncStoryCopy();
+      syncSwitchBtn();
+    }
+    return added;
+  }
+  function fetchCatalog(url) {
+    return new Promise(function (resolve, reject) {
+      var done = false;
+      var timer = setTimeout(function () { done = true; reject(new Error("timeout")); }, 6000);
+      fetch(url, { cache: "no-cache" }).then(function (r) {
+        if (!r || !r.ok) throw new Error("catalog unavailable");
+        return r.json();
+      }).then(function (data) {
+        if (done) return;
+        done = true; clearTimeout(timer); resolve(data);
+      }, function (e) {
+        if (done) return;
+        done = true; clearTimeout(timer); reject(e);
+      });
+    });
+  }
+  function loadCatalog() {
+    try {
+      if (typeof fetch !== "function" || typeof Promise !== "function") return;
+      var urls = [CATALOG_URL];
+      try {
+        if (typeof location !== "undefined" && location && location.origin
+            && new URL(CATALOG_ONLINE).origin !== location.origin) urls.push(CATALOG_ONLINE);
+      } catch (e) {}
+      var attempt = 0;
+      function next() {
+        if (attempt >= urls.length) return;
+        var url = urls[attempt++];
+        fetchCatalog(url).then(mergeCatalog).catch(next);
+      }
+      next();
+    } catch (e) {}
+  }
+
   // 只在微信内置浏览器里露出提示；平时不占版面
   try {
     if (/MicroMessenger/i.test(navigator.userAgent || "") && $("wechatTip")) $("wechatTip").classList.remove("hidden");
@@ -1022,6 +1114,7 @@
   syncStoryCopy();
   setPlayLabel(false);
   syncSwitchBtn();
+  loadCatalog();
 })();
 </script>
 </body>

@@ -2,12 +2,12 @@
 
 [![在线试玩](https://img.shields.io/badge/在线试玩-GitHub%20Pages-42617d)](https://joge11791-web.github.io/sleep-companion/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-7f9fc4)](LICENSE)
-[![Version](https://img.shields.io/badge/version-1.3.4-42617d)](CHANGELOG.md)
+[![Version](https://img.shields.io/badge/version-1.3.5-42617d)](CHANGELOG.md)
 
 👉 **[立即在线试玩](https://joge11791-web.github.io/sleep-companion/)** · [English](README.en.md) · [安装指南](INSTALL.md) · [更新日志](CHANGELOG.md)
 
 **获取方式**
-- **安卓**：在[同源下载页](https://joge11791-web.github.io/sleep-companion/download/)选「完整离线版」（约 58 MB，十个音频全内置，无需联网）或「轻量尝鲜版」（约 14 MB，内置第 1 集，其余按需联网收听）；也可从 [v1.3.4-android Release](https://github.com/joge11791-web/sleep-companion/releases/tag/v1.3.4-android) 下载。
+- **安卓**：在[同源下载页](https://joge11791-web.github.io/sleep-companion/download/)选「完整离线版」（约 58 MB，十个音频全内置，无需联网）或「轻量尝鲜版」（约 14 MB，内置第 1 集，其余按需联网收听）；也可从 [v1.3.5-android Release](https://github.com/joge11791-web/sleep-companion/releases/tag/v1.3.5-android) 下载。
 - **iPhone**：用 Safari 打开[邀请页](https://joge11791-web.github.io/sleep-companion/invite/)，点「分享 → 添加到主屏幕」，即可像 App 一样从桌面点开。
 
 ![睡前陪伴](assets/sleep-companion-cover.png)
@@ -15,6 +15,8 @@
 点一下，听一集，然后它自己安静下来。
 
 一个面向 **18 岁及以上成年人** 的睡前放松陪伴 Skill + 网页播放器（AI 合成人声）。核心不是「会聊天的 AI」，而是**一个让你把手机放下、不用动脑的声音入口**。**全平台免费公益发布，不设付费墙、不加广告、不收集数据。**
+
+> **v1.3.5**：新增增量语音包入口（`audio/catalog.json`），App 装上后无需重装即可联网出现新故事；首集英文《Rain on the Window》已上线，音频不在 APK 内，离线仍听内置六集。以后加一集只需上传 mp3、在目录追加一条并跑 `python scripts/check_catalog.py`。
 
 > **v1.3.4**：安卓发版改为双包——完整离线版（约 58 MB）主推不变，另增轻量尝鲜版（约 14 MB，内置第 1 集与兜底雨声，其余走既有在线候选链）；同源下载页同步展示两个版本与校验值。
 

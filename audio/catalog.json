@@ -1,0 +1,18 @@
+{
+  "version": 1,
+  "updated": "2026-12-31",
+  "note": "增量语音包清单：只登记联网新增故事；内置六集仍固定在 audio/manifest.json 与页面 STORIES 中，离线可听。以后新增一集，只需上传 mp3 并在 stories 数组追加一条，不必重打 APK。",
+  "stories": [
+    {
+      "id": "en_rain_window",
+      "title": "Rain on the Window",
+      "file": "story_en_rain_window.mp3",
+      "dur": 1203,
+      "lang": "en",
+      "warm": false,
+      "bg": "rain",
+      "series": "English · Rainy Night",
+      "note": "英文试水一集，AI 合成人声；第二人称雨夜场景漫游，无对白、无冲突、无悬念；不进 APK，联网自动出现，加载失败时仍按本地→在线→轻雨声兜底"
+    }
+  ]
+}

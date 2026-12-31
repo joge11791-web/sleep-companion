@@ -4,6 +4,13 @@ const path = require("path");
 
 const ROOT = path.resolve(__dirname, "..", "..");
 const WWW = path.resolve(__dirname, "..", "www");
+const CATALOG = path.join(ROOT, "audio", "catalog.json");
+// 增量语音包只走在线：清单随 App 发出，mp3 不进 APK，避免安装包变大
+const REMOTE_FILES = new Set(
+  fs.existsSync(CATALOG)
+    ? JSON.parse(fs.readFileSync(CATALOG, "utf8")).stories.map((s) => s.file)
+    : []
+);
 
 function copyDir(from, to, filter) {
   if (!fs.existsSync(from)) throw new Error("缺少目录: " + from);
@@ -25,7 +32,7 @@ function main() {
   copyDir(path.join(ROOT, "invite"), path.join(WWW, "invite"));
   copyDir(path.join(ROOT, "audio"), path.join(WWW, "audio"), (src) => {
     const name = path.basename(src);
-    return !name.endsWith(".wav") && !name.startsWith("audition");
+    return !name.endsWith(".wav") && !name.startsWith("audition") && !REMOTE_FILES.has(name);
   });
   fs.mkdirSync(path.join(WWW, "assets"), { recursive: true });
   for (const f of ["invite-poster-lamp.png", "invite-poster.png"]) {

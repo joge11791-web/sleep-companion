@@ -501,7 +501,9 @@ class TestAgentAndWeb(unittest.TestCase):
         self.assertNotIn("speechSynthesis", html)
         self.assertNotIn("SpeechSynthesisUtterance", html)
         self.assertNotIn("SOFT_PROBE", html)
-        self.assertNotIn("fetch(", html)
+        # 主播放链路不依赖 fetch；仅允许 audio/catalog.json 这一处可选增量目录加载
+        self.assertEqual(html.count("fetch("), 1, "只允许增量目录这一处可选 fetch")
+        self.assertIn("var urls = [CATALOG_URL]", html)
         self.assertNotIn("localStorage", html)
         self.assertNotIn("sessionStorage", html)
         self.assertNotIn("data-mode", html)
@@ -708,6 +710,62 @@ class TestAgentAndWeb(unittest.TestCase):
             self.assertIn(token, dl, f"下载页缺少 {token}")
         with open(os.path.join(root, "scripts", "update_download_page.py"), encoding="utf-8") as f:
             self.assertIn("liteApkSha", f.read())
+
+    def test_incremental_voice_pack(self):
+        """增量语音包契约：目录、背景复用、AI 标识、不进 APK、CI 闸门与英文安全口径齐全。"""
+        import json
+        import re
+        import sys
+
+        root = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
+        sys.path.insert(0, os.path.join(root, "scripts"))
+        import tag_audio
+
+        def read(rel):
+            with open(os.path.join(root, rel), encoding="utf-8") as f:
+                return f.read()
+
+        catalog = json.loads(read("audio/catalog.json"))
+        manifest = json.loads(read("audio/manifest.json"))
+        html = read("web/index.html")
+        rules = read("web/safety_rules.js")
+        sync_js = read("app/scripts/sync_assets.js")
+        wf = read(".github/workflows/build-android.yml")
+
+        builtin_ids = {item["id"] for item in manifest["stories"]}
+        builtin_bgs = {"rain", "ferry", "shop", "lamp", "hearth", "warmbreeze"}
+        stories = catalog.get("stories", [])
+        self.assertTrue(stories, "增量目录不应为空")
+        self.assertTrue(any(st.get("lang") == "en" for st in stories), "至少应有一集英文故事")
+        for st in stories:
+            for key in ("id", "title", "file", "dur", "lang", "bg"):
+                self.assertIn(key, st, f"增量条目缺少 {key}")
+            self.assertNotIn(st["id"], builtin_ids, "增量 id 不得与内置集重复")
+            self.assertIn(st["bg"], builtin_bgs, "背景必须复用内置六张之一")
+            self.assertRegex(st["file"], r"^story_[a-z0-9_]+\.mp3$")
+            self.assertGreater(st["dur"], 0)
+            path = os.path.join(root, "audio", st["file"])
+            self.assertTrue(os.path.isfile(path), f"增量音频不存在：{st['file']}")
+            with open(path, "rb") as f:
+                self.assertTrue(tag_audio.has_ai_label(f.read()), f"{st['file']} 缺少 AI 标识")
+
+        self.assertIn("var CATALOG_URL", html)
+        self.assertIn("var CATALOG_BGS", html)
+        self.assertIn("loadCatalog();", html)
+        self.assertIn("REMOTE_FILES", sync_js, "同步脚本必须排除增量 mp3 进 APK")
+        self.assertIn("scripts/check_catalog.py", wf, "CI 应执行增量目录闸门")
+        self.assertIn("audio/catalog.json", read("scripts/build_dist.py"), "市场/技能包应带目录")
+        for token in ("EXPLICIT_RED_EN", "AMBIGUOUS_RED_EN", "GREY_EN", "REFERRAL_EN", "GREY_TEXT_EN"):
+            self.assertIn(token, rules, f"英文安全规则缺少 {token}")
+
+        en_script = read("audio/script_en/story_en_rain_window.txt")
+        marks = [i for i, l in enumerate(en_script.splitlines()) if re.fullmatch(r"\[\d\d\]", l.strip())]
+        self.assertEqual(len(marks), 20, "英文剧本应为 20 段")
+        body = "\n".join(en_script.splitlines()[marks[0]:])
+        self.assertGreaterEqual(len(body.split()), 1500)
+        self.assertNotIn("?", body)
+        self.assertNotIn("!", body)
+        self.assertEqual(len(re.findall(r"\bI\b", body)), 0)
 
 
 if __name__ == "__main__":

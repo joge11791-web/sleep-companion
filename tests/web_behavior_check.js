@@ -135,6 +135,7 @@ function runScenario(opts) {
   audios.bed = makeAudio("../audio/bed_rain_long.mp3");
 
   const document = {
+    body: { dataset: {} },
     getElementById(id) {
       if (id === "player") return audios.player;
       if (id === "bed") return audios.bed;
@@ -183,6 +184,30 @@ function runScenario(opts) {
     console, Math, Number, String, RegExp, Object, Array, JSON, isFinite,
     Promise,
   };
+  if (opts.catalog) {
+    // 同步 fetch + Promise 桩：让增量目录在脚本加载末尾同步合并，便于断言，不引入真实网络请求
+    function SyncPromise(executor) {
+      this.done = false;
+      this.value = undefined;
+      executor((v) => { this.done = true; this.value = v; }, () => { this.done = false; });
+    }
+    SyncPromise.prototype.then = function (onOk, onErr) {
+      if (this.done) return new SyncPromise((res) => res(onOk(this.value)));
+      return new SyncPromise(() => {});
+    };
+    SyncPromise.prototype.catch = function () { return this; };
+    ctx.Promise = SyncPromise;
+    ctx.fetch = function () {
+      let value = { ok: true, json: () => opts.catalog };
+      const chain = {
+        then(fn) { value = fn(value); return chain; },
+        catch() { return chain; },
+      };
+      return chain;
+    };
+    ctx.location = { search: opts.search || "", origin: "https://joge11791-web.github.io" };
+    ctx.URLSearchParams = URLSearchParams;
+  }
   vm.createContext(ctx);
   vm.runInContext(rulesJs, ctx);
   vm.runInContext(code, ctx);
@@ -200,7 +225,7 @@ function runScenario(opts) {
     elements.userInput.value = text;
     elements.sendBtn.click();
   }
-  return { elements, audios, gains, contexts, timeouts, advance, send, mediaSession, intervalUsed: () => intervalUsed };
+  return { elements, audios, gains, contexts, timeouts, advance, send, mediaSession, document, intervalUsed: () => intervalUsed };
 }
 
 function checkStartAndStop() {
@@ -772,7 +797,41 @@ function checkMultiBase() {
   return { storyMirror, storyGithub, noise };
 }
 
+function checkCatalogMerge() {
+  const catalog = {
+    stories: [
+      { id: "en_rain_window", title: "Rain on the Window", file: "story_en_rain_window.mp3",
+        dur: 1203, lang: "en", warm: false, bg: "rain" },
+      { id: "rain", title: "重复内置", file: "story_dup.mp3", bg: "rain" },
+      { id: "bad_path", title: "非法路径", file: "story_../../evil.mp3", bg: "rain" },
+      { id: "bad_bg", title: "非法背景", file: "story_bad_bg.mp3", bg: "unknown" },
+    ],
+  };
+  const r = runScenario({ catalog });
+  const titles = [];
+  const srcs = [];
+  const albums = [];
+  for (let i = 0; i < 6; i++) {
+    r.elements.switchBtn.click();
+    titles.push(r.elements.title.textContent);
+    srcs.push(r.audios.player._attr);
+    albums.push(r.mediaSession.metadata && r.mediaSession.metadata.album);
+  }
+  const bg = r.document.body.dataset.story;
+  r.send("I don't want to wake up tomorrow");
+  const enReferral = r.elements.referral.textContent;
+
+  const deep = runScenario({ catalog, search: "?story=en_rain_window" });
+  const deepTitle = deep.elements.title.textContent;
+  deep.elements.startBtn.click();
+  return {
+    addedTitle: titles[5], addedSrc: srcs[5], addedAlbum: albums[5], bg,
+    enReferral, deepTitle, deepSrc: deep.audios.player._attr,
+  };
+}
+
 const result = {
+  catalogMerge: checkCatalogMerge(),
   startStop: checkStartAndStop(),
   ended: checkEnded(),
   ambient: checkAmbient(),
@@ -845,6 +904,9 @@ ok(result.errorFallback.attr === "https://joge11791-web.github.io/sleep-companio
 ok(result.multiBase.storyMirror === "https://mirror.example.com/sleep-companion/audio/story_rain.mp3", "配置了国内镜像时应优先试镜像");
 ok(result.multiBase.storyGithub === "https://joge11791-web.github.io/sleep-companion/audio/story_rain.mp3", "镜像不可用时才退到 GitHub Pages");
 ok(result.multiBase.noise === true, "所有在线候选都不可用时才退为粉噪");
+ok(result.catalogMerge.addedTitle === "今晚 · Rain on the Window" && result.catalogMerge.addedSrc === "../audio/story_en_rain_window.mp3" && result.catalogMerge.addedAlbum === "英文系列" && result.catalogMerge.bg === "rain", "增量目录只追加合法条目，背景复用内置雨夜图，换一集可轮到英文故事");
+ok(result.catalogMerge.deepTitle === "今晚 · Rain on the Window" && result.catalogMerge.deepSrc === "../audio/story_en_rain_window.mp3", "?story=<id> 深链可直接定位并播放增量故事");
+ok(result.catalogMerge.enReferral.indexOf("Let's pause here") === 0 && result.catalogMerge.enReferral.indexOf("12356") === -1, "英文输入命中边界时返回英文提示，不混用中文热线");
 if (failures.length) {
   console.error("FAIL:");
   failures.forEach((f) => console.error(" - " + f));

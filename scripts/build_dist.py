@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""打分发包（v1.3.4）。用法：python scripts/build_dist.py
+"""打分发包（v1.3.5）。用法：python scripts/build_dist.py
 
 - dist/sleep-companion-skill.zip                     通用版，根目录直接是 SKILL.md
 - dist/sleep-companion-skill-workbuddy.zip            WorkBuddy 上架版（市场必填字段）
@@ -32,6 +32,7 @@ MARKET_FILES = [
     "README.md",
     "audio/README.md",
     "audio/manifest.json",
+    "audio/catalog.json",
     "index.html",
     "invite/index.html",
     "references/01_人群与今晚声音.md",
@@ -198,6 +199,8 @@ def main() -> None:
         manifest = json.load(f)
     audio_files = [item["file"] for item in manifest["stories"]]
     audio_files += [manifest["ambient"]["file"], manifest["ambient"]["fallback"], manifest["teaser"]["file"]]
+    with open(os.path.join(ROOT, "audio", "catalog.json"), encoding="utf-8") as f:
+        audio_files += [item["file"] for item in json.load(f).get("stories", [])]
     offline_files = ["audio/" + name for name in audio_files]
 
     sizes = {
