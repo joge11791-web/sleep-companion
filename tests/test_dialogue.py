@@ -880,6 +880,44 @@ class TestAgentAndWeb(unittest.TestCase):
         for token in ("onBackPressed", "canGoBack", "goBack", "ForegroundPlaybackService.stop"):
             self.assertIn(token, java, f"安卓返回路径缺少：{token}")
 
+    def test_android_adaptive_icon_has_no_white_frame(self):
+        """自适应图标不能用白色背景，否则系统圆角裁切会在桌面露出突兀白框。"""
+        import struct
+
+        root = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
+        res = os.path.join(root, "app", "android", "app", "src", "main", "res")
+
+        def read(rel):
+            with open(os.path.join(res, rel), encoding="utf-8") as f:
+                return f.read()
+
+        bg_color = read(os.path.join("values", "ic_launcher_background.xml"))
+        self.assertNotIn("#FFFFFF", bg_color.upper(), "自适应图标背景不能是白色，会在桌面形成白框")
+        shape = read(os.path.join("drawable", "ic_launcher_background.xml"))
+        self.assertIn("<gradient", shape)
+        self.assertIn("#0C1830", shape)
+        for name in ("ic_launcher.xml", "ic_launcher_round.xml"):
+            xml = read(os.path.join("mipmap-anydpi-v26", name))
+            self.assertIn("@drawable/ic_launcher_background", xml)
+            self.assertIn("@mipmap/ic_launcher_foreground", xml)
+
+        def png_size(path):
+            with open(path, "rb") as f:
+                head = f.read(24)
+            self.assertEqual(head[:8], b"\x89PNG\r\n\x1a\n", f"不是 PNG：{path}")
+            return struct.unpack(">II", head[16:24])
+
+        for folder, k in (("mdpi", 1), ("hdpi", 1.5), ("xhdpi", 2), ("xxhdpi", 3), ("xxxhdpi", 4)):
+            base = os.path.join(res, "mipmap-" + folder)
+            self.assertEqual(png_size(os.path.join(base, "ic_launcher.png")), (round(48 * k),) * 2)
+            self.assertEqual(png_size(os.path.join(base, "ic_launcher_round.png")), (round(48 * k),) * 2)
+            self.assertEqual(png_size(os.path.join(base, "ic_launcher_foreground.png")), (round(108 * k),) * 2)
+        a = os.path.join(root, "release", "workbuddy", "icon-512.png")
+        b = os.path.join(root, "web", "icon-512.png")
+        with open(a, "rb") as fa, open(b, "rb") as fb:
+            self.assertEqual(fa.read(), fb.read(), "市场头像与网页 PWA 图标必须字节一致")
+        self.assertEqual(png_size(a), (512, 512))
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -3,12 +3,12 @@
 [![Try it live](https://img.shields.io/badge/try%20live-GitHub%20Pages-42617d)](https://joge11791-web.github.io/sleep-companion/)
 [![Download Android APK](https://img.shields.io/badge/download%20APK-same--origin-2e7d5b)](https://joge11791-web.github.io/sleep-companion/download/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-7f9fc4)](LICENSE)
-[![Version](https://img.shields.io/badge/version-1.3.10-42617d)](CHANGELOG.md)
+[![Version](https://img.shields.io/badge/version-1.3.11-42617d)](CHANGELOG.md)
 
 👉 **[Try it live](https://joge11791-web.github.io/sleep-companion/)** · **[Download Android APK](https://joge11791-web.github.io/sleep-companion/download/)** · [简体中文](README.md) · [Install guide](INSTALL.md) · [Changelog](CHANGELOG.md)
 
 **Get it**
-- **Android**: pick the full offline APK (~60.87 MB, all ten audio files bundled, no network needed) or the lite APK (~14 MB, first episode and fallback rain bundled; the rest stream online with **no caching and no add-on offline pack** — install the full build for offline listening) on the [download page](https://joge11791-web.github.io/sleep-companion/download/); also available from the [v1.3.10-android release](https://github.com/joge11791-web/sleep-companion/releases/tag/v1.3.10-android).
+- **Android**: pick the full offline APK (~60.87 MB, all ten audio files bundled, no network needed) or the lite APK (~14 MB, first episode and fallback rain bundled; the rest stream online with **no caching and no add-on offline pack** — install the full build for offline listening) on the [download page](https://joge11791-web.github.io/sleep-companion/download/); also available from the [v1.3.11-android release](https://github.com/joge11791-web/sleep-companion/releases/tag/v1.3.11-android).
 - **iPhone**: open the [invite page](https://joge11791-web.github.io/sleep-companion/invite/) in Safari, then tap "Share → Add to Home Screen" to launch it like an app.
 
 ![Sleep Companion](assets/sleep-companion-cover.png)
@@ -19,6 +19,8 @@
 One tap. One episode. Then it goes quiet on its own.
 
 A bedtime wind-down **Skill + web player** for **adults 18+** (AI-synthesized voice). The core idea is not "an AI that chats all night" — it is **a sound entrance that helps you put the phone down without thinking**. **Free public welfare on every platform — no paywall, no ads, no data collection.**
+
+> **v1.3.11**: Refreshed the Android app icon ("Night Moon"): removed the white frame, unified the deep-blue night sky and warm crescent, and let the system shape the rounded corners. Market avatar and web icon updated from the same source.
 
 > **v1.3.10**: Load failures now show an in-app page with a working back path instead of trapping you on a blank error screen.
 
