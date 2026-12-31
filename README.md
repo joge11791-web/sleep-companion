@@ -8,7 +8,7 @@
 👉 **[立即在线试玩](https://joge11791-web.github.io/sleep-companion/)** · **[下载安卓 APK](https://joge11791-web.github.io/sleep-companion/download/)** · [English](README.en.md) · [安装指南](INSTALL.md) · [更新日志](CHANGELOG.md)
 
 **获取方式**
-- **安卓**：在[同源下载页](https://joge11791-web.github.io/sleep-companion/download/)选「完整离线版」（60.87 MB，十段音频全内置，无需联网）或「轻量尝鲜版」（约 14 MB，内置第 1 集与兜底短雨声；其余联网流式播放、**不缓存到手机、不能补下载离线包**，想离线请装完整版）；也可从 [v1.3.11-android Release](https://github.com/joge11791-web/sleep-companion/releases/tag/v1.3.11-android) 下载。
+- **安卓**：在[同源下载页](https://joge11791-web.github.io/sleep-companion/download/)选「完整离线版」（61.01 MB，十段音频全内置，无需联网）或「轻量尝鲜版」（约 14 MB，内置第 1 集与兜底短雨声；其余联网流式播放、**不缓存到手机、不能补下载离线包**，想离线请装完整版）；也可从 [v1.3.11-android Release](https://github.com/joge11791-web/sleep-companion/releases/tag/v1.3.11-android) 下载。
 - **iPhone**：用 Safari 打开[邀请页](https://joge11791-web.github.io/sleep-companion/invite/)，点「分享 → 添加到主屏幕」，即可像 App 一样从桌面点开。
 
 ![睡前陪伴](assets/sleep-companion-cover.png)
@@ -34,7 +34,7 @@
 
 > **v1.3.5**：新增增量语音包入口（`audio/catalog.json`），App 装上后无需重装即可联网出现新故事；首集英文《Rain on the Window》已上线（2026-12-31 已重配人声），音频不在 APK 内，离线仍听内置六集。以后加一集只需上传 mp3、在目录追加一条并跑 `python scripts/check_catalog.py`。
 
-> **v1.3.4**：安卓发版改为双包——完整离线版（60.87 MB）主推不变，另增轻量尝鲜版（约 14 MB，内置第 1 集与兜底雨声，其余走既有在线候选链）；同源下载页同步展示两个版本与校验值。
+> **v1.3.4**：安卓发版改为双包——完整离线版（61.01 MB）主推不变，另增轻量尝鲜版（约 14 MB，内置第 1 集与兜底雨声，其余走既有在线候选链）；同源下载页同步展示两个版本与校验值。
 
 > **v1.3.3**：根地址 `https://joge11791-web.github.io/sleep-companion/` 直达试听页，试听页二维码、分享链接同步改为根短链（旧 `/invite/` 仍有效）；市场包补入 `invite/index.html` 并加预检断言，避免包内根页 404；安卓离线 APK 改由 GitHub Actions 自动构建发布。
 

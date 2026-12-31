@@ -8,7 +8,7 @@
 👉 **[Try it live](https://joge11791-web.github.io/sleep-companion/)** · **[Download Android APK](https://joge11791-web.github.io/sleep-companion/download/)** · [简体中文](README.md) · [Install guide](INSTALL.md) · [Changelog](CHANGELOG.md)
 
 **Get it**
-- **Android**: pick the full offline APK (~60.87 MB, all ten audio files bundled, no network needed) or the lite APK (~14 MB, first episode and fallback rain bundled; the rest stream online with **no caching and no add-on offline pack** — install the full build for offline listening) on the [download page](https://joge11791-web.github.io/sleep-companion/download/); also available from the [v1.3.11-android release](https://github.com/joge11791-web/sleep-companion/releases/tag/v1.3.11-android).
+- **Android**: pick the full offline APK (~61.01 MB, all ten audio files bundled, no network needed) or the lite APK (~14 MB, first episode and fallback rain bundled; the rest stream online with **no caching and no add-on offline pack** — install the full build for offline listening) on the [download page](https://joge11791-web.github.io/sleep-companion/download/); also available from the [v1.3.11-android release](https://github.com/joge11791-web/sleep-companion/releases/tag/v1.3.11-android).
 - **iPhone**: open the [invite page](https://joge11791-web.github.io/sleep-companion/invite/) in Safari, then tap "Share → Add to Home Screen" to launch it like an app.
 
 ![Sleep Companion](assets/sleep-companion-cover.png)
@@ -34,7 +34,7 @@ A bedtime wind-down **Skill + web player** for **adults 18+** (AI-synthesized vo
 
 > **v1.3.5**: Added an incremental voice-pack catalog (`audio/catalog.json`) so new episodes appear online without reinstalling the app. The first English episode, *Rain on the Window*, is live; its MP3 is not bundled in the APK, and offline playback still uses the six built-in stories. Adding an episode means uploading one MP3, appending a catalog entry, and running `python scripts/check_catalog.py`.
 
-> **v1.3.4**: Android releases now ship two APKs — the full offline build (~60.87 MB, unchanged default) and a lite build (~14 MB, first episode bundled and the rest streamed via the existing online fallback chain); the same-origin download page shows both with checksums.
+> **v1.3.4**: Android releases now ship two APKs — the full offline build (~61.01 MB, unchanged default) and a lite build (~14 MB, first episode bundled and the rest streamed via the existing online fallback chain); the same-origin download page shows both with checksums.
 
 > **v1.3.3**: the root URL `https://joge11791-web.github.io/sleep-companion/` now opens the invite page directly, and the poster QR codes and share links use that short link (the old `/invite/` still works); the market package now ships `invite/index.html` with a preflight assertion so the root page cannot 404; the Android offline APK is built and released automatically by GitHub Actions.
 
