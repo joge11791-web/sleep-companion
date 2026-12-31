@@ -79,7 +79,7 @@ jobs:
           name: sleep-companion-android-${{ steps.stage.outputs.version }}
           path: |
             dist/sleep-companion-android-${{ steps.stage.outputs.version }}.apk
-            dist/sleep-companion-android-${{ steps.stage.outputs.version }}.sha256
+            dist/sleep-companion-android-${{ steps.stage.outputs.version }}.apk.sha256
 
       - uses: softprops/action-gh-release@v2
         with:
@@ -89,4 +89,4 @@ jobs:
           overwrite_files: true
           files: |
             dist/sleep-companion-android-${{ steps.stage.outputs.version }}.apk
-            dist/sleep-companion-android-${{ steps.stage.outputs.version }}.sha256
+            dist/sleep-companion-android-${{ steps.stage.outputs.version }}.apk.sha256
