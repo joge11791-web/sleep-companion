@@ -35,7 +35,9 @@
   body {
     margin: 0; background: radial-gradient(118% 70% at 50% 0%, #141a25 0%, var(--bg) 62%);
     color: var(--text); font: 15px/1.7 -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif;
-    display: flex; justify-content: center; min-height: 100vh; padding: 22px 18px 34px;
+    display: flex; justify-content: center; min-height: 100vh;
+    /* 顶部留出系统状态栏与安全区，避免安卓 15 / iOS 刘海遮挡标题 */
+    padding: calc(28px + env(safe-area-inset-top)) 18px calc(34px + env(safe-area-inset-bottom));
   }
   /* 每集背景图：独立伪元素铺层，不用负 z-index（iOS Safari 层叠更稳），底色与轻暗罩兜底 */
   body::before {
@@ -216,7 +218,7 @@
   </div>
 
   <div class="info-card hidden" id="updateCard">
-    <div class="info-title">更新通道 · v1.3.6</div>
+    <div class="info-title">更新通道 · v1.3.7</div>
     <p>网页版打开即最新；新故事联网自动出现，不用重装 App（离线时仍听内置六集）。</p>
     <p class="hidden" id="catalogNote"></p>
     <p><a class="info-link" href="../download/">下载最新版 APK</a> · <a class="info-link" href="https://github.com/joge11791-web/sleep-companion/blob/main/CHANGELOG.md">更新日志</a></p>

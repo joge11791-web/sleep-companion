@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""打分发包（v1.3.6）。用法：python scripts/build_dist.py
+"""打分发包（v1.3.7）。用法：python scripts/build_dist.py
 
 - dist/sleep-companion-skill.zip                     通用版，根目录直接是 SKILL.md
 - dist/sleep-companion-skill-workbuddy.zip            WorkBuddy 上架版（市场必填字段）

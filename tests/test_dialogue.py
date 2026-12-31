@@ -811,6 +811,18 @@ class TestAgentAndWeb(unittest.TestCase):
         for img in ("sleep-companion-cover.png", "screenshot-rain.png", "screenshot-lamp.png", "screenshot-full.png"):
             self.assertTrue(os.path.isfile(os.path.join(root, "assets", img)), f"README 截图缺失：{img}")
 
+    def test_android_status_bar_inset(self):
+        """安卓 15 强制 edge-to-edge 会遮挡顶部文字，主题与 CSS 安全区都要保留。"""
+        root = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
+        with open(os.path.join(root, "app", "android", "app", "src", "main", "res", "values", "styles.xml"), encoding="utf-8") as f:
+            styles = f.read()
+        with open(os.path.join(root, "web", "index.html"), encoding="utf-8") as f:
+            html = f.read()
+        for token in ("windowOptOutEdgeToEdgeEnforcement", "fitsSystemWindows", "#0D0F14"):
+            self.assertIn(token, styles, f"安卓主题缺少状态栏避让配置：{token}")
+        self.assertIn("env(safe-area-inset-top)", html)
+        self.assertIn("env(safe-area-inset-bottom)", html)
+
 
 if __name__ == "__main__":
     unittest.main()

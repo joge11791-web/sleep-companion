@@ -1,5 +1,11 @@
 # 更新日志
 
+## v1.3.7 · 修复安卓状态栏遮挡顶部文字（2026-12-31）
+
+- 安卓 15（targetSdk 35）强制 edge-to-edge，WebView 顶进系统状态栏，导致顶部标题被时间/信号栏遮挡。主题退出 edge-to-edge 强制（`windowOptOutEdgeToEdgeEnforcement` + `fitsSystemWindows`），状态栏与导航栏统一暗色 `#0D0F14`。
+- 页面顶部内边距调至 `calc(28px + env(safe-area-inset-top))`，底部补 `env(safe-area-inset-bottom)`，兼顾 iOS 刘海/灵动岛与安全区。
+- 网页逻辑、音频、隐私与合规口径均不变；双包与 Skill 包同步升版。
+
 ## v1.3.6 · 导入自己的音频与轻量口径校准（2026-12-31）
 
 - **导入自己的音频**：播放器底部新增入口，仅支持 mp3 / m4a / wav / ogg 且单文件 ≤ 100 MB，明确限定「只用你自己有权使用的音频」。使用 `URL.createObjectURL` 纯内存播放，不落盘、不上传、不写本地存储、不记录文件名；锁屏 MediaSession 与前台服务标题统一为「自己的音频 / 本地导入」，换一集或再次导入即 `revokeObjectURL` 释放。解码失败退为轻雨声并给提示，播完仍自己安静下来。
