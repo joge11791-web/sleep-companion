@@ -59,8 +59,9 @@
 
 ### 1. 网页（首选，手机也能用）
 
-- 在线：<https://joge11791-web.github.io/sleep-companion/>
-- 试听邀请页（适合转给朋友，带海报与扫码入口）：<https://joge11791-web.github.io/sleep-companion/invite/>
+- 在线（短链，直达试听页）：<https://joge11791-web.github.io/sleep-companion/>
+- 完整播放器（六集 / 换一集 / 纯雨声）：<https://joge11791-web.github.io/sleep-companion/web/index.html>
+- 原邀请页地址（旧海报二维码仍可用）：<https://joge11791-web.github.io/sleep-companion/invite/>
 - 本地打开：直接打开 `web/index.html`，先读同级 `../audio/`；没有 mp3 时按 `ONLINE_BASES` 顺序改走在线候选（国内镜像配好后填第一行，GitHub Pages 兜底；状态区显示「正在准备今晚的声音……」），长雨声再退短雨声循环，都不可用才退为本地实时合成的轻雨声。想完全离线，用 Release 附件 `sleep-companion-offline-full.zip`（含九个 mp3，约 46 MB）或保留仓库 `audio/` 里的九个 mp3。
 - 页面无账号、无 `localStorage`、无 `fetch`、不保存对话；除加载音频文件外不发起请求。
 

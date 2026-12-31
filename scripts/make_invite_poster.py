@@ -10,7 +10,7 @@ import qrcode
 from PIL import Image, ImageDraw, ImageFilter, ImageFont
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
-INVITE_URL = "https://joge11791-web.github.io/sleep-companion/invite/"
+INVITE_URL = "https://joge11791-web.github.io/sleep-companion/"
 FONT_DIR = "C:/Windows/Fonts/"
 S = 2  # 2x 超采样
 
