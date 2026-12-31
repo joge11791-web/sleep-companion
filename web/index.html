@@ -198,11 +198,13 @@
   <div class="notice danger hidden" id="referral"></div>
 
   <div class="aux aux-more">
+    <button class="link" id="importBtn" type="button">导入自己的音频</button>
     <button class="link" id="shareBtn" type="button">分享给朋友</button>
     <button class="link" id="aboutToggle" type="button" aria-expanded="false" aria-controls="aboutCard">关于作者</button>
     <button class="link" id="updateToggle" type="button" aria-expanded="false" aria-controls="updateCard">更新通道</button>
     <a class="link" href="../download/">下载安卓 App</a>
   </div>
+  <input type="file" id="importFile" accept="audio/mpeg,audio/mp4,audio/wav,audio/ogg,.mp3,.m4a,.wav,.ogg" class="hidden" />
   <div class="share-tip" id="shareTip" role="status" aria-live="polite"></div>
 
   <div class="info-card hidden" id="aboutCard">
@@ -214,8 +216,9 @@
   </div>
 
   <div class="info-card hidden" id="updateCard">
-    <div class="info-title">更新通道 · v1.3.5</div>
+    <div class="info-title">更新通道 · v1.3.6</div>
     <p>网页版打开即最新；新故事联网自动出现，不用重装 App（离线时仍听内置六集）。</p>
+    <p class="hidden" id="catalogNote"></p>
     <p><a class="info-link" href="../download/">下载最新版 APK</a> · <a class="info-link" href="https://github.com/joge11791-web/sleep-companion/blob/main/CHANGELOG.md">更新日志</a></p>
   </div>
 
@@ -280,6 +283,9 @@
     usingFallback: false,
     lastLang: "zh",       // 最近一句话的语言，决定边界提示用中文还是英文
     ventCount: 0,
+    localUrl: null,       // 用户导入音频的 blob URL，仅内存，不落盘、不上传、不含文件名
+    localActive: false,
+    localBg: "rain",
     ctx: null,
     source: null,
     gain: null,
@@ -289,7 +295,12 @@
   var Player = $("player");
   var Bed = $("bed");
 
-  function story() { return STORIES[s.index] || STORIES[0]; }
+  function story() {
+    if (s.localActive && s.localUrl) {
+      return { id: "local", title: "自己的音频", src: s.localUrl, bg: s.localBg, local: true };
+    }
+    return STORIES[s.index] || STORIES[0];
+  }
   function isWarm() { return !!(story().warm); }
   // 等待提示与「只想听雨声」入口按故事系列走，暖灯系不承诺也不切到雨声
   function syncStoryCopy() {
@@ -637,7 +648,7 @@
         navigator.mediaSession.metadata = new MediaMetadata({
           title: s.ambient ? BED.title : story().title,
           artist: "睡前陪伴",
-          album: isWarm() ? "温暖系列" : (story().lang === "en" ? "英文系列" : "雨夜系列")
+          album: s.localActive ? "本地导入" : (isWarm() ? "温暖系列" : (story().lang === "en" ? "英文系列" : "雨夜系列"))
         });
       }
       if (navigator.mediaSession.setActionHandler) {
@@ -815,10 +826,52 @@
   }
 
   // 换一集：点一下切到下一集并从头播；默认永远是第 1 集，不按日期自动换
+  // 正在播用户导入的音频时，先退出本地模式并释放 blob URL，回到官方列表
   function switchStory() {
     if (STORIES.length < 2) return;
+    if (s.localActive) {
+      releaseLocal();
+      $("title").textContent = "今晚 · " + story().title;
+    }
     s.index = (s.index + 1) % STORIES.length;
     syncStoryCopy();
+    startMain();
+  }
+
+  // ── 导入自己的音频：纯内存 blob URL，当前这一次播放有效 ──
+  // 不落盘、不上传、不写本地存储、不记录文件名；只用用户自己有权使用的音频
+  var IMPORT_MAX = 100 * 1024 * 1024;
+  var IMPORT_EXT = /\.(mp3|m4a|wav|ogg)$/i;
+  function releaseLocal() {
+    if (s.localUrl && typeof URL !== "undefined" && URL.revokeObjectURL) {
+      try { URL.revokeObjectURL(s.localUrl); } catch (e) {}
+    }
+    s.localUrl = null;
+    s.localActive = false;
+  }
+  function importLocalAudio(file) {
+    if (!file) return;
+    var name = String(file.name || "");
+    var mime = String(file.type || "");
+    var extOk = IMPORT_EXT.test(name);
+    var mimeOk = mime === "" || mime.indexOf("audio/") === 0;
+    if (!extOk || !mimeOk || !file.size || file.size > IMPORT_MAX) {
+      showShareTip("只支持 mp3 / m4a / wav / ogg，且不超过 100 MB；只用你自己有权使用的音频");
+      return;
+    }
+    if (typeof URL === "undefined" || !URL.createObjectURL) {
+      showShareTip("当前浏览器不支持导入本地音频");
+      return;
+    }
+    s.localBg = story().bg || story().id || "rain";
+    releaseLocal();
+    var url = "";
+    try { url = URL.createObjectURL(file); } catch (e) {}
+    if (!url) { showShareTip("这个文件暂时读不了，换一个再试"); return; }
+    s.localUrl = url;
+    s.localActive = true;
+    $("title").textContent = "今晚 · " + story().title;
+    showShareTip("已导入 · 仅本次播放，不保存、不上传");
     startMain();
   }
 
@@ -980,6 +1033,17 @@
   var shareBtn = $("shareBtn");
   if (shareBtn) shareBtn.addEventListener("click", shareFriend);
 
+  var importBtn = $("importBtn"), importFile = $("importFile");
+  if (importBtn && importFile) {
+    importBtn.addEventListener("click", function () {
+      try { importFile.value = ""; importFile.click(); } catch (e) {}
+    });
+    importFile.addEventListener("change", function () {
+      var files = importFile.files || [];
+      if (files.length) importLocalAudio(files[0]);
+    });
+  }
+
   Player.addEventListener("ended", function () {
     if (s.ambient || s.usingFallback) return;
     s.state = "ended";
@@ -1021,6 +1085,9 @@
   });
 
   Player.addEventListener("error", function () {
+    if (s.localActive && s.state === "playing" && !s.ambient && !s.usingFallback) {
+      showShareTip("这个文件暂时播不了，先听会儿雨声；换常见格式再试");
+    }
     if (s.state === "playing" && !s.ambient && !s.usingFallback) onPlayerFail();
   });
 
@@ -1034,6 +1101,7 @@
     var known = {};
     for (var i = 0; i < STORIES.length; i++) known[STORIES[i].id] = true;
     var added = 0;
+    var lastAddedTitle = "";
     for (var j = 0; j < data.stories.length && j < 30; j++) {
       var it = data.stories[j];
       if (!it || typeof it !== "object") continue;
@@ -1049,9 +1117,16 @@
         remote: true, dur: Number(it.dur) || 0
       });
       known[id] = true;
+      lastAddedTitle = title.trim();
       added += 1;
     }
     if (added) {
+      var note = $("catalogNote");
+      if (note) {
+        var when = (typeof data.updated === "string" && /^\d{4}-\d{2}-\d{2}$/.test(data.updated)) ? data.updated : "";
+        note.textContent = "最近上新" + (when ? " · " + when : "") + (lastAddedTitle ? " · " + lastAddedTitle : "") + "（联网可见）";
+        note.classList.remove("hidden");
+      }
       var want = "";
       try { want = new URLSearchParams(location.search).get("story") || ""; } catch (e) {}
       if (want && known[want] && s.state === "idle") {

@@ -123,8 +123,12 @@ function runScenario(opts) {
   const ids = [
     "title", "startBtn", "status", "ambientBtn", "switchBtn", "ventToggle", "ventForm",
     "userInput", "sendBtn", "echo", "referral", "loadBar", "loadBarFill", "waitNote",
+    "shareBtn", "shareTip", "aboutToggle", "aboutCard", "updateToggle", "updateCard",
+    "catalogNote", "importBtn", "importFile",
   ];
   ids.forEach((id) => { elements[id] = makeNode(); });
+  elements.importFile.files = [];
+  elements.catalogNote.classList.add("hidden");
   elements.ventForm.classList.add("hidden");
   elements.referral.classList.add("hidden");
   elements.switchBtn.classList.add("hidden");
@@ -183,6 +187,15 @@ function runScenario(opts) {
     clearTimeout(id) { timeouts.delete(id); },
     console, Math, Number, String, RegExp, Object, Array, JSON, isFinite,
     Promise,
+    location: { search: "", origin: "https://joge11791-web.github.io" },
+  };
+  const blobUrls = { created: [], revoked: [], seq: 0 };
+  ctx.URL = {
+    createObjectURL(file) {
+      blobUrls.created.push({ name: file.name, type: file.type, size: file.size });
+      return "blob:local/" + (++blobUrls.seq);
+    },
+    revokeObjectURL(url) { blobUrls.revoked.push(url); },
   };
   if (opts.catalog) {
     // 同步 fetch + Promise 桩：让增量目录在脚本加载末尾同步合并，便于断言，不引入真实网络请求
@@ -225,7 +238,7 @@ function runScenario(opts) {
     elements.userInput.value = text;
     elements.sendBtn.click();
   }
-  return { elements, audios, gains, contexts, timeouts, advance, send, mediaSession, document, intervalUsed: () => intervalUsed };
+  return { elements, audios, gains, contexts, timeouts, advance, send, mediaSession, document, blobUrls, intervalUsed: () => intervalUsed };
 }
 
 function checkStartAndStop() {
@@ -799,12 +812,13 @@ function checkMultiBase() {
 
 function checkCatalogMerge() {
   const catalog = {
+    updated: "2026-12-31",
     stories: [
       { id: "en_rain_window", title: "Rain on the Window", file: "story_en_rain_window.mp3",
         dur: 1203, lang: "en", warm: false, bg: "rain" },
       { id: "rain", title: "重复内置", file: "story_dup.mp3", bg: "rain" },
       { id: "bad_path", title: "非法路径", file: "story_../../evil.mp3", bg: "rain" },
-      { id: "bad_bg", title: "非法背景", file: "story_bad_bg.mp3", bg: "unknown" },
+      { id: "bad_bg", title: "背景回退测试", file: "story_bad_bg.mp3", bg: "unknown" },
     ],
   };
   const r = runScenario({ catalog });
@@ -827,10 +841,56 @@ function checkCatalogMerge() {
   return {
     addedTitle: titles[5], addedSrc: srcs[5], addedAlbum: albums[5], bg,
     enReferral, deepTitle, deepSrc: deep.audios.player._attr,
+    note: r.elements.catalogNote.textContent,
+    noteHidden: r.elements.catalogNote.classList.contains("hidden"),
+  };
+}
+
+function pickImport(r, file) {
+  r.elements.importFile.files = [file];
+  r.elements.importFile.dispatch("change");
+}
+function checkLocalImport() {
+  const r = runScenario({});
+  pickImport(r, { name: "notes.txt", type: "text/plain", size: 1024 });
+  const extBlocked = r.blobUrls.created.length === 0 && r.elements.shareTip.textContent.indexOf("只支持") === 0;
+  pickImport(r, { name: "track.mp3", type: "application/octet-stream", size: 1024 });
+  const mimeBlocked = r.blobUrls.created.length === 0;
+  pickImport(r, { name: "huge.mp3", type: "audio/mpeg", size: 101 * 1024 * 1024 });
+  const sizeBlocked = r.blobUrls.created.length === 0;
+
+  pickImport(r, { name: "ZhangSan_private_lullaby.mp3", type: "audio/mpeg", size: 2 * 1024 * 1024 });
+  const title = r.elements.title.textContent;
+  const src = r.audios.player._attr;
+  const album = r.mediaSession.metadata && r.mediaSession.metadata.album;
+  const tip = r.elements.shareTip.textContent;
+  const noNameLeak = [title, album, tip, r.elements.status.textContent, r.document.body.dataset.story]
+    .every((v) => String(v).indexOf("ZhangSan") === -1 && String(v).indexOf("lullaby") === -1);
+  const created = r.blobUrls.created.length;
+  const revokedAfterImport = r.blobUrls.revoked.length;
+
+  pickImport(r, { name: "second.m4a", type: "audio/mp4", size: 1024 * 1024 });
+  const revokedAfterSecond = r.blobUrls.revoked.length;
+  const secondSrc = r.audios.player._attr;
+  r.elements.switchBtn.click();
+  const afterSwitchSrc = r.audios.player._attr;
+  const revokedAfterSwitch = r.blobUrls.revoked.length;
+  const afterSwitchTitle = r.elements.title.textContent;
+
+  const f = runScenario({});
+  pickImport(f, { name: "broken.mp3", type: "audio/mpeg", size: 1024 });
+  f.audios.player.dispatch("error");
+  const brokenNoise = f.contexts.length > 0 && f.elements.ambientBtn.disabled === true;
+  const brokenTip = f.elements.shareTip.textContent;
+  return {
+    extBlocked, mimeBlocked, sizeBlocked, title, src, album, tip, noNameLeak,
+    created, revokedAfterImport, revokedAfterSecond, secondSrc,
+    afterSwitchSrc, revokedAfterSwitch, afterSwitchTitle, brokenNoise, brokenTip,
   };
 }
 
 const result = {
+  localImport: checkLocalImport(),
   catalogMerge: checkCatalogMerge(),
   startStop: checkStartAndStop(),
   ended: checkEnded(),
@@ -907,6 +967,13 @@ ok(result.multiBase.noise === true, "所有在线候选都不可用时才退为�
 ok(result.catalogMerge.addedTitle === "今晚 · Rain on the Window" && result.catalogMerge.addedSrc === "../audio/story_en_rain_window.mp3" && result.catalogMerge.addedAlbum === "英文系列" && result.catalogMerge.bg === "rain", "增量目录只追加合法条目，背景复用内置雨夜图，换一集可轮到英文故事");
 ok(result.catalogMerge.deepTitle === "今晚 · Rain on the Window" && result.catalogMerge.deepSrc === "../audio/story_en_rain_window.mp3", "?story=<id> 深链可直接定位并播放增量故事");
 ok(result.catalogMerge.enReferral.indexOf("Let's pause here") === 0 && result.catalogMerge.enReferral.indexOf("12356") === -1, "英文输入命中边界时返回英文提示，不混用中文热线");
+ok(result.catalogMerge.note.indexOf("最近上新 · 2026-12-31 · 背景回退测试") === 0 && !result.catalogMerge.noteHidden && result.catalogMerge.note.indexOf("非法路径") === -1, "更新通道应显示目录最近上新，且不展示被拒绝的条目");
+ok(result.localImport.extBlocked && result.localImport.mimeBlocked && result.localImport.sizeBlocked, "导入本地音频应挡住非法扩展名、非音频类型和超过 100 MB 的文件");
+ok(result.localImport.title === "今晚 · 自己的音频" && result.localImport.album === "本地导入" && result.localImport.src === "blob:local/1" && result.localImport.created === 1, "合法本地音频应只以内存 blob 播放，标题与专辑不暴露文件名");
+ok(result.localImport.noNameLeak && result.localImport.tip.indexOf("不保存、不上传") > 0, "导入音频的文件名不得出现在标题、锁屏、提示或背景标识中");
+ok(result.localImport.revokedAfterImport === 0 && result.localImport.revokedAfterSecond === 1 && result.localImport.secondSrc === "blob:local/2", "再次导入应释放旧 blob URL，内存只保留一份");
+ok(result.localImport.afterSwitchSrc === "../audio/story_ferry.mp3" && result.localImport.revokedAfterSwitch === 2 && result.localImport.afterSwitchTitle === "今晚 · 雨夜渡船", "换一集应退出本地模式、释放 blob 并回到官方故事");
+ok(result.localImport.brokenNoise && result.localImport.brokenTip.indexOf("暂时播不了") >= 0, "导入的音频解码失败应退为轻雨声并给提示");
 if (failures.length) {
   console.error("FAIL:");
   failures.forEach((f) => console.error(" - " + f));

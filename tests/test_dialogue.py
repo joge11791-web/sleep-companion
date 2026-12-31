@@ -767,6 +767,50 @@ class TestAgentAndWeb(unittest.TestCase):
         self.assertNotIn("!", body)
         self.assertEqual(len(re.findall(r"\bI\b", body)), 0)
 
+    def test_local_audio_import_safety_and_lite_copy(self):
+        """本地音频导入守住纯内存红线；轻量版口径、门面截图与上新提示齐备。"""
+        root = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
+
+        def read(rel):
+            with open(os.path.join(root, rel), encoding="utf-8") as f:
+                return f.read()
+
+        html = read("web/index.html")
+        dl = read("download/index.html")
+        readme = read("README.md")
+        readme_en = read("README.en.md")
+        moments = read("推广/朋友圈_20261231/朋友圈文案_v1.3.4_口语版.txt")
+
+        # 导入实现：白名单、大小上限、内存 blob 与释放、不记录文件名
+        for token in (
+            "var IMPORT_MAX = 100 * 1024 * 1024",
+            "var IMPORT_EXT = /\\.(mp3|m4a|wav|ogg)$/i",
+            "URL.createObjectURL",
+            "URL.revokeObjectURL",
+            "只用你自己有权使用的音频",
+            "仅本次播放，不保存、不上传",
+            'id="importBtn"',
+            'id="importFile"',
+            'id="catalogNote"',
+        ):
+            self.assertIn(token, html, f"导入功能缺少关键实现或合规提示：{token}")
+        for banned in ("localStorage", "indexedDB", "sessionStorage"):
+            self.assertNotIn(banned, html, f"播放器出现不应有的本地存储调用：{banned}")
+        self.assertEqual(html.count("file.name"), 1, "文件名只允许在白名单校验处读取一次，不得进入界面或元数据")
+        self.assertNotIn("催眠", html + dl + readme + readme_en + moments, "对外文案不应使用带医疗暗示的「催眠」")
+
+        # 轻量版口径：流式不缓存、不能补下载离线包
+        self.assertIn("不缓存到手机", dl)
+        self.assertIn("不支持再下载离线包补进库", dl)
+        self.assertIn("不缓存到手机", readme)
+        self.assertIn("no caching", readme_en)
+        self.assertIn("联网听、不缓存", moments)
+
+        # 门面：下载徽章与三张截图
+        self.assertIn("下载安卓 APK", readme.split("点一下")[0])
+        for img in ("sleep-companion-cover.png", "screenshot-rain.png", "screenshot-lamp.png", "screenshot-full.png"):
+            self.assertTrue(os.path.isfile(os.path.join(root, "assets", img)), f"README 截图缺失：{img}")
+
 
 if __name__ == "__main__":
     unittest.main()

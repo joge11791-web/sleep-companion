@@ -1,20 +1,26 @@
 # Sleep Companion · One Episode Tonight (sleep-companion)
 
 [![Try it live](https://img.shields.io/badge/try%20live-GitHub%20Pages-42617d)](https://joge11791-web.github.io/sleep-companion/)
+[![Download Android APK](https://img.shields.io/badge/download%20APK-same--origin-2e7d5b)](https://joge11791-web.github.io/sleep-companion/download/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-7f9fc4)](LICENSE)
-[![Version](https://img.shields.io/badge/version-1.3.5-42617d)](CHANGELOG.md)
+[![Version](https://img.shields.io/badge/version-1.3.6-42617d)](CHANGELOG.md)
 
-👉 **[Try it live](https://joge11791-web.github.io/sleep-companion/)** · [简体中文](README.md) · [Install guide](INSTALL.md) · [Changelog](CHANGELOG.md)
+👉 **[Try it live](https://joge11791-web.github.io/sleep-companion/)** · **[Download Android APK](https://joge11791-web.github.io/sleep-companion/download/)** · [简体中文](README.md) · [Install guide](INSTALL.md) · [Changelog](CHANGELOG.md)
 
 **Get it**
-- **Android**: pick the full offline APK (~58 MB, all ten audio files bundled, no network needed) or the lite APK (~14 MB, first episode bundled, others streamed online) on the [download page](https://joge11791-web.github.io/sleep-companion/download/); also available from the [v1.3.5-android release](https://github.com/joge11791-web/sleep-companion/releases/tag/v1.3.5-android).
+- **Android**: pick the full offline APK (~58 MB, all ten audio files bundled, no network needed) or the lite APK (~14 MB, first episode and fallback rain bundled; the rest stream online with **no caching and no add-on offline pack** — install the full build for offline listening) on the [download page](https://joge11791-web.github.io/sleep-companion/download/); also available from the [v1.3.6-android release](https://github.com/joge11791-web/sleep-companion/releases/tag/v1.3.6-android).
 - **iPhone**: open the [invite page](https://joge11791-web.github.io/sleep-companion/invite/) in Safari, then tap "Share → Add to Home Screen" to launch it like an app.
 
 ![Sleep Companion](assets/sleep-companion-cover.png)
+![Rainy night screen](assets/screenshot-rain.png)
+![Warm lamp screen](assets/screenshot-lamp.png)
+![Full player](assets/screenshot-full.png)
 
 One tap. One episode. Then it goes quiet on its own.
 
 A bedtime wind-down **Skill + web player** for **adults 18+** (AI-synthesized voice). The core idea is not "an AI that chats all night" — it is **a sound entrance that helps you put the phone down without thinking**. **Free public welfare on every platform — no paywall, no ads, no data collection.**
+
+> **v1.3.6**: Added "Import your own audio" — mp3 / m4a / wav / ogg, up to 100 MB, only audio you have the right to use. In-memory playback only: **not saved, not uploaded, filename never recorded or shown on the lock screen**, released on story switch or page close. The update card now shows the latest catalog release; lite-build copy clarifies streaming-only behavior.
 
 > **v1.3.5**: Added an incremental voice-pack catalog (`audio/catalog.json`) so new episodes appear online without reinstalling the app. The first English episode, *Rain on the Window*, is live; its MP3 is not bundled in the APK, and offline playback still uses the six built-in stories. Adding an episode means uploading one MP3, appending a catalog entry, and running `python scripts/check_catalog.py`.
 
