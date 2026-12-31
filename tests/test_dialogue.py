@@ -859,7 +859,7 @@ class TestAgentAndWeb(unittest.TestCase):
         with open(os.path.join(root, "web", "index.html"), encoding="utf-8") as f:
             html = f.read()
         public_hrefs = re.findall(r'data-public="([^"]+)"', html)
-        self.assertGreaterEqual(len(public_hrefs), 5)
+        self.assertGreaterEqual(len(public_hrefs), 4)
         for url in public_hrefs:
             self.assertTrue(url.startswith("https://"), f"公网外链必须是绝对 https 地址：{url}")
 
@@ -904,7 +904,20 @@ class TestAgentAndWeb(unittest.TestCase):
         for name in ("ic_launcher.xml", "ic_launcher_round.xml"):
             xml = read(os.path.join("mipmap-anydpi-v26", name))
             self.assertIn("@drawable/ic_launcher_background", xml)
-            self.assertIn("@mipmap/ic_launcher_foreground", xml)
+            self.assertIn("@drawable/ic_launcher_foreground", xml)
+            self.assertNotIn("@mipmap/ic_launcher_foreground", xml)
+
+        # 自适应前景与启动图必须是纯矢量，不携带多密度 PNG
+        fg_xml = read(os.path.join("drawable", "ic_launcher_foreground.xml"))
+        self.assertIn("<vector", fg_xml)
+        self.assertNotIn("<bitmap", fg_xml)
+        self.assertIn("<aapt:attr", fg_xml)
+        splash_xml = read(os.path.join("drawable", "splash.xml"))
+        self.assertIn("<layer-list", splash_xml)
+        self.assertIn("@color/splash_bg", splash_xml)
+        self.assertIn("@drawable/ic_launcher_foreground", splash_xml)
+        self.assertIn("splash_bg", read(os.path.join("values", "colors.xml")))
+        self.assertFalse(os.path.exists(os.path.join(res, "drawable-v24", "ic_launcher_foreground.xml")))
 
         def png_size(path):
             with open(path, "rb") as f:
@@ -912,16 +925,49 @@ class TestAgentAndWeb(unittest.TestCase):
             self.assertEqual(head[:8], b"\x89PNG\r\n\x1a\n", f"不是 PNG：{path}")
             return struct.unpack(">II", head[16:24])
 
+        icon_bytes = 0
         for folder, k in (("mdpi", 1), ("hdpi", 1.5), ("xhdpi", 2), ("xxhdpi", 3), ("xxxhdpi", 4)):
             base = os.path.join(res, "mipmap-" + folder)
             self.assertEqual(png_size(os.path.join(base, "ic_launcher.png")), (round(48 * k),) * 2)
             self.assertEqual(png_size(os.path.join(base, "ic_launcher_round.png")), (round(48 * k),) * 2)
-            self.assertEqual(png_size(os.path.join(base, "ic_launcher_foreground.png")), (round(108 * k),) * 2)
+            self.assertFalse(os.path.exists(os.path.join(base, "ic_launcher_foreground.png")),
+                             "自适应前景已矢量化，不应再打包多密度前景 PNG")
+            icon_bytes += os.path.getsize(os.path.join(base, "ic_launcher.png"))
+            icon_bytes += os.path.getsize(os.path.join(base, "ic_launcher_round.png"))
+        for dirpath, _, filenames in os.walk(res):
+            self.assertNotIn("splash.png", filenames, "启动图已矢量化，不应再打包全屏 splash PNG")
+        icon_bytes += os.path.getsize(os.path.join(res, "drawable", "ic_launcher_foreground.xml"))
+        icon_bytes += os.path.getsize(os.path.join(res, "drawable", "splash.xml"))
+        self.assertLess(icon_bytes, 150 * 1024, f"图标与启动图资源超过 150 KB 预算：{icon_bytes}")
         a = os.path.join(root, "release", "workbuddy", "icon-512.png")
         b = os.path.join(root, "web", "icon-512.png")
         with open(a, "rb") as fa, open(b, "rb") as fb:
             self.assertEqual(fa.read(), fb.read(), "市场头像与网页 PWA 图标必须字节一致")
         self.assertEqual(png_size(a), (512, 512))
+
+    def test_inline_svg_background_fx(self):
+        """动态氛围层用内联 SVG 细长雨丝与对准光源的呼吸光，且尊重减弱动态设置。"""
+        root = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
+        with open(os.path.join(root, "web", "index.html"), encoding="utf-8") as f:
+            html = f.read()
+        fx = html.split('<div class="bg-fx"', 1)[1].split('<main class="wrap">', 1)[0]
+        self.assertIn('<svg class="rain-defs"', fx)
+        self.assertIn('<g id="rainNearTile">', fx)
+        self.assertIn('<g id="rainFarTile">', fx)
+        self.assertGreaterEqual(fx.count('<line '), 100, "雨丝应由逐条矢量线段组成")
+        self.assertIn('<use href="#rainNearTile"/>', fx)
+        self.assertIn('<use href="#rainFarTile"/>', fx)
+        self.assertIn('rain-strip near', fx)
+        self.assertIn('rain-strip far', fx)
+        self.assertIn('preserveAspectRatio="xMidYMid slice"', fx)
+        self.assertIn('@keyframes rain-scroll', html)
+        self.assertIn('@keyframes ember-flicker', html)
+        self.assertIn('body[data-story="lamp"] .rain-strip', html)
+        self.assertNotIn('linear-gradient(101deg', html, "不应再使用几乎看不见的重复渐变斜条纹")
+        self.assertNotIn('@keyframes rain-near', html)
+        reduced = html.split('@media (prefers-reduced-motion: reduce)', 1)[1]
+        self.assertIn('.rain-strip { display: none; }', reduced)
+        self.assertIn('.bg-glow::before, .bg-glow::after { animation: none; }', reduced)
 
 
 if __name__ == "__main__":

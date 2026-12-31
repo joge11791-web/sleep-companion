@@ -247,14 +247,14 @@ def add_grain(img: Image.Image, strength: int = 7) -> None:
     img.alpha_composite(layer)
 
 
-def qr_image(size_px: int) -> Image.Image:
+def qr_image(size_px: int, url: str = INVITE_URL) -> Image.Image:
     qr = qrcode.QRCode(
         version=None,
         error_correction=qrcode.constants.ERROR_CORRECT_M,
         box_size=1,
         border=4,
     )
-    qr.add_data(INVITE_URL)
+    qr.add_data(url)
     qr.make(fit=True)
     matrix = qr.get_matrix()
     n = len(matrix)
@@ -270,7 +270,7 @@ def qr_image(size_px: int) -> Image.Image:
 
 
 def draw_qr_card(img: Image.Image, x: float, y: float, card: float, qr_inner: float,
-                 caption: str, caption_y: float, center_x: float) -> None:
+                 caption: str, caption_y: float, center_x: float, url: str = INVITE_URL) -> None:
     w, h = img.size
     # 阴影
     sh = Image.new("RGBA", img.size, (0, 0, 0, 0))
@@ -288,7 +288,7 @@ def draw_qr_card(img: Image.Image, x: float, y: float, card: float, qr_inner: fl
     img.alpha_composite(card_layer)
 
     qr_px = int(qr_inner * S)
-    q = qr_image(qr_px)
+    q = qr_image(qr_px, url)
     qx = int(((x + card / 2) * S) - q.size[0] / 2)
     qy = int(((y + card / 2) * S) - q.size[1] / 2)
     img.paste(q, (qx, qy))

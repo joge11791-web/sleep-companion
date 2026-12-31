@@ -1,10 +1,10 @@
 # -*- coding: utf-8 -*-
-"""打分发包（v1.3.12）。用法：python scripts/build_dist.py
+"""打分发包（v1.3.13）。用法：python scripts/build_dist.py
 
 - dist/sleep-companion-skill.zip                     通用版，根目录直接是 SKILL.md
 - dist/sleep-companion-skill-workbuddy.zip            WorkBuddy 上架版（市场必填字段）
 - dist/sleep-companion-skill-workbuddy-foldered.zip  同上，外层多一层 sleep-companion/
-- dist/sleep-companion-offline-full.zip              完整离线包（含九个 mp3，约 51 MB，不进市场）
+- dist/sleep-companion-offline-full.zip              完整离线包（含全部内置音频，不进市场）
 - dist/SHA256SUMS.txt                                四个包的 SHA-256 清单
 
 市场版 SKILL.md 由仓库根目录 SKILL.md 的正文 + 市场必填 frontmatter 单一源生成，

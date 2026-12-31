@@ -53,52 +53,54 @@
   body[data-story="lamp"]::before       { --bg-img: url("bg-lamp.webp"); }
   body[data-story="hearth"]::before     { --bg-img: url("bg-hearth.webp"); }
   body[data-story="warmbreeze"]::before { --bg-img: url("bg-warmbreeze.webp"); }
-  /* 动态氛围层：极淡雨丝 + 灯火呼吸光，只走 GPU 合成；中心按钮区自动淡化避让 */
+  /* 动态氛围层：内联 SVG 细长雨丝 + 对准每集真实光源的呼吸光，只走 GPU 合成；中心按钮区自动淡化避让 */
   .bg-fx {
     position: fixed; inset: 0; z-index: 0; pointer-events: none; overflow: hidden;
-    --rain-o: .58; --glow-o: .46; --glow-dur: 6.4s;
-    --glow-x: 78%; --glow-y: 40%;
+    --glow-o: .9; --glow-dur: 4.2s; --glow-x: 78%; --glow-y: 40%;
+    --glow-core: rgba(255,196,118,.36);
   }
-  .bg-fx::before, .bg-fx::after {
-    content: ""; position: absolute; left: -10%; right: -10%; top: -25%; bottom: -25%;
-    opacity: var(--rain-o); will-change: transform;
-    -webkit-mask-image: radial-gradient(90% 78% at 50% 50%, rgba(0,0,0,.18) 0%, rgba(0,0,0,.72) 45%, #000 100%);
-    mask-image: radial-gradient(90% 78% at 50% 50%, rgba(0,0,0,.18) 0%, rgba(0,0,0,.72) 45%, #000 100%);
+  .rain-strip {
+    position: absolute; left: 0; top: -620px; width: 100%; height: 1860px;
+    display: flex; flex-direction: column; will-change: transform;
+    -webkit-mask-image: radial-gradient(92% 78% at 50% 50%, rgba(0,0,0,.34) 0%, rgba(0,0,0,.78) 46%, #000 100%);
+    mask-image: radial-gradient(92% 78% at 50% 50%, rgba(0,0,0,.34) 0%, rgba(0,0,0,.78) 46%, #000 100%);
   }
-  .bg-fx::before {
-    background-image: linear-gradient(101deg, transparent 47%, rgba(205,222,245,.13) 50%, transparent 53%);
-    background-size: 138px 124px;
-    animation: rain-near 1.65s linear infinite;
-  }
-  .bg-fx::after {
-    background-image: linear-gradient(101deg, transparent 47%, rgba(205,222,245,.08) 50%, transparent 53%);
-    background-size: 206px 180px;
-    background-position: 64px 40px;
-    animation: rain-far 2.4s linear infinite;
-  }
-  @keyframes rain-near { from { transform: translate3d(0,0,0); } to { transform: translate3d(0,124px,0); } }
-  @keyframes rain-far  { from { transform: translate3d(0,0,0); } to { transform: translate3d(0,180px,0); } }
+  .rain-strip.near { animation: rain-scroll 3.2s linear infinite; }
+  .rain-strip.far  { animation: rain-scroll 5.4s linear infinite; opacity: .55; }
+  .rain-defs { position: absolute; width: 0; height: 0; overflow: hidden; }
+  .rain-tile { display: block; width: 100%; height: 620px; flex: 0 0 620px; }
+  @keyframes rain-scroll { from { transform: translate3d(0,0,0); } to { transform: translate3d(0,620px,0); } }
   .bg-glow {
     position: absolute; left: var(--glow-x); top: var(--glow-y);
-    width: min(78vw, 420px); height: min(78vw, 420px);
+    width: min(84vw, 340px); height: min(84vw, 340px);
     transform: translate(-50%, -50%); opacity: var(--glow-o);
   }
-  .bg-glow::before {
-    content: ""; display: block; width: 100%; height: 100%; border-radius: 50%;
-    background: radial-gradient(circle, rgba(255,198,126,.24) 0%, rgba(255,164,88,.10) 34%, transparent 70%);
-    animation: ember-breathe var(--glow-dur) ease-in-out infinite;
+  .bg-glow::before, .bg-glow::after {
+    content: ""; position: absolute; inset: 0; border-radius: 50%;
+    background: radial-gradient(circle, var(--glow-core) 0%, rgba(255,164,88,.13) 32%, transparent 68%);
     will-change: opacity, transform;
   }
+  .bg-glow::before { animation: ember-breathe var(--glow-dur) ease-in-out infinite; }
+  .bg-glow::after  { animation: ember-flicker calc(var(--glow-dur) * 1.37) ease-in-out infinite; }
   @keyframes ember-breathe {
-    0%, 100% { opacity: .55; transform: scale(.96); }
-    50%      { opacity: 1; transform: scale(1.06); }
+    0%, 100% { opacity: .28; transform: scale(.90); }
+    50%      { opacity: 1; transform: scale(1.12); }
   }
-  body[data-story="rain"] .bg-fx       { --glow-x: 78%; --glow-y: 40%; --glow-o: .34; --glow-dur: 7.2s; }
-  body[data-story="ferry"] .bg-fx      { --glow-x: 69%; --glow-y: 43%; --glow-o: .36; --glow-dur: 7s; }
-  body[data-story="shop"] .bg-fx       { --glow-x: 77%; --glow-y: 37%; --glow-o: .40; --glow-dur: 6.6s; }
-  body[data-story="lamp"] .bg-fx       { --rain-o: 0; --glow-x: 80%; --glow-y: 35%; --glow-o: .62; --glow-dur: 5.2s; }
-  body[data-story="hearth"] .bg-fx     { --rain-o: 0; --glow-x: 75%; --glow-y: 42%; --glow-o: .68; --glow-dur: 4.3s; }
-  body[data-story="warmbreeze"] .bg-fx { --rain-o: 0; --glow-x: 77%; --glow-y: 40%; --glow-o: .52; --glow-dur: 6s; }
+  @keyframes ember-flicker {
+    0%, 100% { opacity: .12; transform: scale(1.08); }
+    50%      { opacity: .45; transform: scale(.94); }
+  }
+  body[data-story="rain"] .bg-fx       { --glow-x: 77%; --glow-y: 41%; --glow-o: .78; --glow-dur: 4.8s; }
+  body[data-story="ferry"] .bg-fx      { --glow-x: 69%; --glow-y: 43%; --glow-o: .76; --glow-dur: 4.6s; }
+  body[data-story="shop"] .bg-fx       { --glow-x: 77%; --glow-y: 37%; --glow-o: .82; --glow-dur: 4.2s; }
+  body[data-story="lamp"] .bg-fx       { --glow-x: 80%; --glow-y: 35%; --glow-o: .95; --glow-dur: 3.8s;
+    --glow-core: rgba(255,180,98,.44); }
+  body[data-story="hearth"] .bg-fx     { --glow-x: 75%; --glow-y: 42%; --glow-o: .98; --glow-dur: 3.4s;
+    --glow-core: rgba(255,154,78,.46); }
+  body[data-story="warmbreeze"] .bg-fx { --glow-x: 77%; --glow-y: 40%; --glow-o: .85; --glow-dur: 4.6s; }
+  body[data-story="lamp"] .rain-strip,
+  body[data-story="hearth"] .rain-strip,
+  body[data-story="warmbreeze"] .rain-strip { display: none; }
   .wrap { position: relative; z-index: 1; width: 100%; max-width: 440px; display: flex; flex-direction: column; min-height: calc(100vh - 56px); }
   header { display: flex; justify-content: space-between; align-items: baseline; color: var(--muted); font-size: 12px; }
   .brand { letter-spacing: .18em; color: var(--text); font-size: 13px; }
@@ -149,7 +151,8 @@
   }
   .notice.danger { border-color: var(--danger); background: #271c1e; color: #efd8d8; }
   .hidden { display: none !important; }
-  .aux-more { gap: 18px; padding-top: 2px; padding-bottom: 10px; flex-wrap: wrap; }
+  .aux-more { gap: 18px; padding-top: 2px; padding-bottom: 4px; flex-wrap: wrap; }
+  .more-menu { display: flex; justify-content: center; gap: 10px 18px; padding: 2px 0 10px; flex-wrap: wrap; max-width: 100%; }
   .share-tip { color: var(--accent); font-size: 11.5px; text-align: center; margin: 0 0 8px; }
   .share-tip:empty { display: none; }
   .info-card {
@@ -163,13 +166,13 @@
   .foot { color: #5b6474; font-size: 11px; line-height: 1.85; text-align: center; padding-top: 6px; }
   @media (prefers-reduced-motion: reduce) {
     .play { transition: none; }
-    .bg-fx::before, .bg-fx::after { display: none; }
-    .bg-glow::before { animation: none; }
+    .rain-strip { display: none; }
+    .bg-glow::before, .bg-glow::after { animation: none; }
   }
 </style>
 </head>
 <body>
-<div class="bg-fx" aria-hidden="true"><div class="bg-glow"></div></div>
+<div class="bg-fx" aria-hidden="true"><svg class="rain-defs" width="0" height="0" aria-hidden="true"><defs><g id="rainNearTile"><line x1="306" y1="167" x2="295" y2="251" stroke="#d8e7fa" stroke-width="0.60" stroke-opacity="0.26"/><line x1="371" y1="446" x2="367" y2="483" stroke="#d8e7fa" stroke-width="0.94" stroke-opacity="0.18"/><line x1="25" y1="10" x2="18" y2="62" stroke="#d8e7fa" stroke-width="0.83" stroke-opacity="0.27"/><line x1="359" y1="197" x2="354" y2="237" stroke="#d8e7fa" stroke-width="0.93" stroke-opacity="0.15"/><line x1="301" y1="547" x2="296" y2="589" stroke="#d8e7fa" stroke-width="0.77" stroke-opacity="0.21"/><line x1="48" y1="131" x2="41" y2="184" stroke="#d8e7fa" stroke-width="0.83" stroke-opacity="0.27"/><line x1="92" y1="122" x2="87" y2="159" stroke="#d8e7fa" stroke-width="0.71" stroke-opacity="0.26"/><line x1="50" y1="439" x2="39" y2="523" stroke="#d8e7fa" stroke-width="0.72" stroke-opacity="0.27"/><line x1="-23" y1="580" x2="-33" y2="658" stroke="#d8e7fa" stroke-width="0.69" stroke-opacity="0.16"/><line x1="-23" y1="-40" x2="-33" y2="38" stroke="#d8e7fa" stroke-width="0.69" stroke-opacity="0.16"/><line x1="-18" y1="67" x2="-27" y2="136" stroke="#d8e7fa" stroke-width="0.66" stroke-opacity="0.24"/><line x1="347" y1="14" x2="339" y2="81" stroke="#d8e7fa" stroke-width="0.71" stroke-opacity="0.22"/><line x1="210" y1="169" x2="201" y2="236" stroke="#d8e7fa" stroke-width="0.80" stroke-opacity="0.17"/><line x1="294" y1="467" x2="284" y2="544" stroke="#d8e7fa" stroke-width="0.78" stroke-opacity="0.24"/><line x1="-29" y1="12" x2="-36" y2="63" stroke="#d8e7fa" stroke-width="0.78" stroke-opacity="0.21"/><line x1="58" y1="474" x2="53" y2="511" stroke="#d8e7fa" stroke-width="0.84" stroke-opacity="0.17"/><line x1="-19" y1="512" x2="-26" y2="569" stroke="#d8e7fa" stroke-width="0.90" stroke-opacity="0.25"/><line x1="263" y1="578" x2="252" y2="661" stroke="#d8e7fa" stroke-width="0.68" stroke-opacity="0.26"/><line x1="263" y1="-42" x2="252" y2="41" stroke="#d8e7fa" stroke-width="0.68" stroke-opacity="0.26"/><line x1="340" y1="13" x2="330" y2="84" stroke="#d8e7fa" stroke-width="0.79" stroke-opacity="0.26"/><line x1="39" y1="197" x2="35" y2="231" stroke="#d8e7fa" stroke-width="0.65" stroke-opacity="0.19"/><line x1="297" y1="166" x2="291" y2="208" stroke="#d8e7fa" stroke-width="0.81" stroke-opacity="0.14"/><line x1="17" y1="451" x2="9" y2="514" stroke="#d8e7fa" stroke-width="0.75" stroke-opacity="0.25"/><line x1="356" y1="418" x2="348" y2="475" stroke="#d8e7fa" stroke-width="0.99" stroke-opacity="0.22"/><line x1="281" y1="527" x2="276" y2="564" stroke="#d8e7fa" stroke-width="0.62" stroke-opacity="0.21"/><line x1="92" y1="562" x2="84" y2="619" stroke="#d8e7fa" stroke-width="0.62" stroke-opacity="0.24"/><line x1="113" y1="162" x2="103" y2="244" stroke="#d8e7fa" stroke-width="0.62" stroke-opacity="0.16"/><line x1="3" y1="474" x2="-4" y2="530" stroke="#d8e7fa" stroke-width="0.89" stroke-opacity="0.18"/><line x1="34" y1="133" x2="24" y2="211" stroke="#d8e7fa" stroke-width="0.69" stroke-opacity="0.27"/><line x1="281" y1="248" x2="270" y2="330" stroke="#d8e7fa" stroke-width="0.77" stroke-opacity="0.23"/><line x1="258" y1="303" x2="248" y2="381" stroke="#d8e7fa" stroke-width="0.91" stroke-opacity="0.21"/><line x1="101" y1="618" x2="93" y2="683" stroke="#d8e7fa" stroke-width="0.70" stroke-opacity="0.21"/><line x1="101" y1="-2" x2="93" y2="63" stroke="#d8e7fa" stroke-width="0.70" stroke-opacity="0.21"/><line x1="1" y1="602" x2="-6" y2="653" stroke="#d8e7fa" stroke-width="0.73" stroke-opacity="0.26"/><line x1="1" y1="-18" x2="-6" y2="33" stroke="#d8e7fa" stroke-width="0.73" stroke-opacity="0.26"/><line x1="83" y1="438" x2="78" y2="478" stroke="#d8e7fa" stroke-width="0.73" stroke-opacity="0.14"/><line x1="157" y1="600" x2="150" y2="656" stroke="#d8e7fa" stroke-width="0.76" stroke-opacity="0.23"/><line x1="157" y1="-20" x2="150" y2="36" stroke="#d8e7fa" stroke-width="0.76" stroke-opacity="0.23"/><line x1="145" y1="580" x2="137" y2="638" stroke="#d8e7fa" stroke-width="0.83" stroke-opacity="0.21"/><line x1="145" y1="-40" x2="137" y2="18" stroke="#d8e7fa" stroke-width="0.83" stroke-opacity="0.21"/><line x1="317" y1="121" x2="310" y2="174" stroke="#d8e7fa" stroke-width="0.72" stroke-opacity="0.20"/><line x1="327" y1="267" x2="320" y2="316" stroke="#d8e7fa" stroke-width="0.70" stroke-opacity="0.17"/><line x1="279" y1="53" x2="269" y2="128" stroke="#d8e7fa" stroke-width="0.94" stroke-opacity="0.16"/><line x1="272" y1="434" x2="266" y2="475" stroke="#d8e7fa" stroke-width="0.66" stroke-opacity="0.15"/><line x1="257" y1="236" x2="248" y2="308" stroke="#d8e7fa" stroke-width="0.74" stroke-opacity="0.22"/><line x1="284" y1="441" x2="278" y2="484" stroke="#d8e7fa" stroke-width="0.61" stroke-opacity="0.24"/><line x1="296" y1="327" x2="286" y2="403" stroke="#d8e7fa" stroke-width="0.78" stroke-opacity="0.14"/><line x1="-27" y1="577" x2="-32" y2="613" stroke="#d8e7fa" stroke-width="0.77" stroke-opacity="0.13"/><line x1="326" y1="476" x2="319" y2="526" stroke="#d8e7fa" stroke-width="0.78" stroke-opacity="0.14"/><line x1="122" y1="590" x2="112" y2="669" stroke="#d8e7fa" stroke-width="0.84" stroke-opacity="0.22"/><line x1="122" y1="-30" x2="112" y2="49" stroke="#d8e7fa" stroke-width="0.84" stroke-opacity="0.22"/><line x1="276" y1="313" x2="270" y2="362" stroke="#d8e7fa" stroke-width="0.68" stroke-opacity="0.26"/><line x1="390" y1="583" x2="382" y2="642" stroke="#d8e7fa" stroke-width="0.77" stroke-opacity="0.27"/><line x1="390" y1="-37" x2="382" y2="22" stroke="#d8e7fa" stroke-width="0.77" stroke-opacity="0.27"/><line x1="129" y1="305" x2="121" y2="367" stroke="#d8e7fa" stroke-width="0.81" stroke-opacity="0.27"/><line x1="143" y1="416" x2="134" y2="483" stroke="#d8e7fa" stroke-width="0.70" stroke-opacity="0.14"/><line x1="163" y1="100" x2="153" y2="177" stroke="#d8e7fa" stroke-width="0.60" stroke-opacity="0.21"/><line x1="326" y1="186" x2="318" y2="247" stroke="#d8e7fa" stroke-width="0.62" stroke-opacity="0.24"/><line x1="97" y1="1" x2="88" y2="70" stroke="#d8e7fa" stroke-width="0.88" stroke-opacity="0.18"/><line x1="-23" y1="39" x2="-28" y2="78" stroke="#d8e7fa" stroke-width="0.62" stroke-opacity="0.27"/></g><g id="rainFarTile"><line x1="-30" y1="458" x2="-36" y2="502" stroke="#a9c2e2" stroke-width="0.73" stroke-opacity="0.06"/><line x1="127" y1="591" x2="124" y2="612" stroke="#a9c2e2" stroke-width="0.70" stroke-opacity="0.12"/><line x1="23" y1="400" x2="20" y2="425" stroke="#a9c2e2" stroke-width="0.66" stroke-opacity="0.12"/><line x1="81" y1="389" x2="75" y2="432" stroke="#a9c2e2" stroke-width="0.48" stroke-opacity="0.06"/><line x1="241" y1="116" x2="238" y2="137" stroke="#a9c2e2" stroke-width="0.47" stroke-opacity="0.07"/><line x1="111" y1="48" x2="106" y2="83" stroke="#a9c2e2" stroke-width="0.48" stroke-opacity="0.09"/><line x1="311" y1="584" x2="307" y2="612" stroke="#a9c2e2" stroke-width="0.73" stroke-opacity="0.09"/><line x1="227" y1="221" x2="223" y2="254" stroke="#a9c2e2" stroke-width="0.73" stroke-opacity="0.11"/><line x1="213" y1="572" x2="209" y2="600" stroke="#a9c2e2" stroke-width="0.46" stroke-opacity="0.13"/><line x1="331" y1="536" x2="327" y2="565" stroke="#a9c2e2" stroke-width="0.62" stroke-opacity="0.09"/><line x1="234" y1="169" x2="231" y2="190" stroke="#a9c2e2" stroke-width="0.56" stroke-opacity="0.12"/><line x1="193" y1="196" x2="189" y2="227" stroke="#a9c2e2" stroke-width="0.49" stroke-opacity="0.08"/><line x1="255" y1="36" x2="251" y2="66" stroke="#a9c2e2" stroke-width="0.70" stroke-opacity="0.12"/><line x1="247" y1="305" x2="243" y2="335" stroke="#a9c2e2" stroke-width="0.60" stroke-opacity="0.10"/><line x1="139" y1="430" x2="134" y2="472" stroke="#a9c2e2" stroke-width="0.46" stroke-opacity="0.13"/><line x1="212" y1="439" x2="208" y2="473" stroke="#a9c2e2" stroke-width="0.65" stroke-opacity="0.14"/><line x1="174" y1="236" x2="171" y2="259" stroke="#a9c2e2" stroke-width="0.69" stroke-opacity="0.11"/><line x1="100" y1="171" x2="95" y2="212" stroke="#a9c2e2" stroke-width="0.57" stroke-opacity="0.08"/><line x1="286" y1="604" x2="281" y2="642" stroke="#a9c2e2" stroke-width="0.74" stroke-opacity="0.09"/><line x1="286" y1="-16" x2="281" y2="22" stroke="#a9c2e2" stroke-width="0.74" stroke-opacity="0.09"/><line x1="78" y1="393" x2="72" y2="436" stroke="#a9c2e2" stroke-width="0.63" stroke-opacity="0.11"/><line x1="11" y1="478" x2="7" y2="507" stroke="#a9c2e2" stroke-width="0.70" stroke-opacity="0.07"/><line x1="162" y1="38" x2="159" y2="56" stroke="#a9c2e2" stroke-width="0.54" stroke-opacity="0.07"/><line x1="190" y1="441" x2="187" y2="464" stroke="#a9c2e2" stroke-width="0.47" stroke-opacity="0.10"/><line x1="101" y1="519" x2="98" y2="541" stroke="#a9c2e2" stroke-width="0.61" stroke-opacity="0.09"/><line x1="345" y1="408" x2="343" y2="427" stroke="#a9c2e2" stroke-width="0.53" stroke-opacity="0.11"/><line x1="32" y1="295" x2="27" y2="336" stroke="#a9c2e2" stroke-width="0.66" stroke-opacity="0.07"/><line x1="107" y1="529" x2="102" y2="561" stroke="#a9c2e2" stroke-width="0.57" stroke-opacity="0.13"/><line x1="89" y1="232" x2="84" y2="272" stroke="#a9c2e2" stroke-width="0.47" stroke-opacity="0.12"/><line x1="222" y1="553" x2="219" y2="573" stroke="#a9c2e2" stroke-width="0.47" stroke-opacity="0.06"/><line x1="179" y1="193" x2="176" y2="213" stroke="#a9c2e2" stroke-width="0.72" stroke-opacity="0.07"/><line x1="78" y1="88" x2="73" y2="130" stroke="#a9c2e2" stroke-width="0.49" stroke-opacity="0.13"/><line x1="258" y1="165" x2="254" y2="189" stroke="#a9c2e2" stroke-width="0.51" stroke-opacity="0.13"/><line x1="-11" y1="293" x2="-14" y2="316" stroke="#a9c2e2" stroke-width="0.72" stroke-opacity="0.08"/><line x1="67" y1="400" x2="64" y2="427" stroke="#a9c2e2" stroke-width="0.47" stroke-opacity="0.14"/><line x1="383" y1="23" x2="377" y2="65" stroke="#a9c2e2" stroke-width="0.65" stroke-opacity="0.13"/><line x1="86" y1="231" x2="81" y2="270" stroke="#a9c2e2" stroke-width="0.74" stroke-opacity="0.13"/><line x1="111" y1="455" x2="106" y2="488" stroke="#a9c2e2" stroke-width="0.60" stroke-opacity="0.09"/><line x1="193" y1="590" x2="188" y2="631" stroke="#a9c2e2" stroke-width="0.74" stroke-opacity="0.13"/><line x1="193" y1="-30" x2="188" y2="11" stroke="#a9c2e2" stroke-width="0.74" stroke-opacity="0.13"/><line x1="319" y1="355" x2="314" y2="399" stroke="#a9c2e2" stroke-width="0.64" stroke-opacity="0.09"/><line x1="305" y1="72" x2="302" y2="91" stroke="#a9c2e2" stroke-width="0.49" stroke-opacity="0.08"/><line x1="101" y1="330" x2="96" y2="364" stroke="#a9c2e2" stroke-width="0.49" stroke-opacity="0.12"/><line x1="283" y1="444" x2="279" y2="470" stroke="#a9c2e2" stroke-width="0.70" stroke-opacity="0.10"/><line x1="162" y1="531" x2="159" y2="553" stroke="#a9c2e2" stroke-width="0.67" stroke-opacity="0.09"/><line x1="199" y1="300" x2="194" y2="336" stroke="#a9c2e2" stroke-width="0.66" stroke-opacity="0.12"/><line x1="81" y1="336" x2="78" y2="365" stroke="#a9c2e2" stroke-width="0.73" stroke-opacity="0.11"/><line x1="279" y1="62" x2="274" y2="103" stroke="#a9c2e2" stroke-width="0.63" stroke-opacity="0.10"/><line x1="269" y1="610" x2="265" y2="641" stroke="#a9c2e2" stroke-width="0.66" stroke-opacity="0.11"/><line x1="269" y1="-10" x2="265" y2="21" stroke="#a9c2e2" stroke-width="0.66" stroke-opacity="0.11"/><line x1="58" y1="192" x2="54" y2="222" stroke="#a9c2e2" stroke-width="0.57" stroke-opacity="0.08"/><line x1="126" y1="490" x2="121" y2="529" stroke="#a9c2e2" stroke-width="0.52" stroke-opacity="0.09"/><line x1="112" y1="223" x2="108" y2="255" stroke="#a9c2e2" stroke-width="0.48" stroke-opacity="0.08"/><line x1="133" y1="174" x2="129" y2="202" stroke="#a9c2e2" stroke-width="0.69" stroke-opacity="0.07"/><line x1="308" y1="159" x2="302" y2="202" stroke="#a9c2e2" stroke-width="0.61" stroke-opacity="0.13"/><line x1="44" y1="73" x2="40" y2="100" stroke="#a9c2e2" stroke-width="0.71" stroke-opacity="0.10"/><line x1="-12" y1="89" x2="-15" y2="111" stroke="#a9c2e2" stroke-width="0.74" stroke-opacity="0.06"/><line x1="277" y1="560" x2="273" y2="591" stroke="#a9c2e2" stroke-width="0.68" stroke-opacity="0.10"/><line x1="289" y1="370" x2="284" y2="411" stroke="#a9c2e2" stroke-width="0.51" stroke-opacity="0.11"/><line x1="327" y1="384" x2="323" y2="416" stroke="#a9c2e2" stroke-width="0.46" stroke-opacity="0.12"/><line x1="313" y1="369" x2="309" y2="402" stroke="#a9c2e2" stroke-width="0.66" stroke-opacity="0.11"/></g></defs></svg><div class="rain-strip far"><svg class="rain-tile" viewBox="0 0 360 620" preserveAspectRatio="xMidYMid slice"><use href="#rainFarTile"/></svg><svg class="rain-tile" viewBox="0 0 360 620" preserveAspectRatio="xMidYMid slice"><use href="#rainFarTile"/></svg><svg class="rain-tile" viewBox="0 0 360 620" preserveAspectRatio="xMidYMid slice"><use href="#rainFarTile"/></svg></div><div class="rain-strip near"><svg class="rain-tile" viewBox="0 0 360 620" preserveAspectRatio="xMidYMid slice"><use href="#rainNearTile"/></svg><svg class="rain-tile" viewBox="0 0 360 620" preserveAspectRatio="xMidYMid slice"><use href="#rainNearTile"/></svg><svg class="rain-tile" viewBox="0 0 360 620" preserveAspectRatio="xMidYMid slice"><use href="#rainNearTile"/></svg></div><div class="bg-glow"></div></div>
 <main class="wrap">
   <header>
     <div class="brand">睡前陪伴</div>
@@ -200,11 +203,13 @@
   <div class="notice danger hidden" id="referral"></div>
 
   <div class="aux aux-more">
+    <button class="link" id="moreToggle" type="button" aria-expanded="false" aria-controls="moreMenu">更多</button>
+  </div>
+  <div class="more-menu hidden" id="moreMenu">
     <button class="link" id="importBtn" type="button">导入自己的音频</button>
     <button class="link" id="shareBtn" type="button">分享给朋友</button>
     <button class="link" id="aboutToggle" type="button" aria-expanded="false" aria-controls="aboutCard">关于作者</button>
     <button class="link" id="updateToggle" type="button" aria-expanded="false" aria-controls="updateCard">更新通道</button>
-    <a class="link" href="https://joge11791-web.github.io/sleep-companion/download/" data-public="https://joge11791-web.github.io/sleep-companion/download/">下载安卓 App</a>
   </div>
   <input type="file" id="importFile" accept="audio/*" class="hidden" />
   <div class="share-tip" id="shareTip" role="status" aria-live="polite"></div>
@@ -218,7 +223,7 @@
   </div>
 
   <div class="info-card hidden" id="updateCard">
-    <div class="info-title">更新通道 · v1.3.12</div>
+    <div class="info-title">更新通道 · v1.3.13</div>
     <p>网页版打开即最新；新故事联网自动出现，不用重装 App（离线时仍听内置六集）。</p>
     <p class="hidden" id="catalogNote"></p>
     <p><a class="info-link" href="https://joge11791-web.github.io/sleep-companion/download/" data-public="https://joge11791-web.github.io/sleep-companion/download/">下载最新版 APK</a> · <a class="info-link" href="https://github.com/joge11791-web/sleep-companion/blob/main/CHANGELOG.md" data-public="https://github.com/joge11791-web/sleep-companion/blob/main/CHANGELOG.md">更新日志</a></p>
@@ -972,6 +977,17 @@
   });
 
   $("sendBtn").addEventListener("click", send);
+
+  // 首屏只留最轻的入口，导入/分享/关于/更新/下载收进「更多」，不删功能、只降唤醒
+  (function () {
+    var btn = $("moreToggle"), menu = $("moreMenu");
+    if (!btn || !menu) return;
+    btn.addEventListener("click", function () {
+      var opening = menu.classList.contains("hidden");
+      menu.classList.toggle("hidden", !opening);
+      btn.setAttribute("aria-expanded", opening ? "true" : "false");
+    });
+  })();
 
   // 关于作者 / 更新通道：互斥折叠，防御式兼容测试桩
   function bindInfoCard(toggleId, cardId, otherCardId, otherToggleId) {

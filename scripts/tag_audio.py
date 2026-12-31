@@ -16,7 +16,7 @@ import os
 import sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-VERSION = "1.3.12"
+VERSION = "1.3.13"
 ARTIST = "AI 合成人声 · 睡前陪伴"
 ALBUM = "雨夜系列"
 ALBUMS = {

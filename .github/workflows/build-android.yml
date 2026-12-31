@@ -97,6 +97,23 @@ jobs:
           cp app/android/app/build/outputs/apk/debug/app-debug.apk "dist/$APK"
           (cd dist && sha256sum "$APK" > "$APK.sha256" && cat "$APK.sha256")
 
+      - name: Enforce APK size budget
+        run: |
+          VERSION="${{ steps.stage.outputs.version }}"
+          FULL="dist/sleep-companion-android-${VERSION}.apk"
+          LITE="dist/sleep-companion-android-${VERSION}-lite.apk"
+          for pair in "$FULL|download/sleep-companion-android.apk" "$LITE|download/sleep-companion-android-lite.apk"; do
+            CUR="${pair%%|*}"; PREV="${pair##*|}"
+            [ -f "$PREV" ] || continue
+            NOW=$(stat -c%s "$CUR"); OLD=$(stat -c%s "$PREV")
+            LIMIT=$((OLD + 200000))
+            echo "$CUR: now=$NOW prev=$OLD limit=$LIMIT"
+            if [ "$NOW" -gt "$LIMIT" ]; then
+              echo "APK 体积比上一版增长超过 0.2 MB，请压缩资源后再发版" >&2
+              exit 1
+            fi
+          done
+
       - name: Build skill packages
         run: python3 scripts/build_dist.py
 

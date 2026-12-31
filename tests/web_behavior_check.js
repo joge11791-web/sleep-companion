@@ -40,6 +40,9 @@ function makeNode(initialClasses) {
     classList: makeClassList(initialClasses || []),
     style: {},
     _listeners: {},
+    _attrs: {},
+    setAttribute(name, value) { this._attrs[name] = String(value); },
+    getAttribute(name) { return Object.prototype.hasOwnProperty.call(this._attrs, name) ? this._attrs[name] : null; },
     addEventListener(type, fn) { (this._listeners[type] = this._listeners[type] || []).push(fn); },
     click() { if (this.disabled) return; (this._listeners.click || []).forEach((fn) => fn()); },
     dispatch(type) { (this._listeners[type] || []).forEach((fn) => fn()); },
@@ -124,9 +127,11 @@ function runScenario(opts) {
     "title", "startBtn", "status", "ambientBtn", "switchBtn", "ventToggle", "ventForm",
     "userInput", "sendBtn", "echo", "referral", "loadBar", "loadBarFill", "waitNote",
     "shareBtn", "shareTip", "aboutToggle", "aboutCard", "updateToggle", "updateCard",
-    "catalogNote", "importBtn", "importFile",
+    "catalogNote", "importBtn", "importFile", "moreToggle", "moreMenu",
   ];
   ids.forEach((id) => { elements[id] = makeNode(); });
+  elements.moreMenu.classList.add("hidden");
+  elements.moreToggle.setAttribute("aria-expanded", "false");
   elements.importFile.files = [];
   elements.catalogNote.classList.add("hidden");
   elements.ventForm.classList.add("hidden");
@@ -974,6 +979,18 @@ ok(result.localImport.noNameLeak && result.localImport.tip.indexOf("不保存、
 ok(result.localImport.revokedAfterImport === 0 && result.localImport.revokedAfterSecond === 1 && result.localImport.secondSrc === "blob:local/2", "再次导入应释放旧 blob URL，内存只保留一份");
 ok(result.localImport.afterSwitchSrc === "../audio/story_ferry.mp3" && result.localImport.revokedAfterSwitch === 2 && result.localImport.afterSwitchTitle === "今晚 · 雨夜渡船", "换一集应退出本地模式、释放 blob 并回到官方故事");
 ok(result.localImport.brokenNoise && result.localImport.brokenTip.indexOf("暂时播不了") >= 0, "导入的音频解码失败应退为轻雨声并给提示");
+function checkMoreMenu() {
+  const r = runScenario({});
+  const btn = r.elements.moreToggle, menu = r.elements.moreMenu;
+  const hiddenAtFirst = menu.classList.contains("hidden") && btn.getAttribute("aria-expanded") === "false";
+  btn.click();
+  const opened = !menu.classList.contains("hidden") && btn.getAttribute("aria-expanded") === "true";
+  btn.click();
+  const closedAgain = menu.classList.contains("hidden") && btn.getAttribute("aria-expanded") === "false";
+  ok(hiddenAtFirst && opened && closedAgain,
+    "次要入口收进「更多」折叠，首屏默认收起且可正常展开/收起");
+}
+checkMoreMenu();
 if (failures.length) {
   console.error("FAIL:");
   failures.forEach((f) => console.error(" - " + f));
