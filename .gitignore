@@ -22,6 +22,7 @@ app/www/
 *.sha256
 # 同源下载页直链 APK 是 Pages 发布资产，需随仓库提供
 !download/sleep-companion-android.apk
+!download/sleep-companion-android-lite.apk
 
 # 推广物料（图卡/文案/打包 zip 体积大，仅留本机）
 推广/

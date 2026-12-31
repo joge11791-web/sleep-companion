@@ -17,12 +17,12 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-512.png">
 <link rel="apple-touch-icon" href="icon-512.png">
-<link rel="preload" as="image" href="bg/bg-rain.webp">
-<link rel="preload" as="image" href="bg/bg-ferry.webp">
-<link rel="preload" as="image" href="bg/bg-shop.webp">
-<link rel="preload" as="image" href="bg/bg-lamp.webp">
-<link rel="preload" as="image" href="bg/bg-hearth.webp">
-<link rel="preload" as="image" href="bg/bg-warmbreeze.webp">
+<link rel="preload" as="image" href="bg-rain.webp">
+<link rel="preload" as="image" href="bg-ferry.webp">
+<link rel="preload" as="image" href="bg-shop.webp">
+<link rel="preload" as="image" href="bg-lamp.webp">
+<link rel="preload" as="image" href="bg-hearth.webp">
+<link rel="preload" as="image" href="bg-warmbreeze.webp">
 <title>睡前陪伴 · 今晚一集</title>
 <style>
   :root {
@@ -40,17 +40,17 @@
   /* 每集背景图：独立伪元素铺层，不用负 z-index（iOS Safari 层叠更稳），底色与轻暗罩兜底 */
   body::before {
     content: ""; position: fixed; inset: 0; z-index: 0; pointer-events: none;
-    --bg-img: url("bg/bg-rain.webp");
+    --bg-img: url("bg-rain.webp");
     background:
       linear-gradient(180deg, rgba(13,15,20,.28), rgba(13,15,20,.08) 26%, rgba(13,15,20,.14) 62%, rgba(13,15,20,.38)),
       var(--bg-img) center 20% / cover no-repeat,
       var(--bg);
   }
-  body[data-story="ferry"]::before      { --bg-img: url("bg/bg-ferry.webp"); }
-  body[data-story="shop"]::before       { --bg-img: url("bg/bg-shop.webp"); }
-  body[data-story="lamp"]::before       { --bg-img: url("bg/bg-lamp.webp"); }
-  body[data-story="hearth"]::before     { --bg-img: url("bg/bg-hearth.webp"); }
-  body[data-story="warmbreeze"]::before { --bg-img: url("bg/bg-warmbreeze.webp"); }
+  body[data-story="ferry"]::before      { --bg-img: url("bg-ferry.webp"); }
+  body[data-story="shop"]::before       { --bg-img: url("bg-shop.webp"); }
+  body[data-story="lamp"]::before       { --bg-img: url("bg-lamp.webp"); }
+  body[data-story="hearth"]::before     { --bg-img: url("bg-hearth.webp"); }
+  body[data-story="warmbreeze"]::before { --bg-img: url("bg-warmbreeze.webp"); }
   /* 动态氛围层：极淡雨丝 + 灯火呼吸光，只走 GPU 合成；中心按钮区自动淡化避让 */
   .bg-fx {
     position: fixed; inset: 0; z-index: 0; pointer-events: none; overflow: hidden;
@@ -213,7 +213,7 @@
   </div>
 
   <div class="info-card hidden" id="updateCard">
-    <div class="info-title">更新通道 · v1.3.3</div>
+    <div class="info-title">更新通道 · v1.3.4</div>
     <p>网页版打开即最新；安卓离线包与版本说明在这里：</p>
     <p><a class="info-link" href="https://github.com/joge11791-web/sleep-companion/releases" target="_blank" rel="noopener">下载最新版 APK</a> · <a class="info-link" href="https://github.com/joge11791-web/sleep-companion/blob/main/CHANGELOG.md" target="_blank" rel="noopener">更新日志</a></p>
   </div>

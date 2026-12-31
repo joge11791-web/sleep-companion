@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""打分发包（v1.3.3）。用法：python scripts/build_dist.py
+"""打分发包（v1.3.4）。用法：python scripts/build_dist.py
 
 - dist/sleep-companion-skill.zip                     通用版，根目录直接是 SKILL.md
 - dist/sleep-companion-skill-workbuddy.zip            WorkBuddy 上架版（市场必填字段）
@@ -47,12 +47,12 @@ MARKET_FILES = [
     "web/safety_rules.js",
     "web/icon-512.png",
     "web/manifest.webmanifest",
-    "web/bg/bg-rain.webp",
-    "web/bg/bg-ferry.webp",
-    "web/bg/bg-shop.webp",
-    "web/bg/bg-lamp.webp",
-    "web/bg/bg-hearth.webp",
-    "web/bg/bg-warmbreeze.webp",
+    "web/bg-rain.webp",
+    "web/bg-ferry.webp",
+    "web/bg-shop.webp",
+    "web/bg-lamp.webp",
+    "web/bg-hearth.webp",
+    "web/bg-warmbreeze.webp",
 ]
 
 # 离线完整包 / 仓库交付：额外保留剧本、构建脚本、测试与元数据

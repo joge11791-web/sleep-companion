@@ -685,6 +685,30 @@ class TestAgentAndWeb(unittest.TestCase):
             self.assertIn(href.rstrip("/") + ("/index.html" if "." not in href.split("/")[-1] else ""),
                           build_dist.MARKET_FILES, f"根页链接 {href} 不在打包清单里")
 
+    def test_dual_apk_release_wiring(self):
+        """安卓双包：轻量白名单、CI 两步构建与同源下载页双入口必须齐全，主推仍是完整离线。"""
+        import sys
+
+        root = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
+        sys.path.insert(0, os.path.join(root, "scripts"))
+        import trim_lite_assets
+
+        self.assertEqual(trim_lite_assets.KEEP, {
+            "story_rain.mp3", "bed_rain.mp3", "teaser_rain.mp3", "teaser_lamp.mp3",
+        })
+        with open(os.path.join(root, ".github", "workflows", "build-android.yml"), encoding="utf-8") as f:
+            wf = f.read()
+        for token in ("Build full APK", "Trim audio for lite APK", "Build lite APK",
+                      "-lite.apk", "update_download_page.py"):
+            self.assertIn(token, wf, f"发版流水线缺少 {token}")
+        with open(os.path.join(root, "download", "index.html"), encoding="utf-8") as f:
+            dl = f.read()
+        for token in ("./sleep-companion-android.apk", "./sleep-companion-android-lite.apk",
+                      'id="apkSha"', 'id="liteApkSha"', "装上不联网也能听"):
+            self.assertIn(token, dl, f"下载页缺少 {token}")
+        with open(os.path.join(root, "scripts", "update_download_page.py"), encoding="utf-8") as f:
+            self.assertIn("liteApkSha", f.read())
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -12,6 +12,8 @@ on:
       - "assets/**"
       - ".github/workflows/build-android.yml"
       - ".github/release_android_notes.md"
+      - "scripts/trim_lite_assets.py"
+      - "scripts/update_download_page.py"
 
 permissions:
   contents: write
@@ -53,13 +55,13 @@ jobs:
         working-directory: app
         run: npm run sync
 
-      - name: Build APK
+      - name: Build full APK
         working-directory: app/android
         run: |
           chmod +x gradlew
           ./gradlew assembleDebug --no-daemon
 
-      - name: Stage APK and checksum
+      - name: Stage full APK and checksum
         id: stage
         run: |
           VERSION=$(node -p "require('./app/package.json').version")
@@ -74,18 +76,35 @@ jobs:
           cp app/android/app/build/outputs/apk/debug/app-debug.apk "dist/$APK"
           (cd dist && sha256sum "$APK" > "$APK.sha256" && cat "$APK.sha256")
 
-      - name: Publish same-origin Pages APK
+      - name: Trim audio for lite APK
+        run: python3 scripts/trim_lite_assets.py
+
+      - name: Build lite APK
+        working-directory: app/android
+        run: ./gradlew clean assembleDebug --no-daemon
+
+      - name: Stage lite APK and checksum
+        run: |
+          VERSION="${{ steps.stage.outputs.version }}"
+          APK="sleep-companion-android-${VERSION}-lite.apk"
+          cp app/android/app/build/outputs/apk/debug/app-debug.apk "dist/$APK"
+          (cd dist && sha256sum "$APK" > "$APK.sha256" && cat "$APK.sha256")
+
+      - name: Publish same-origin Pages APKs
         run: |
           VERSION="${{ steps.stage.outputs.version }}"
           APK="sleep-companion-android-${VERSION}.apk"
+          LITE="sleep-companion-android-${VERSION}-lite.apk"
           cp "dist/$APK" download/sleep-companion-android.apk
+          cp "dist/$LITE" download/sleep-companion-android-lite.apk
           SHA=$(awk '{print $1}' "dist/$APK.sha256")
-          python3 scripts/update_download_page.py "$VERSION" "$SHA"
+          LITE_SHA=$(awk '{print $1}' "dist/$LITE.sha256")
+          python3 scripts/update_download_page.py "$VERSION" "$SHA" "$LITE_SHA"
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           if ! git diff --quiet -- download/; then
             git add download/
-            git commit -m "chore: 同步同源下载页 APK v${VERSION}"
+            git commit -m "chore: 同步同源下载页双包 APK v${VERSION}"
             git push origin HEAD:main
           fi
 
@@ -95,13 +114,17 @@ jobs:
           path: |
             dist/sleep-companion-android-${{ steps.stage.outputs.version }}.apk
             dist/sleep-companion-android-${{ steps.stage.outputs.version }}.apk.sha256
+            dist/sleep-companion-android-${{ steps.stage.outputs.version }}-lite.apk
+            dist/sleep-companion-android-${{ steps.stage.outputs.version }}-lite.apk.sha256
 
       - uses: softprops/action-gh-release@v2
         with:
           tag_name: v${{ steps.stage.outputs.version }}-android
-          name: "v${{ steps.stage.outputs.version }}-android · 安卓离线 App（APK 直装包）"
+          name: "v${{ steps.stage.outputs.version }}-android · 安卓 App（全量离线 / 轻量尝鲜 APK）"
           body_path: .github/release_android_notes.md
           overwrite_files: true
           files: |
             dist/sleep-companion-android-${{ steps.stage.outputs.version }}.apk
             dist/sleep-companion-android-${{ steps.stage.outputs.version }}.apk.sha256
+            dist/sleep-companion-android-${{ steps.stage.outputs.version }}-lite.apk
+            dist/sleep-companion-android-${{ steps.stage.outputs.version }}-lite.apk.sha256
