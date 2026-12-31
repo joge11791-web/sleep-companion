@@ -823,6 +823,19 @@ class TestAgentAndWeb(unittest.TestCase):
         self.assertIn("env(safe-area-inset-top)", html)
         self.assertIn("env(safe-area-inset-bottom)", html)
 
+    def test_android_audio_file_picker(self):
+        """国产 ROM 上 GET_CONTENT 只预览不回传，必须用标准 SAF 文档选择器。"""
+        root = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
+        with open(os.path.join(root, "app", "android", "app", "src", "main", "java", "com", "github",
+                               "joge11791", "sleepcompanion", "MainActivity.java"), encoding="utf-8") as f:
+            java = f.read()
+        with open(os.path.join(root, "web", "index.html"), encoding="utf-8") as f:
+            html = f.read()
+        for token in ("ACTION_OPEN_DOCUMENT", "CATEGORY_OPENABLE", "BridgeWebChromeClient", "onShowFileChooser"):
+            self.assertIn(token, java, f"安卓文件选择器缺少 SAF 实现：{token}")
+        self.assertIn('accept="audio/*"', html)
+        self.assertNotIn("READ_MEDIA_AUDIO", java, "仅本次内存播放，不应申请媒体存储权限")
+
 
 if __name__ == "__main__":
     unittest.main()

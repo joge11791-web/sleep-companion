@@ -1,5 +1,12 @@
 # 更新日志
 
+## v1.3.8 · 修复安卓本地音频文件选择器（2026-12-31）
+
+- 真机反馈「导入自己的音频」能打开文件管理器但点文件不选：Capacitor 默认的 `ACTION_GET_CONTENT` 在部分国产 ROM 上只进入分类浏览、点文件只预览不回传结果。
+- `MainActivity` 继承 `BridgeWebChromeClient` 仅覆盖 `onShowFileChooser`，改用标准 SAF `ACTION_OPEN_DOCUMENT` + `CATEGORY_OPENABLE` + `audio/*` 回传 `content://` URI；保留 Capacitor 权限弹窗与日志能力，不申请持久读权限。
+- 前端 `accept` 简化为 `audio/*`，文件类型与大小仍由内存白名单严格校验。
+- 不落盘、不上传、不记录文件名的承诺不变；双包与 Skill 包同步升版。
+
 ## v1.3.7 · 修复安卓状态栏遮挡顶部文字（2026-12-31）
 
 - 安卓 15（targetSdk 35）强制 edge-to-edge，WebView 顶进系统状态栏，导致顶部标题被时间/信号栏遮挡。主题退出 edge-to-edge 强制（`windowOptOutEdgeToEdgeEnforcement` + `fitsSystemWindows`），状态栏与导航栏统一暗色 `#0D0F14`。
