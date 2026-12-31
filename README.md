@@ -2,12 +2,12 @@
 
 [![在线试玩](https://img.shields.io/badge/在线试玩-GitHub%20Pages-42617d)](https://joge11791-web.github.io/sleep-companion/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-7f9fc4)](LICENSE)
-[![Version](https://img.shields.io/badge/version-1.3.2-42617d)](CHANGELOG.md)
+[![Version](https://img.shields.io/badge/version-1.3.3-42617d)](CHANGELOG.md)
 
 👉 **[立即在线试玩](https://joge11791-web.github.io/sleep-companion/)** · [English](README.en.md) · [安装指南](INSTALL.md) · [更新日志](CHANGELOG.md)
 
 **获取方式**
-- **安卓**：在 [v1.3.2-android Release](https://github.com/joge11791-web/sleep-companion/releases/tag/v1.3.2-android) 下载离线 APK，十个音频全部内置，无需联网、点开就播。
+- **安卓**：在 [v1.3.3-android Release](https://github.com/joge11791-web/sleep-companion/releases/tag/v1.3.3-android) 下载离线 APK，十个音频全部内置，无需联网、点开就播。
 - **iPhone**：用 Safari 打开[邀请页](https://joge11791-web.github.io/sleep-companion/invite/)，点「分享 → 添加到主屏幕」，即可像 App 一样从桌面点开。
 
 ![睡前陪伴](assets/sleep-companion-cover.png)
@@ -15,6 +15,8 @@
 点一下，听一集，然后它自己安静下来。
 
 一个面向 **18 岁及以上成年人** 的睡前放松陪伴 Skill + 网页播放器（AI 合成人声）。核心不是「会聊天的 AI」，而是**一个让你把手机放下、不用动脑的声音入口**。**全平台免费公益发布，不设付费墙、不加广告、不收集数据。**
+
+> **v1.3.3**：根地址 `https://joge11791-web.github.io/sleep-companion/` 直达试听页，试听页二维码、分享链接同步改为根短链（旧 `/invite/` 仍有效）；市场包补入 `invite/index.html` 并加预检断言，避免包内根页 404；安卓离线 APK 改由 GitHub Actions 自动构建发布。
 
 > **v1.3.2**：温暖系三集补混 AI 原创背景乐（《暖灯小屋》软钢琴暖 pad、《炉火边》钢琴+大提琴、《晚风还暖》木吉他指弹），垫在人声下方并随末段递减同步淡出；`teaser_lamp.mp3` 同步重剪。六个故事、九个正式音频均按同一验收口径重导，内容定版不新增剧集。
 

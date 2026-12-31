@@ -666,6 +666,25 @@ class TestAgentAndWeb(unittest.TestCase):
         with open(os.path.join(root, "invite", "index.html"), encoding="utf-8") as f:
             self.assertIn("var ONLINE_SRCS = [", f.read())
 
+    def test_package_landing_page_targets_are_packed(self):
+        """根 index.html 的跳转目标与页面里的本地链接都必须随包发出，避免包内点击 404。"""
+        import re
+        import sys
+
+        root = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
+        sys.path.insert(0, os.path.join(root, "scripts"))
+        import build_dist
+
+        with open(os.path.join(root, "index.html"), encoding="utf-8") as f:
+            landing = f.read()
+        m = re.search(r'url=\./([^"\']+)', landing)
+        self.assertIsNotNone(m, "根 index.html 应有 meta refresh 跳转目标")
+        target = m.group(1).rstrip("/") + "/index.html"
+        self.assertIn(target, build_dist.MARKET_FILES, f"根页跳转到 {target}，但打包清单里没有")
+        for href in sorted(set(re.findall(r'href="\./([^"]+)"', landing))):
+            self.assertIn(href.rstrip("/") + ("/index.html" if "." not in href.split("/")[-1] else ""),
+                          build_dist.MARKET_FILES, f"根页链接 {href} 不在打包清单里")
+
 
 if __name__ == "__main__":
     unittest.main()

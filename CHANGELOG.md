@@ -1,5 +1,14 @@
 # 更新日志
 
+## v1.3.3 · 根短链直达试听页、打包补全与安卓 APK 自动构建（2026-12-31）
+
+- **入口路径优化**：根地址 <https://joge11791-web.github.io/sleep-companion/> 由跳播放器改为**直达试听页**（`./invite/`），页内保留「直接进播放器」链接；试听页 `og:url`、「复制试听链接」、四张邀请海报二维码同步改为根短链；旧链接 `/invite/` 继续有效，已发出的码不受影响。
+- **打包修复**：市场轻量包此前含根 `index.html`（已跳 `./invite/`）却不含 `invite/index.html`，解压后点根页会 404；现已将 `invite/index.html` 纳入市场包与离线包，`scripts/build_dist.py` 预检新增「根页跳转目标必须在包内」断言，单测同步新增回归断言。
+- **安卓离线 APK 自动构建**：`.github/workflows/build-android.yml` 入库，版本号从 `app/package.json` 动态读取并与 `build.gradle` 的 `versionName` 校验一致，产出 `sleep-companion-android-<版本>.apk` 与 `.sha256`，自动发布 `v<版本>-android` Release（无需联网，十个音频内置）。
+- **文档修正**：v1.3.0 条目里「二维码地址保持不变」一句已失效（二维码已换根短链）；安装说明改为「debug 签名直装包，若提示签名不一致先卸载旧版再装」，不再承诺覆盖安装必成。
+
+---
+
 ## v1.3.2 · 温暖系三集补混原创背景乐（2026-12-30）
 
 内容修订，不新增剧集、不改页面逻辑：豆包重做温暖系三集成片，补入 AI 原创纯音乐垫底。

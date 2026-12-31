@@ -2,12 +2,12 @@
 
 [![Try it live](https://img.shields.io/badge/try%20live-GitHub%20Pages-42617d)](https://joge11791-web.github.io/sleep-companion/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-7f9fc4)](LICENSE)
-[![Version](https://img.shields.io/badge/version-1.3.2-42617d)](CHANGELOG.md)
+[![Version](https://img.shields.io/badge/version-1.3.3-42617d)](CHANGELOG.md)
 
 👉 **[Try it live](https://joge11791-web.github.io/sleep-companion/)** · [简体中文](README.md) · [Install guide](INSTALL.md) · [Changelog](CHANGELOG.md)
 
 **Get it**
-- **Android**: download the offline APK from the [v1.3.2-android release](https://github.com/joge11791-web/sleep-companion/releases/tag/v1.3.2-android). All ten audio files are bundled; no network needed.
+- **Android**: download the offline APK from the [v1.3.3-android release](https://github.com/joge11791-web/sleep-companion/releases/tag/v1.3.3-android). All ten audio files are bundled; no network needed.
 - **iPhone**: open the [invite page](https://joge11791-web.github.io/sleep-companion/invite/) in Safari, then tap "Share → Add to Home Screen" to launch it like an app.
 
 ![Sleep Companion](assets/sleep-companion-cover.png)
@@ -15,6 +15,8 @@
 One tap. One episode. Then it goes quiet on its own.
 
 A bedtime wind-down **Skill + web player** for **adults 18+** (AI-synthesized voice). The core idea is not "an AI that chats all night" — it is **a sound entrance that helps you put the phone down without thinking**. **Free public welfare on every platform — no paywall, no ads, no data collection.**
+
+> **v1.3.3**: the root URL `https://joge11791-web.github.io/sleep-companion/` now opens the invite page directly, and the poster QR codes and share links use that short link (the old `/invite/` still works); the market package now ships `invite/index.html` with a preflight assertion so the root page cannot 404; the Android offline APK is built and released automatically by GitHub Actions.
 
 > **v1.3.2**: the three warm episodes now carry original AI-generated background music (soft piano + warm pad for *Warm Lamp Cottage*, piano + cello for *By the Hearth*, fingerstyle acoustic guitar for *Warm Evening Breeze*), ducked under the voice and fading with the closing curve; the 40-second warm preview was re-cut from the new master. All six stories and nine official audio files were re-exported to the same acceptance spec — no new episodes added.
 

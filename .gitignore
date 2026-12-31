@@ -20,3 +20,6 @@ app/node_modules/
 app/www/
 *.apk
 *.sha256
+
+# 推广物料（图卡/文案/打包 zip 体积大，仅留本机）
+推广/

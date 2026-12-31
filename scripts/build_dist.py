@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""打分发包（v1.3.2）。用法：python scripts/build_dist.py
+"""打分发包（v1.3.3）。用法：python scripts/build_dist.py
 
 - dist/sleep-companion-skill.zip                     通用版，根目录直接是 SKILL.md
 - dist/sleep-companion-skill-workbuddy.zip            WorkBuddy 上架版（市场必填字段）
@@ -33,6 +33,7 @@ MARKET_FILES = [
     "audio/README.md",
     "audio/manifest.json",
     "index.html",
+    "invite/index.html",
     "references/01_人群与今晚声音.md",
     "references/02_陪伴期.md",
     "references/03_降速期.md",
@@ -149,6 +150,11 @@ def preflight(name: str, prefix: str = "", market: bool = True) -> None:
         assert not deep, f"{name} 超过两级目录：{deep}"
         noext = [r for r in rels if not os.path.splitext(os.path.basename(r))[1]]
         assert not noext, f"{name} 含无扩展名文件：{noext}"
+        landing = zf.read(prefix + "index.html").decode("utf-8")
+        m = re.search(r'url=\./([^"\']+)', landing)
+        if m:
+            target = m.group(1).rstrip("/") + "/index.html"
+            assert prefix + target in names, f"{name} 根 index.html 跳转到 {target}，但包内缺这个文件"
         skill = zf.read(prefix + "SKILL.md").decode("utf-8")
         fm = skill.split("---", 2)[1] if skill.startswith("---") else ""
         fields = {}
