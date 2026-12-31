@@ -17,6 +17,12 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-512.png">
 <link rel="apple-touch-icon" href="icon-512.png">
+<link rel="preload" as="image" href="bg/bg-rain.webp">
+<link rel="preload" as="image" href="bg/bg-ferry.webp">
+<link rel="preload" as="image" href="bg/bg-shop.webp">
+<link rel="preload" as="image" href="bg/bg-lamp.webp">
+<link rel="preload" as="image" href="bg/bg-hearth.webp">
+<link rel="preload" as="image" href="bg/bg-warmbreeze.webp">
 <title>睡前陪伴 · 今晚一集</title>
 <style>
   :root {
@@ -31,7 +37,21 @@
     color: var(--text); font: 15px/1.7 -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif;
     display: flex; justify-content: center; min-height: 100vh; padding: 22px 18px 34px;
   }
-  .wrap { width: 100%; max-width: 440px; display: flex; flex-direction: column; min-height: calc(100vh - 56px); }
+  /* 每集背景图：独立伪元素铺层，不用负 z-index（iOS Safari 层叠更稳），底色与轻暗罩兜底 */
+  body::before {
+    content: ""; position: fixed; inset: 0; z-index: 0; pointer-events: none;
+    --bg-img: url("bg/bg-rain.webp");
+    background:
+      linear-gradient(180deg, rgba(13,15,20,.28), rgba(13,15,20,.08) 26%, rgba(13,15,20,.14) 62%, rgba(13,15,20,.38)),
+      var(--bg-img) center 20% / cover no-repeat,
+      var(--bg);
+  }
+  body[data-story="ferry"]::before      { --bg-img: url("bg/bg-ferry.webp"); }
+  body[data-story="shop"]::before       { --bg-img: url("bg/bg-shop.webp"); }
+  body[data-story="lamp"]::before       { --bg-img: url("bg/bg-lamp.webp"); }
+  body[data-story="hearth"]::before     { --bg-img: url("bg/bg-hearth.webp"); }
+  body[data-story="warmbreeze"]::before { --bg-img: url("bg/bg-warmbreeze.webp"); }
+  .wrap { position: relative; z-index: 1; width: 100%; max-width: 440px; display: flex; flex-direction: column; min-height: calc(100vh - 56px); }
   header { display: flex; justify-content: space-between; align-items: baseline; color: var(--muted); font-size: 12px; }
   .brand { letter-spacing: .18em; color: var(--text); font-size: 13px; }
   .stage { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 26px 0 18px; }
@@ -179,6 +199,8 @@
   function isWarm() { return !!(story().warm); }
   // 等待提示与「只想听雨声」入口按故事系列走，暖灯系不承诺也不切到雨声
   function syncStoryCopy() {
+    // 同步每集背景图；防御式写法以兼容无 DOM body 的测试桩
+    if (document.body && document.body.dataset) document.body.dataset.story = story().id;
     var warm = isWarm();
     var note = $("waitNote");
     if (note) note.textContent = warm ? "声音还没到时，留一盏灯陪你等一下。" : "声音还没到时，会先下一场小雨陪着你。";

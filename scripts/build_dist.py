@@ -47,6 +47,12 @@ MARKET_FILES = [
     "web/safety_rules.js",
     "web/icon-512.png",
     "web/manifest.webmanifest",
+    "web/bg/bg-rain.webp",
+    "web/bg/bg-ferry.webp",
+    "web/bg/bg-shop.webp",
+    "web/bg/bg-lamp.webp",
+    "web/bg/bg-hearth.webp",
+    "web/bg/bg-warmbreeze.webp",
 ]
 
 # 离线完整包 / 仓库交付：额外保留剧本、构建脚本、测试与元数据
