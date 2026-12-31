@@ -82,7 +82,7 @@ public class MainActivity extends BridgeActivity {
     }
 
     @Override
-    protected void onDestroy() {
+    public void onDestroy() {
         ForegroundPlaybackService.stop(this);
         super.onDestroy();
     }
