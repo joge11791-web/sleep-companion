@@ -8,7 +8,7 @@
 👉 **[立即在线试玩](https://joge11791-web.github.io/sleep-companion/)** · **[下载安卓 APK](https://joge11791-web.github.io/sleep-companion/download/)** · [English](README.en.md) · [安装指南](INSTALL.md) · [更新日志](CHANGELOG.md)
 
 **获取方式**
-- **安卓**：在[同源下载页](https://joge11791-web.github.io/sleep-companion/download/)选「完整离线版」（62.51 MB，十段音频全内置，无需联网）或「轻量尝鲜版」（16.18 MB，内置第 1 集与兜底短雨声；其余联网流式播放、**不缓存到手机、不能补下载离线包**，想离线请装完整版）；也可从 [v1.3.13-android Release](https://github.com/joge11791-web/sleep-companion/releases/tag/v1.3.13-android) 下载。
+- **安卓**：在[同源下载页](https://joge11791-web.github.io/sleep-companion/download/)选「完整离线版」（60.67 MB，十段音频全内置，无需联网）或「轻量尝鲜版」（14.34 MB，内置第 1 集与兜底短雨声；其余联网流式播放、**不缓存到手机、不能补下载离线包**，想离线请装完整版）；也可从 [v1.3.13-android Release](https://github.com/joge11791-web/sleep-companion/releases/tag/v1.3.13-android) 下载。
 - **iPhone**：用 Safari 打开[邀请页](https://joge11791-web.github.io/sleep-companion/invite/)，点「分享 → 添加到主屏幕」，即可像 App 一样从桌面点开。
 
 ![睡前陪伴](assets/sleep-companion-cover.png)
