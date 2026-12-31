@@ -45,6 +45,15 @@ def main() -> int:
         if count != 1:
             print(f"下载页未找到唯一的 {ident}", file=sys.stderr)
             return 1
+    offline_url = "https://github.com/joge11791-web/sleep-companion/releases/tag/" + v + "-android"
+    html, count = re.subn(
+        r"(<a class=\"link\" id=\"offlineReleaseLink\" href=\")[^<]*?(\"[^>]*>离线完整包</a>)",
+        lambda m: m.group(1) + offline_url + m.group(2),
+        html,
+    )
+    if count != 1:
+        print("下载页未找到唯一的 offlineReleaseLink", file=sys.stderr)
+        return 1
     with open(PAGE, "w", encoding="utf-8", newline="\n") as f:
         f.write(html)
     print(f"下载页已同步：{v} / full {sha[:12]}… / lite {lite_sha[:12]}…")

@@ -23,6 +23,9 @@ app/www/
 # 同源下载页直链 APK 是 Pages 发布资产，需随仓库提供
 !download/sleep-companion-android.apk
 !download/sleep-companion-android-lite.apk
+# 同源 Skill 分发包（体积小，供用户下载装进自己的 agent）
+!download/sleep-companion-skill.zip
+!download/sleep-companion-skill-workbuddy.zip
 
 # 推广物料（图卡/文案/打包 zip 体积大，仅留本机）
 推广/
