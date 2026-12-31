@@ -4,8 +4,7 @@
   "webDir": "www",
   "androidScheme": "https",
   "server": {
-    "androidScheme": "https",
-    "allowNavigation": ["joge11791-web.github.io"]
+    "androidScheme": "https"
   },
   "plugins": {
     "SplashScreen": {

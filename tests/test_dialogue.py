@@ -2,7 +2,9 @@
 
 from __future__ import annotations
 
+import json
 import os
+import re
 import sys
 import unittest
 
@@ -835,6 +837,31 @@ class TestAgentAndWeb(unittest.TestCase):
             self.assertIn(token, java, f"安卓文件选择器缺少 SAF 实现：{token}")
         self.assertIn('accept="audio/*"', html)
         self.assertNotIn("READ_MEDIA_AUDIO", java, "仅本次内存播放，不应申请媒体存储权限")
+
+    def test_android_external_links_use_public_origin(self):
+        """App 内相对外链会解析到 https://localhost/download/ 并 404，公网页面必须用绝对地址并交给系统浏览器。"""
+        root = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
+        with open(os.path.join(root, "app", "capacitor.config.json"), encoding="utf-8") as f:
+            cap = json.load(f)
+        self.assertNotIn(
+            "joge11791-web.github.io",
+            (cap.get("server") or {}).get("allowNavigation", []),
+            "公网域名不能留在 allowNavigation，否则 Capacitor 会在 WebView 内打开下载页",
+        )
+        with open(os.path.join(root, "app", "android", "app", "src", "main", "assets",
+                               "capacitor.config.json"), encoding="utf-8") as f:
+            embedded = json.load(f)
+        self.assertNotIn("joge11791-web.github.io", (embedded.get("server") or {}).get("allowNavigation", []))
+        for rel in ("web/index.html", "web/feedback.html"):
+            with open(os.path.join(root, rel), encoding="utf-8") as f:
+                html = f.read()
+            self.assertNotIn('href="../download/', html, f"{rel} 仍有相对下载链接，App 内会落到 localhost")
+        with open(os.path.join(root, "web", "index.html"), encoding="utf-8") as f:
+            html = f.read()
+        public_hrefs = re.findall(r'data-public="([^"]+)"', html)
+        self.assertGreaterEqual(len(public_hrefs), 5)
+        for url in public_hrefs:
+            self.assertTrue(url.startswith("https://"), f"公网外链必须是绝对 https 地址：{url}")
 
 
 if __name__ == "__main__":

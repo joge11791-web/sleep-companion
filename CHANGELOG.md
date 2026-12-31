@@ -1,5 +1,12 @@
 # 更新日志
 
+## v1.3.9 · 修复 App 内更新通道点不开（2026-12-31）
+
+- 真机反馈：App 内点「下载最新版 APK」报 `https://localhost/download/web/index.html` 无法加载。根因是 App 内地址为 `https://localhost/web/index.html`，相对链接 `../download/` 落到本地不存在的 `/download/`，再被根跳转页拼成错误路径。
+- 从 `capacitor.config.json` 移除 `allowNavigation` 中的 `joge11791-web.github.io`，由 Capacitor 的 `launchIntent` 自动把公网外链交给系统浏览器打开。
+- `web/index.html` 与 `web/feedback.html` 中指向下载页的链接全部改为绝对公网地址，并标记 `data-public`；网页版与微信内同域跳转行为不变，App 内不再落到 localhost。
+- 加回归单测防止相对下载链接回潮；双包与 Skill 包同步升版。
+
 ## v1.3.8 · 修复安卓本地音频文件选择器（2026-12-31）
 
 - 真机反馈「导入自己的音频」能打开文件管理器但点文件不选：Capacitor 默认的 `ACTION_GET_CONTENT` 在部分国产 ROM 上只进入分类浏览、点文件只预览不回传结果。

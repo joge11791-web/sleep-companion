@@ -51,6 +51,15 @@ function main() {
     "utf8"
   );
 
+  // CI 只跑 npm run sync，不跑 npx cap sync；原生配置需一并同步到 assets，
+  // 否则 allowNavigation 等项会停留在旧值，导致 App 内公网链接打不开
+  const capConfig = path.join(__dirname, "..", "capacitor.config.json");
+  const capAssets = path.join(__dirname, "..", "android", "app", "src", "main", "assets", "capacitor.config.json");
+  if (fs.existsSync(capConfig)) {
+    fs.mkdirSync(path.dirname(capAssets), { recursive: true });
+    fs.copyFileSync(capConfig, capAssets);
+  }
+
   const expected = [
     "story_rain.mp3", "story_ferry.mp3", "story_shop.mp3",
     "story_lamp.mp3", "story_hearth.mp3", "story_warmbreeze.mp3",
