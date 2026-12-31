@@ -1,0 +1,85 @@
+name: Build Android offline APK
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - "app/**"
+      - "web/**"
+      - "invite/**"
+      - "audio/**"
+      - "assets/**"
+      - ".github/workflows/build-android.yml"
+      - ".github/release_android_notes.md"
+
+permissions:
+  contents: write
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - uses: android-actions/setup-android@v3
+
+      - name: Accept Android SDK licenses
+        run: yes | sdkmanager --licenses >/dev/null
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: app/package-lock.json
+
+      - name: Install Capacitor
+        working-directory: app
+        run: npm ci --no-audit --no-fund
+
+      - name: Sync offline web and audio
+        working-directory: app
+        run: npm run sync
+
+      - name: Build APK
+        working-directory: app/android
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleDebug --no-daemon
+
+      - name: Stage APK and checksum
+        id: stage
+        run: |
+          VERSION=$(node -p "require('./app/package.json').version")
+          GRADLE_VERSION=$(grep -m1 'versionName' app/android/app/build.gradle | sed -E 's/.*"([^"]+)".*/\1/')
+          if [ "$VERSION" != "$GRADLE_VERSION" ]; then
+            echo "app/package.json ($VERSION) 与 build.gradle versionName ($GRADLE_VERSION) 不一致" >&2
+            exit 1
+          fi
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+          mkdir -p dist
+          APK="sleep-companion-android-${VERSION}.apk"
+          cp app/android/app/build/outputs/apk/debug/app-debug.apk "dist/$APK"
+          (cd dist && sha256sum "$APK" > "$APK.sha256" && cat "$APK.sha256")
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: sleep-companion-android-${{ steps.stage.outputs.version }}
+          path: |
+            dist/sleep-companion-android-${{ steps.stage.outputs.version }}.apk
+            dist/sleep-companion-android-${{ steps.stage.outputs.version }}.sha256
+
+      - uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v${{ steps.stage.outputs.version }}-android
+          name: "v${{ steps.stage.outputs.version }}-android · 安卓离线 App（APK 直装包）"
+          body_path: .github/release_android_notes.md
+          overwrite_files: true
+          files: |
+            dist/sleep-companion-android-${{ steps.stage.outputs.version }}.apk
+            dist/sleep-companion-android-${{ steps.stage.outputs.version }}.sha256
