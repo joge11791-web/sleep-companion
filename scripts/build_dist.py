@@ -44,6 +44,7 @@ MARKET_FILES = [
     "scripts/safety_check.py",
     "scripts/state_machine.py",
     "web/index.html",
+    "web/feedback.html",
     "web/safety_rules.js",
     "web/icon-512.png",
     "web/manifest.webmanifest",
