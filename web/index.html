@@ -124,7 +124,7 @@
   .aux { display: flex; justify-content: center; gap: 22px; padding: 8px 0 14px; }
   .link {
     background: none; border: none; padding: 6px 2px; color: var(--muted); font: inherit; font-size: 12.5px;
-    cursor: pointer; border-bottom: 1px dotted #3a4354;
+    cursor: pointer; border-bottom: 1px dotted #3a4354; text-decoration: none;
   }
   .link:hover { color: var(--text); }
   .link:disabled { opacity: .4; cursor: default; }
@@ -147,7 +147,9 @@
   }
   .notice.danger { border-color: var(--danger); background: #271c1e; color: #efd8d8; }
   .hidden { display: none !important; }
-  .aux-more { gap: 22px; padding-top: 2px; padding-bottom: 10px; }
+  .aux-more { gap: 18px; padding-top: 2px; padding-bottom: 10px; flex-wrap: wrap; }
+  .share-tip { color: var(--accent); font-size: 11.5px; text-align: center; margin: 0 0 8px; }
+  .share-tip:empty { display: none; }
   .info-card {
     background: rgba(21,25,34,.72); border: 1px solid var(--line); border-radius: 12px;
     padding: 12px 14px; margin: 0 0 12px; font-size: 12.5px; color: var(--muted); line-height: 1.8;
@@ -196,14 +198,18 @@
   <div class="notice danger hidden" id="referral"></div>
 
   <div class="aux aux-more">
+    <button class="link" id="shareBtn" type="button">分享给朋友</button>
     <button class="link" id="aboutToggle" type="button" aria-expanded="false" aria-controls="aboutCard">关于作者</button>
     <button class="link" id="updateToggle" type="button" aria-expanded="false" aria-controls="updateCard">更新通道</button>
+    <a class="link" href="../download/">下载安卓 App</a>
   </div>
+  <div class="share-tip" id="shareTip" role="status" aria-live="polite"></div>
 
   <div class="info-card hidden" id="aboutCard">
     <div class="info-title">关于作者</div>
     <p>作者：Feng。这座雨夜客栈、这几盏灯，是想给睡不踏实的夜晚留一点安静的陪伴。</p>
     <p>声音由 AI 合成，对话不保存、不建档案，播完自动停。</p>
+    <p><a class="info-link" href="https://github.com/joge11791-web/sleep-companion/issues" target="_blank" rel="noopener">说说你的感受 / 遇到问题</a> · <a class="info-link" href="../download/">下载安卓 App</a></p>
   </div>
 
   <div class="info-card hidden" id="updateCard">
@@ -215,7 +221,8 @@
   <div class="foot">
     声音约 20 分钟，播完自动停；不保存对话，不建档案。<br>
     <span id="waitNote">声音还没到时，会先下一场小雨陪着你。</span><br>
-    iPhone 建议用 Safari 打开，点「分享 → 添加到主屏幕」，像 App 一样从桌面点开。
+    iPhone 建议用 Safari 打开，点「分享 → 添加到主屏幕」，像 App 一样从桌面点开。<br>
+    <a class="info-link" href="https://github.com/joge11791-web/sleep-companion/issues" target="_blank" rel="noopener">说说你今晚的感受 / 遇到问题</a>
   </div>
 </main>
 
@@ -905,6 +912,52 @@
   }
   bindInfoCard("aboutToggle", "aboutCard", "updateCard", "updateToggle");
   bindInfoCard("updateToggle", "updateCard", "aboutCard", "aboutToggle");
+
+  // 分享给朋友：优先系统分享，降级复制定稿文案；纯前端、不联网、不写本地存储
+  var SHARE_TEXT = "我最近睡前在听这个：今晚一集，免费无广告的睡前故事，六集随便挑。手机直接听：https://joge11791-web.github.io/sleep-companion/";
+  function showShareTip(msg) {
+    var tip = $("shareTip");
+    if (tip) tip.textContent = msg;
+  }
+  function copyPlain(text) {
+    try {
+      var ta = document.createElement("textarea");
+      ta.value = text;
+      ta.setAttribute("readonly", "");
+      ta.style.cssText = "position:fixed;top:-9999px;opacity:0";
+      document.body.appendChild(ta);
+      ta.select();
+      var ok = document.execCommand && document.execCommand("copy");
+      document.body.removeChild(ta);
+      showShareTip(ok ? "已复制，去粘贴给朋友吧" : "复制没成功，请手动复制短链");
+    } catch (e) {
+      showShareTip("复制没成功，请手动复制短链");
+    }
+  }
+  function shareFriend() {
+    try {
+      if (navigator.share) {
+        navigator.share({ title: "睡前陪伴 · 今晚一集", text: SHARE_TEXT }).then(function () {
+          showShareTip("");
+        }).catch(function (e) {
+          if (e && e.name === "AbortError") return;
+          copyPlain(SHARE_TEXT);
+        });
+        return;
+      }
+    } catch (e) {}
+    try {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(SHARE_TEXT).then(function () {
+          showShareTip("已复制，去粘贴给朋友吧");
+        }, function () { copyPlain(SHARE_TEXT); });
+        return;
+      }
+    } catch (e) {}
+    copyPlain(SHARE_TEXT);
+  }
+  var shareBtn = $("shareBtn");
+  if (shareBtn) shareBtn.addEventListener("click", shareFriend);
 
   Player.addEventListener("ended", function () {
     if (s.ambient || s.usingFallback) return;

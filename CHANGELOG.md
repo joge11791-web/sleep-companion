@@ -6,6 +6,9 @@
 - **打包修复**：市场轻量包此前含根 `index.html`（已跳 `./invite/`）却不含 `invite/index.html`，解压后点根页会 404；现已将 `invite/index.html` 纳入市场包与离线包，`scripts/build_dist.py` 预检新增「根页跳转目标必须在包内」断言，单测同步新增回归断言。
 - **安卓离线 APK 自动构建**：`.github/workflows/build-android.yml` 入库，版本号从 `app/package.json` 动态读取并与 `build.gradle` 的 `versionName` 校验一致，产出 `sleep-companion-android-<版本>.apk` 与 `.sha256`，自动发布 `v<版本>-android` Release（无需联网，十个音频内置）。
 - **文档修正**：v1.3.0 条目里「二维码地址保持不变」一句已失效（二维码已换根短链）；安装说明改为「debug 签名直装包，若提示签名不一致先卸载旧版再装」，不再承诺覆盖安装必成。
+- **每集背景与轻动态**：六张暗调 WebP 按集切换，叠加纯 CSS 氛围层（雨夜三集极淡落雨、温暖三集灯火缓慢呼吸，中心按钮区避让，尊重系统减弱动态），打包白名单与 APP 内嵌资源同步补全。
+- **关于作者 / 更新通道**：底部新增两处折叠卡片，署名 Feng，展示当前版本与发布、更新日志入口；不写本地存储、不请求第三方。
+- **推广承接三件套**：新增同源下载页 `download/`（同源 APK 直链、安装三步、iPhone 加主屏教程、SHA256），Actions 发版自动同步同源 APK 与下载页版本/校验值；播放器与 APP 内新增「分享给朋友」（系统分享或复制定稿文案）和 GitHub Issues 反馈入口（含 bug、想听什么故事两个模板）。
 
 ---
 

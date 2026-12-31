@@ -74,6 +74,21 @@ jobs:
           cp app/android/app/build/outputs/apk/debug/app-debug.apk "dist/$APK"
           (cd dist && sha256sum "$APK" > "$APK.sha256" && cat "$APK.sha256")
 
+      - name: Publish same-origin Pages APK
+        run: |
+          VERSION="${{ steps.stage.outputs.version }}"
+          APK="sleep-companion-android-${VERSION}.apk"
+          cp "dist/$APK" download/sleep-companion-android.apk
+          SHA=$(awk '{print $1}' "dist/$APK.sha256")
+          python3 scripts/update_download_page.py "$VERSION" "$SHA"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          if ! git diff --quiet -- download/; then
+            git add download/
+            git commit -m "chore: 同步同源下载页 APK v${VERSION}"
+            git push origin HEAD:main
+          fi
+
       - uses: actions/upload-artifact@v4
         with:
           name: sleep-companion-android-${{ steps.stage.outputs.version }}
