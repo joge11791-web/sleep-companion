@@ -37,7 +37,7 @@ def main() -> int:
     lite_mb = os.path.getsize(os.path.join(ROOT, "download/sleep-companion-android-lite.apk")) / 1_000_000
     for label, mb in (("下载完整离线版（", full_mb), ("下载轻量尝鲜版（", lite_mb)):
         html, count = re.subn(
-            r"(" + re.escape(label) + r")[0-9.]+ MB",
+            r"(" + re.escape(label) + r"约?\s*)[0-9.]+ MB",
             lambda m, value=mb: m.group(1) + f"{value:.2f} MB",
             html,
         )
