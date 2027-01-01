@@ -1,0 +1,32 @@
+name: Diagnose release signing secrets (one-time)
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  diag:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/setup-java@cf277c60eb25467037889841efdb72551f06f6c3 # v4
+        with:
+          distribution: temurin
+          java-version: "21"
+      - name: Check secrets against keystore
+        env:
+          KS_B64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          STORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          printf '%s' "$KS_B64" | base64 -d > /tmp/check.jks
+          echo "jks_bytes=$(stat -c%s /tmp/check.jks) store_len=${#STORE_PASSWORD} key_len=${#KEY_PASSWORD} alias=$KEY_ALIAS"
+          if keytool -list -keystore /tmp/check.jks -storepass "$STORE_PASSWORD" >/dev/null 2>&1; then
+            echo "storepass=OK"
+          else
+            echo "storepass=BAD"
+          fi
+          if keytool -list -keystore /tmp/check.jks -storepass "$STORE_PASSWORD" -alias "$KEY_ALIAS" -keypass "$KEY_PASSWORD" >/dev/null 2>&1; then
+            echo "keypass=OK"
+          else
+            echo "keypass=BAD"
+          fi
