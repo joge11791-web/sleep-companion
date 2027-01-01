@@ -32,6 +32,18 @@ def main() -> int:
 
     with open(PAGE, encoding="utf-8") as f:
         html = f.read()
+    # release 包不带调试信息，体积与 debug 包不同；按实际 APK 大小同步下载页标称体积
+    full_mb = os.path.getsize(os.path.join(ROOT, "download/sleep-companion-android.apk")) / 1_000_000
+    lite_mb = os.path.getsize(os.path.join(ROOT, "download/sleep-companion-android-lite.apk")) / 1_000_000
+    for label, mb in (("下载完整离线版（", full_mb), ("下载轻量尝鲜版（", lite_mb)):
+        html, count = re.subn(
+            r"(" + re.escape(label) + r")[0-9.]+ MB",
+            lambda m, value=mb: m.group(1) + f"{value:.2f} MB",
+            html,
+        )
+        if count != 1:
+            print(f"下载页未找到唯一的 {label} 体积标注", file=sys.stderr)
+            return 1
     v = "v" + version
     for tag, ident, value in (
         ("span", "apkVersionBtn", v),
