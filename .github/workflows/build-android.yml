@@ -171,14 +171,16 @@ jobs:
           VERSION="${{ steps.stage.outputs.version }}"
           FULL="dist/sleep-companion-android-${VERSION}.apk"
           LITE="dist/sleep-companion-android-${VERSION}-lite.apk"
-          for pair in "$FULL|download/sleep-companion-android.apk" "$LITE|download/sleep-companion-android-lite.apk"; do
-            CUR="${pair%%|*}"; PREV="${pair##*|}"
+          # 完整包 8 MB 预算：v1.3.14 内置英文首集《Rain on the Window》（约 6.9 MB）；
+          # 轻量包仍按 0.2 MB 收紧，避免误把大音频打进去
+          for pair in "$FULL|download/sleep-companion-android.apk|8000000" "$LITE|download/sleep-companion-android-lite.apk|200000"; do
+            CUR="${pair%%|*}"; REST="${pair#*|}"; PREV="${REST%%|*}"; BUDGET="${REST##*|}"
             [ -f "$PREV" ] || continue
             NOW=$(stat -c%s "$CUR"); OLD=$(stat -c%s "$PREV")
-            LIMIT=$((OLD + 200000))
-            echo "$CUR: now=$NOW prev=$OLD limit=$LIMIT"
+            LIMIT=$((OLD + BUDGET))
+            echo "$CUR: now=$NOW prev=$OLD limit=$LIMIT (budget=$BUDGET)"
             if [ "$NOW" -gt "$LIMIT" ]; then
-              echo "APK 体积比上一版增长超过 0.2 MB，请压缩资源后再发版" >&2
+              echo "APK 体积比上一版增长超过预算 $BUDGET 字节，请压缩资源后再发版" >&2
               exit 1
             fi
           done

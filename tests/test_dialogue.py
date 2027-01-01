@@ -510,7 +510,7 @@ class TestAgentAndWeb(unittest.TestCase):
         self.assertNotIn("sessionStorage", html)
         self.assertNotIn("data-mode", html)
         # 安全加固：分享口径与远程目录时长校验
-        self.assertIn("六集随便挑", html)
+        self.assertIn("七集随便挑", html)
         self.assertNotIn("好几集随便挑", html)
         self.assertIn("dur <= 0 || dur > 86400", html)
 
@@ -747,7 +747,7 @@ class TestAgentAndWeb(unittest.TestCase):
             self.assertIn("liteApkSha", f.read())
 
     def test_incremental_voice_pack(self):
-        """增量语音包契约：目录、背景复用、AI 标识、不进 APK、CI 闸门与英文安全口径齐全。"""
+        """七集内置（含英文首集）与增量目录契约：背景复用、AI 标识、APK 内置/排除、CI 闸门与英文安全口径齐全。"""
         import json
         import re
         import sys
@@ -767,16 +767,31 @@ class TestAgentAndWeb(unittest.TestCase):
         sync_js = read("app/scripts/sync_assets.js")
         wf = read(".github/workflows/build-android.yml")
 
-        builtin_ids = {item["id"] for item in manifest["stories"]}
+        builtin = manifest["stories"]
+        builtin_ids = {item["id"] for item in builtin}
         builtin_bgs = {"rain", "ferry", "shop", "lamp", "hearth", "warmbreeze"}
+        self.assertEqual(len(builtin), 7, "完整离线包应内置七集")
+        en = [st for st in builtin if st.get("lang") == "en"]
+        self.assertEqual(len(en), 1, "内置七集中应含一集英文故事")
+        self.assertEqual(en[0]["id"], "en_rain_window")
+        self.assertEqual(en[0]["file"], "story_en_rain_window.mp3")
+        for st in builtin:
+            path = os.path.join(root, "audio", st["file"])
+            self.assertTrue(os.path.isfile(path), f"内置音频不存在：{st['file']}")
+            with open(path, "rb") as f:
+                self.assertTrue(tag_audio.has_ai_label(f.read()), f"{st['file']} 缺少 AI 标识")
+        stories_js = re.search(r"var STORIES = \[.*?\];", html, re.S).group(0)
+        for st in builtin:
+            self.assertIn(st["file"], stories_js, f"页面内置 STORIES 缺少 {st['file']}")
+        self.assertIn('"en_rain_window"', stories_js, "英文首集应写进页面内置 STORIES")
+
         stories = catalog.get("stories", [])
-        self.assertTrue(stories, "增量目录不应为空")
-        self.assertTrue(any(st.get("lang") == "en" for st in stories), "至少应有一集英文故事")
+        self.assertIsInstance(stories, list, "catalog.json 应保留 stories 数组")
         for st in stories:
             for key in ("id", "title", "file", "dur", "lang", "bg"):
                 self.assertIn(key, st, f"增量条目缺少 {key}")
             self.assertNotIn(st["id"], builtin_ids, "增量 id 不得与内置集重复")
-            self.assertIn(st["bg"], builtin_bgs, "背景必须复用内置六张之一")
+            self.assertIn(st["bg"], builtin_bgs, "背景必须复用内置背景之一")
             self.assertRegex(st["file"], r"^story_[a-z0-9_]+\.mp3$")
             self.assertGreater(st["dur"], 0)
             path = os.path.join(root, "audio", st["file"])
@@ -787,8 +802,10 @@ class TestAgentAndWeb(unittest.TestCase):
         self.assertIn("var CATALOG_URL", html)
         self.assertIn("var CATALOG_BGS", html)
         self.assertIn("loadCatalog();", html)
-        self.assertIn("REMOTE_FILES", sync_js, "同步脚本必须排除增量 mp3 进 APK")
+        self.assertIn("REMOTE_FILES", sync_js, "同步脚本必须排除以后的增量 mp3 进 APK")
+        self.assertIn("story_en_rain_window.mp3", sync_js, "同步脚本必须把英文首集纳入完整包")
         self.assertIn("scripts/check_catalog.py", wf, "CI 应执行增量目录闸门")
+        self.assertIn("8000000", wf, "CI 体积预算应容许完整包内置英文约 6.9 MB")
         self.assertIn("audio/catalog.json", read("scripts/build_dist.py"), "市场/技能包应带目录")
         for token in ("EXPLICIT_RED_EN", "AMBIGUOUS_RED_EN", "GREY_EN", "REFERRAL_EN", "GREY_TEXT_EN"):
             self.assertIn(token, rules, f"英文安全规则缺少 {token}")

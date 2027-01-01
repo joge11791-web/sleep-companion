@@ -1,5 +1,12 @@
 # 更新日志
 
+## v1.3.14 · 「关于」页改版、英文首集内置七集（2027-01-01）
+
+- 底部「关于作者」改为「关于」：卡片写明当前版本号（v1.3.14）、作者 Feng，联系方式走「留言反馈 / 遇到问题」页与 GitHub Issues，不公开微信号与邮箱；「更新通道」同步到 v1.3.14 与七集口径，分享文案改为七集。
+- 英文首集《Rain on the Window》由 `audio/catalog.json` 增量在线收听转为内置第 7 集：写入 `audio/manifest.json` 与页面 `STORIES`，完整离线 APK 与离线完整 zip 均包含七集（十一段正式音频，约 6.9 MB 英文音轨在内）；轻量尝鲜版仍只内置第 1 集与兜底短雨声，其余联网流式播放的口径不变。
+- `audio/catalog.json` 的 `stories` 清空，保留增量目录机制供以后新增故事联网追加，不重复上架已内置英文集；`scripts/check_catalog.py` 支持空目录并校验与内置集不重复；`app/scripts/sync_assets.js` 将英文音轨纳入内置同步与预检。
+- CI `Enforce APK size budget` 调整为：完整包单次增量预算 8 MB（容纳内置英文音轨），轻量包仍保持 0.2 MB 收紧；单测、网页行为断言与 README / README.en / SKILL / 下载页 / Release 说明同步七集与版本一致性。
+
 ## v1.3.13 · 图标全矢量、首页做减法、Skill 口径收口（2026-12-31）
 
 - 响应「体积越来越大」反馈：新增 `scripts/app_icon_vector.py` 作为纯矢量「夜航月」单一源（108dp 视口、33dp 安全圆内的月牙/星点/山线路径与暖色渐变），生成 `drawable/ic_launcher_foreground.xml`（2,234 B）与 `drawable/splash.xml`（346 B）；删掉 5 密度 `ic_launcher_foreground.png` 与 11 张全屏 `splash.png`，图标与启动图资源由 1,662,535 B 降到 81,552 B（省 1.58 MB），旧设备 PNG 与市场/网页头像由同一组参数渲染，视觉不漂移。

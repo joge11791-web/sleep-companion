@@ -208,23 +208,24 @@
   <div class="more-menu hidden" id="moreMenu">
     <button class="link" id="importBtn" type="button">导入自己的音频</button>
     <button class="link" id="shareBtn" type="button">分享给朋友</button>
-    <button class="link" id="aboutToggle" type="button" aria-expanded="false" aria-controls="aboutCard">关于作者</button>
+    <button class="link" id="aboutToggle" type="button" aria-expanded="false" aria-controls="aboutCard">关于</button>
     <button class="link" id="updateToggle" type="button" aria-expanded="false" aria-controls="updateCard">更新通道</button>
   </div>
   <input type="file" id="importFile" accept="audio/*" class="hidden" />
   <div class="share-tip" id="shareTip" role="status" aria-live="polite"></div>
 
   <div class="info-card hidden" id="aboutCard">
-    <div class="info-title">关于作者</div>
-    <p>作者：Feng。这座雨夜客栈、这几盏灯，是想给睡不踏实的夜晚留一点安静的陪伴。</p>
+    <div class="info-title">关于</div>
+    <p>当前版本：v1.3.14　·　作者：Feng</p>
+    <p>这座雨夜客栈、这几盏灯，是想给睡不踏实的夜晚留一点安静的陪伴。</p>
     <p>声音由 AI 合成，对话不保存、不建档案，播完自动停。</p>
-    <p><a class="info-link" href="feedback.html">说说你的感受 / 遇到问题</a> · <a class="info-link" href="https://joge11791-web.github.io/sleep-companion/download/" data-public="https://joge11791-web.github.io/sleep-companion/download/">下载安卓 App</a></p>
-    <p><a class="info-link" href="https://joge11791-web.github.io/sleep-companion/download/#agent" data-public="https://joge11791-web.github.io/sleep-companion/download/#agent">也可以下载 Skill，装到自己的 AI Agent 里</a></p>
+    <p>联系方式：<a class="info-link" href="feedback.html">留言反馈 / 遇到问题</a> · <a class="info-link" href="https://github.com/joge11791-web/sleep-companion/issues" data-public="https://github.com/joge11791-web/sleep-companion/issues">GitHub Issues</a></p>
+    <p><a class="info-link" href="https://joge11791-web.github.io/sleep-companion/download/" data-public="https://joge11791-web.github.io/sleep-companion/download/">下载安卓 App</a> · <a class="info-link" href="https://joge11791-web.github.io/sleep-companion/download/#agent" data-public="https://joge11791-web.github.io/sleep-companion/download/#agent">下载 Skill，装到自己的 AI Agent 里</a></p>
   </div>
 
   <div class="info-card hidden" id="updateCard">
-    <div class="info-title">更新通道 · v1.3.13</div>
-    <p>网页版打开即最新；新故事联网自动出现，不用重装 App（离线时仍听内置六集）。</p>
+    <div class="info-title">更新通道 · v1.3.14</div>
+    <p>网页版打开即最新；内置七集（含英文《Rain on the Window》）离线可听，以后上新联网自动出现，不用重装 App。</p>
     <p class="hidden" id="catalogNote"></p>
     <p><a class="info-link" href="https://joge11791-web.github.io/sleep-companion/download/" data-public="https://joge11791-web.github.io/sleep-companion/download/">下载最新版 APK</a> · <a class="info-link" href="https://github.com/joge11791-web/sleep-companion/blob/main/CHANGELOG.md" data-public="https://github.com/joge11791-web/sleep-companion/blob/main/CHANGELOG.md">更新日志</a></p>
   </div>
@@ -246,17 +247,19 @@
   "use strict";
 
   // 多集时按数组顺序轮换；默认永远是第 1 集，不按日期自动换
+  // 内置七集（含英文第 7 集《Rain on the Window》），完整离线包全部带齐
   var STORIES = [
     { id: "rain", title: "雨夜客栈", src: "../audio/story_rain.mp3" },
     { id: "ferry", title: "雨夜渡船", src: "../audio/story_ferry.mp3" },
     { id: "shop", title: "雨夜书铺", src: "../audio/story_shop.mp3" },
     { id: "lamp", title: "暖灯小屋", src: "../audio/story_lamp.mp3", warm: true },
     { id: "hearth", title: "炉火边", src: "../audio/story_hearth.mp3", warm: true },
-    { id: "warmbreeze", title: "晚风还暖", src: "../audio/story_warmbreeze.mp3", warm: true }
+    { id: "warmbreeze", title: "晚风还暖", src: "../audio/story_warmbreeze.mp3", warm: true },
+    { id: "en_rain_window", title: "Rain on the Window", src: "../audio/story_en_rain_window.mp3", bg: "rain", lang: "en" }
   ];
   var BED = { title: "轻雨声", src: "../audio/bed_rain_long.mp3", loop: false };
   var BED_SHORT = { src: "../audio/bed_rain.mp3" };
-  // 增量语音包清单：只登记联网新增故事，内置六集仍固定在上面的 STORIES 里，保证离线可听
+  // 增量语音包清单：只登记以后联网新增的故事，内置七集固定在上面的 STORIES 里，保证离线可听
   var CATALOG_URL = "../audio/catalog.json";
   var CATALOG_ONLINE = "https://joge11791-web.github.io/sleep-companion/audio/catalog.json";
   var CATALOG_BGS = ["rain", "ferry", "shop", "lamp", "hearth", "warmbreeze"];
@@ -989,7 +992,7 @@
     });
   })();
 
-  // 关于作者 / 更新通道：互斥折叠，防御式兼容测试桩
+  // 关于 / 更新通道：互斥折叠，防御式兼容测试桩
   function bindInfoCard(toggleId, cardId, otherCardId, otherToggleId) {
     var btn = $(toggleId), card = $(cardId);
     if (!btn || !card) return;
@@ -1006,7 +1009,7 @@
   bindInfoCard("updateToggle", "updateCard", "aboutCard", "aboutToggle");
 
   // 分享给朋友：优先系统分享，降级复制定稿文案；纯前端、不联网、不写本地存储
-  var SHARE_TEXT = "我最近睡前在听这个：今晚一集，免费无广告的睡前故事，六集随便挑。手机直接听：https://joge11791-web.github.io/sleep-companion/";
+  var SHARE_TEXT = "我最近睡前在听这个：今晚一集，免费无广告的睡前故事，七集随便挑（含一集英文）。手机直接听：https://joge11791-web.github.io/sleep-companion/";
   function showShareTip(msg) {
     var tip = $("shareTip");
     if (tip) tip.textContent = msg;
@@ -1113,7 +1116,7 @@
     if (s.state === "playing" && s.ambient && !s.usingFallback) onBedFail();
   });
 
-  // ── 增量语音包：只读 catalog.json，新故事追加进「换一集」，不进 APK、不占安装包体积 ──
+  // ── 增量语音包：只读 catalog.json，以后的新故事追加进「换一集」，不进 APK、不占安装包体积 ──
   function mergeCatalog(data) {
     if (!data || !Array.isArray(data.stories)) return 0;
     var known = {};

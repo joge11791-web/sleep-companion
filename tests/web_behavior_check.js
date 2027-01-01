@@ -131,6 +131,8 @@ function runScenario(opts) {
   ];
   ids.forEach((id) => { elements[id] = makeNode(); });
   elements.moreMenu.classList.add("hidden");
+  elements.aboutCard.classList.add("hidden");
+  elements.updateCard.classList.add("hidden");
   elements.moreToggle.setAttribute("aria-expanded", "false");
   elements.importFile.files = [];
   elements.catalogNote.classList.add("hidden");
@@ -819,7 +821,7 @@ function checkCatalogMerge() {
   const catalog = {
     updated: "2026-12-31",
     stories: [
-      { id: "en_rain_window", title: "Rain on the Window", file: "story_en_rain_window.mp3",
+      { id: "en_moon_harbor", title: "Moon over the Harbor", file: "story_en_moon_harbor.mp3",
         dur: 1203, lang: "en", warm: false, bg: "rain" },
       { id: "rain", title: "重复内置", file: "story_dup.mp3", dur: 1200, bg: "rain" },
       { id: "bad_path", title: "非法路径", file: "story_../../evil.mp3", dur: 1200, bg: "rain" },
@@ -831,7 +833,7 @@ function checkCatalogMerge() {
   const titles = [];
   const srcs = [];
   const albums = [];
-  for (let i = 0; i < 6; i++) {
+  for (let i = 0; i < 7; i++) {
     r.elements.switchBtn.click();
     titles.push(r.elements.title.textContent);
     srcs.push(r.audios.player._attr);
@@ -841,11 +843,11 @@ function checkCatalogMerge() {
   r.send("I don't want to wake up tomorrow");
   const enReferral = r.elements.referral.textContent;
 
-  const deep = runScenario({ catalog, search: "?story=en_rain_window" });
+  const deep = runScenario({ catalog, search: "?story=en_moon_harbor" });
   const deepTitle = deep.elements.title.textContent;
   deep.elements.startBtn.click();
   return {
-    addedTitle: titles[5], addedSrc: srcs[5], addedAlbum: albums[5], bg,
+    addedTitle: titles[6], addedSrc: srcs[6], addedAlbum: albums[6], bg,
     enReferral, deepTitle, deepSrc: deep.audios.player._attr,
     note: r.elements.catalogNote.textContent,
     noteHidden: r.elements.catalogNote.classList.contains("hidden"),
@@ -970,8 +972,8 @@ ok(result.errorFallback.attr === "https://joge11791-web.github.io/sleep-companio
 ok(result.multiBase.storyMirror === "https://mirror.example.com/sleep-companion/audio/story_rain.mp3", "配置了国内镜像时应优先试镜像");
 ok(result.multiBase.storyGithub === "https://joge11791-web.github.io/sleep-companion/audio/story_rain.mp3", "镜像不可用时才退到 GitHub Pages");
 ok(result.multiBase.noise === true, "所有在线候选都不可用时才退为粉噪");
-ok(result.catalogMerge.addedTitle === "今晚 · Rain on the Window" && result.catalogMerge.addedSrc === "../audio/story_en_rain_window.mp3" && result.catalogMerge.addedAlbum === "英文系列" && result.catalogMerge.bg === "rain", "增量目录只追加合法条目，背景复用内置雨夜图，换一集可轮到英文故事");
-ok(result.catalogMerge.deepTitle === "今晚 · Rain on the Window" && result.catalogMerge.deepSrc === "../audio/story_en_rain_window.mp3", "?story=<id> 深链可直接定位并播放增量故事");
+ok(result.catalogMerge.addedTitle === "今晚 · Moon over the Harbor" && result.catalogMerge.addedSrc === "../audio/story_en_moon_harbor.mp3" && result.catalogMerge.addedAlbum === "英文系列" && result.catalogMerge.bg === "rain", "增量目录只追加合法条目，背景复用内置雨夜图，换一集可轮到新增故事");
+ok(result.catalogMerge.deepTitle === "今晚 · Moon over the Harbor" && result.catalogMerge.deepSrc === "../audio/story_en_moon_harbor.mp3", "?story=<id> 深链可直接定位并播放增量故事");
 ok(result.catalogMerge.enReferral.indexOf("Let's pause here") === 0 && result.catalogMerge.enReferral.indexOf("12356") === -1, "英文输入命中边界时返回英文提示，不混用中文热线");
 ok(result.catalogMerge.note.indexOf("最近上新 · 2026-12-31 · 背景回退测试") === 0 && !result.catalogMerge.noteHidden && result.catalogMerge.note.indexOf("非法路径") === -1 && result.catalogMerge.note.indexOf("非法时长") === -1, "更新通道应显示目录最近上新，且不展示被拒绝的条目（含非正时长）");
 ok(result.localImport.extBlocked && result.localImport.mimeBlocked && result.localImport.sizeBlocked, "导入本地音频应挡住非法扩展名、非音频类型和超过 100 MB 的文件");
@@ -992,6 +994,32 @@ function checkMoreMenu() {
     "次要入口收进「更多」折叠，首屏默认收起且可正常展开/收起");
 }
 checkMoreMenu();
+function checkAboutAndBuiltinEn() {
+  const r = runScenario({});
+  const titles = [], srcs = [], albums = [];
+  for (let i = 0; i < 6; i++) {
+    r.elements.switchBtn.click();
+    titles.push(r.elements.title.textContent);
+    srcs.push(r.audios.player._attr);
+    albums.push(r.mediaSession.metadata && r.mediaSession.metadata.album);
+  }
+  ok(titles[5] === "今晚 · Rain on the Window" && srcs[5] === "../audio/story_en_rain_window.mp3" && albums[5] === "英文系列",
+    "内置七集：换一集第 7 次应轮到英文《Rain on the Window》且专辑为英文系列");
+  const start = html.indexOf('id="aboutCard"');
+  const end = html.indexOf('id="updateCard"');
+  const aboutText = start >= 0 && end > start ? html.slice(start, end) : "";
+  ok(aboutText.indexOf("v1.3.14") >= 0 && aboutText.indexOf("作者：Feng") >= 0
+    && aboutText.indexOf("联系方式") >= 0 && aboutText.indexOf("feedback.html") >= 0
+    && aboutText.indexOf("GitHub Issues") >= 0
+    && aboutText.indexOf("微信") === -1 && aboutText.indexOf("邮箱") === -1
+    && html.indexOf('id="aboutToggle" type="button" aria-expanded="false" aria-controls="aboutCard">关于<') >= 0,
+    "「关于」卡片写明当前版本、作者与反馈联系方式，不公开微信/邮箱，按钮文案为「关于」");
+  r.elements.moreMenu.classList.remove("hidden");
+  r.elements.aboutToggle.click();
+  ok(!r.elements.aboutCard.classList.contains("hidden") && r.elements.aboutToggle.getAttribute("aria-expanded") === "true",
+    "点「关于」应展开关于卡片");
+}
+checkAboutAndBuiltinEn();
 if (failures.length) {
   console.error("FAIL:");
   failures.forEach((f) => console.error(" - " + f));

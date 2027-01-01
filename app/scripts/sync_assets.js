@@ -5,7 +5,8 @@ const path = require("path");
 const ROOT = path.resolve(__dirname, "..", "..");
 const WWW = path.resolve(__dirname, "..", "www");
 const CATALOG = path.join(ROOT, "audio", "catalog.json");
-// 增量语音包只走在线：清单随 App 发出，mp3 不进 APK，避免安装包变大
+// 以后新增的增量语音包只走在线：清单随 App 发出，mp3 不进 APK；
+// 内置七集（含英文《Rain on the Window》）在 audio/manifest.json 与 STORIES 中，随完整包离线内置
 const REMOTE_FILES = new Set(
   fs.existsSync(CATALOG)
     ? JSON.parse(fs.readFileSync(CATALOG, "utf8")).stories.map((s) => s.file)
@@ -63,12 +64,13 @@ function main() {
   const expected = [
     "story_rain.mp3", "story_ferry.mp3", "story_shop.mp3",
     "story_lamp.mp3", "story_hearth.mp3", "story_warmbreeze.mp3",
+    "story_en_rain_window.mp3",
     "bed_rain_long.mp3", "bed_rain.mp3",
     "teaser_lamp.mp3", "teaser_rain.mp3",
   ];
   const files = fs.readdirSync(path.join(WWW, "audio")).filter((f) => f.endsWith(".mp3"));
   const missing = expected.filter((f) => !files.includes(f));
-  console.log("www 同步完成：音频 " + files.length + " 条（9 条正式 + teaser_rain 留档）");
+  console.log("www 同步完成：音频 " + files.length + " 条（10 条正式 + teaser_rain 留档）");
   if (missing.length) throw new Error("缺少音频: " + missing.join(", "));
 }
 

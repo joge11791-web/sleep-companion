@@ -17,6 +17,7 @@ PUBLIC_FORBIDDEN = re.compile(
 ALLOWED_CODE_ONLY = {
     "scripts/safety_check.py", "web/safety_rules.js", "scripts/make_avatar.py",
     "scripts/make_social_cards.py",     "scripts/make_social_cover.py",
+    "scripts/make_pack_v2.py",          "scripts/make_moments_poster.py",
     "推广/首周切片_20261231/build_slices.py",
     "app/www/web/safety_rules.js",
 }

@@ -3,12 +3,12 @@
 [![在线试玩](https://img.shields.io/badge/在线试玩-GitHub%20Pages-42617d)](https://joge11791-web.github.io/sleep-companion/)
 [![下载安卓 APK](https://img.shields.io/badge/下载安卓%20APK-同源直链-2e7d5b)](https://joge11791-web.github.io/sleep-companion/download/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-7f9fc4)](LICENSE)
-[![Version](https://img.shields.io/badge/version-1.3.13-42617d)](CHANGELOG.md)
+[![Version](https://img.shields.io/badge/version-1.3.14-42617d)](CHANGELOG.md)
 
 👉 **[立即在线试玩](https://joge11791-web.github.io/sleep-companion/)** · **[下载安卓 APK](https://joge11791-web.github.io/sleep-companion/download/)** · [English](README.en.md) · [安装指南](INSTALL.md) · [更新日志](CHANGELOG.md)
 
 **获取方式**
-- **安卓**：在[同源下载页](https://joge11791-web.github.io/sleep-companion/download/)选「完整离线版」（60.67 MB，十段音频全内置，无需联网）或「轻量尝鲜版」（14.34 MB，内置第 1 集与兜底短雨声；其余联网流式播放、**不缓存到手机、不能补下载离线包**，想离线请装完整版）；也可从 [v1.3.13-android Release](https://github.com/joge11791-web/sleep-companion/releases/tag/v1.3.13-android) 下载。
+- **安卓**：在[同源下载页](https://joge11791-web.github.io/sleep-companion/download/)选「完整离线版」（七集故事含英文《Rain on the Window》+ 30 分钟长雨声，十一段正式音频全内置，无需联网；体积以实包为准）或「轻量尝鲜版」（约 14 MB，内置第 1 集与兜底短雨声；其余联网流式播放、**不缓存到手机、不能补下载离线包**，想离线请装完整版）；也可从 [v1.3.14-android Release](https://github.com/joge11791-web/sleep-companion/releases/tag/v1.3.14-android) 下载。
 - **iPhone**：用 Safari 打开[邀请页](https://joge11791-web.github.io/sleep-companion/invite/)，点「分享 → 添加到主屏幕」，即可像 App 一样从桌面点开。
 
 ![睡前陪伴](assets/sleep-companion-cover.png)
@@ -19,6 +19,8 @@
 点一下，听一集，然后它自己安静下来。
 
 一个面向 **18 岁及以上成年人** 的睡前放松陪伴 Skill + 网页播放器（AI 合成人声）。核心不是「会聊天的 AI」，而是**一个让你把手机放下、不用动脑的声音入口**。**全平台免费公益发布，不设付费墙、不加广告、不收集数据。**
+
+> **v1.3.14**：底部「关于作者」改为「关于」，卡片写明当前版本号、作者与反馈联系方式（留言反馈页 / GitHub Issues，不公开微信与邮箱）；英文首集《Rain on the Window》自增量目录转为内置第 7 集，完整离线包与完整离线 zip 均包含七集（十一段正式音频），轻量尝鲜版仍只内置第 1 集；CI 完整包体积预算放宽到 8 MB 以容纳英文音频，轻量包仍收紧在 0.2 MB。
 
 > **v1.3.13**：App 图标与启动图改纯矢量「夜航月」（前景 VectorDrawable 2.2 KB + 纯色矢量启动图，图标资源从 1.67 MB 降到约 80 KB）；首页次要入口收进「更多」，Skill 口径校准为六集 + 增量目录，CI 增加 APK 体积增长不超过 0.2 MB 的预算闸门。
 
@@ -75,7 +77,7 @@
 3. **有句话先放这儿**：可选的一句话入口，不保存；只复述一个片段，不追问、不分析；最多三句，之后不再接收。
 4. **边界提示**：超范围输入立即停止声音并显示一句固定话术，不追问、不评估；后续输入不会抹掉提示，点「重新开始」才清。
 
-现在内置六集：雨夜《雨夜客栈》《雨夜渡船》《雨夜书铺》，温暖《暖灯小屋》《炉火边》《晚风还暖》；联网时还能从增量目录取到英文《Rain on the Window》。播放器按钮下方有**「换一集」**小链接：默认永远是第 1 集，点一下依次切换、轮完回到第 1 集，不按日期自动换；只有一集时自动隐藏。
+现在内置七集：雨夜《雨夜客栈》《雨夜渡船》《雨夜书铺》，温暖《暖灯小屋》《炉火边》《晚风还暖》，英文《Rain on the Window》（AI 合成人声，约 20 分钟；完整离线包含在内，轻量尝鲜版不含）；以后新增故事仍可联网从增量目录取到。播放器按钮下方有**「换一集」**小链接：默认永远是第 1 集，点一下依次切换、轮完回到第 1 集，不按日期自动换；只有一集时自动隐藏。
 
 锁屏继续播：用单个 `<audio>` 加媒体会话接管，不经过 Web Audio 音效图；走锁屏的原因是不让页面在后台被挂起。
 
@@ -84,7 +86,7 @@
 ### 1. 网页（首选，手机也能用）
 
 - 在线（短链，直达试听页）：<https://joge11791-web.github.io/sleep-companion/>
-- 完整播放器（六集 / 换一集 / 纯雨声）：<https://joge11791-web.github.io/sleep-companion/web/index.html>
+- 完整播放器（七集 / 换一集 / 纯雨声）：<https://joge11791-web.github.io/sleep-companion/web/index.html>
 - 原邀请页地址（旧海报二维码仍可用）：<https://joge11791-web.github.io/sleep-companion/invite/>
 - 本地打开：直接打开 `web/index.html`，先读同级 `../audio/`；没有 mp3 时按 `ONLINE_BASES` 顺序改走在线候选（国内镜像配好后填第一行，GitHub Pages 兜底；状态区显示「正在准备今晚的声音……」），长雨声再退短雨声循环，都不可用才退为本地实时合成的轻雨声。想完全离线，用 Release 附件 `sleep-companion-offline-full.zip`（含全部内置音频）或保留仓库 `audio/` 里的 mp3。
 - 页面无账号、无 `localStorage`、无 `fetch`、不保存对话；除加载音频文件外不发起请求。
@@ -104,7 +106,7 @@ python scripts/agent.py --interactive   # 交互式走一遍今晚的陪伴
 
 ## 音频资产
 
-仓库内 `audio/` 带六个音频（约 32 MB，供 GitHub Pages 同源播放；技能 zip 不含大音频），页面与 [`audio/manifest.json`](audio/manifest.json) 逐条对齐：
+仓库内 `audio/` 带十一段正式音频（七集故事 + 30 分钟长雨声 + 60 秒兜底短雨声，约 39 MB）及两段 40 秒试听片，供 GitHub Pages 同源播放；技能 zip 不含大音频，页面与 [`audio/manifest.json`](audio/manifest.json) 逐条对齐：
 
 | 文件 | 用途 | 规格 |
 | --- | --- | --- |
@@ -114,6 +116,8 @@ python scripts/agent.py --interactive   # 交互式走一遍今晚的陪伴
 | `audio/bed_rain_long.mp3` | 只想听雨声（30 分钟长轨，播完自己停） | 单声道 48kbps，30:00，10.3MB |
 | `audio/bed_rain.mp3` | 长雨声不可用时的 60 秒兜底 | 单声道 48kbps，60 秒无缝循环 |
 | `audio/teaser_rain.mp3` | 邀请页 40 秒试听片 | 单声道 48kbps，0:40 |
+
+第 4–7 集《暖灯小屋》《炉火边》《晚风还暖》《Rain on the Window》与试听片 `teaser_lamp.mp3` 的完整参数见 [`audio/manifest.json`](audio/manifest.json)；七集与全部正式音频均已写入 ID3 AI 生成合成隐式标识。
 
 制作与混音规范见 [`audio/README.md`](audio/README.md)：人声与雨声混成一轨，说话时底噪自动压低，降速曲线与末尾淡出全部烘进音频；音频文件不进技能 zip；网页按「本地 `../audio/` → 在线同路径 → 短雨声 → 本地粉噪」的顺序取声，人声为 AI 合成并在页面标明。
 
