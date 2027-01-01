@@ -76,8 +76,7 @@ jobs:
           KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
         run: |
           if [ -n "$KEYSTORE_B64" ] && [ -n "$STORE_PASSWORD" ] && [ -n "$KEY_ALIAS" ] && [ -n "$KEY_PASSWORD" ]; then
-            # keytool(JDK 21) 默认产出 PKCS12，后缀用 .p12，避免 Gradle 按 .jks 误判格式
-            printf '%s' "$KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/sleep-companion-release.p12"
+            printf '%s' "$KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/sleep-companion-release.jks"
             echo "::add-mask::$STORE_PASSWORD"
             echo "::add-mask::$KEY_PASSWORD"
             echo "mode=release" >> "$GITHUB_OUTPUT"
@@ -89,7 +88,7 @@ jobs:
       - name: Build full APK
         working-directory: app/android
         env:
-          ANDROID_KEYSTORE_FILE: ${{ runner.temp }}/sleep-companion-release.p12
+          ANDROID_KEYSTORE_FILE: ${{ runner.temp }}/sleep-companion-release.jks
           ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
           ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
           ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
@@ -128,7 +127,7 @@ jobs:
       - name: Build lite APK
         working-directory: app/android
         env:
-          ANDROID_KEYSTORE_FILE: ${{ runner.temp }}/sleep-companion-release.p12
+          ANDROID_KEYSTORE_FILE: ${{ runner.temp }}/sleep-companion-release.jks
           ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
           ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
           ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
