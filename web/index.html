@@ -1006,7 +1006,7 @@
   bindInfoCard("updateToggle", "updateCard", "aboutCard", "aboutToggle");
 
   // 分享给朋友：优先系统分享，降级复制定稿文案；纯前端、不联网、不写本地存储
-  var SHARE_TEXT = "我最近睡前在听这个：今晚一集，免费无广告的睡前故事，好几集随便挑。手机直接听：https://joge11791-web.github.io/sleep-companion/";
+  var SHARE_TEXT = "我最近睡前在听这个：今晚一集，免费无广告的睡前故事，六集随便挑。手机直接听：https://joge11791-web.github.io/sleep-companion/";
   function showShareTip(msg) {
     var tip = $("shareTip");
     if (tip) tip.textContent = msg;
@@ -1127,12 +1127,14 @@
       if (typeof id !== "string" || !/^[a-z][a-z0-9_]{1,31}$/.test(id) || known[id]) continue;
       if (typeof title !== "string" || !title.trim() || title.length > 60) continue;
       if (typeof file !== "string" || !/^story_[a-z0-9_]+\.mp3$/.test(file)) continue;
+      var dur = Number(it.dur);
+      if (!isFinite(dur) || dur <= 0 || dur > 86400) continue;
       var bg = (typeof it.bg === "string" && CATALOG_BGS.indexOf(it.bg) >= 0) ? it.bg : "rain";
       STORIES.push({
         id: id, title: title.trim(), src: "../audio/" + file,
         warm: it.warm === true, bg: bg,
         lang: it.lang === "en" ? "en" : "zh",
-        remote: true, dur: Number(it.dur) || 0
+        remote: true, dur: dur
       });
       known[id] = true;
       lastAddedTitle = title.trim();

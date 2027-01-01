@@ -16,10 +16,18 @@ import androidx.core.app.NotificationCompat;
 public class ForegroundPlaybackService extends Service {
     private static final String CHANNEL_ID = "sleep_companion_playback";
     private static final int NOTIFY_ID = 1001;
+    private static final int MAX_TITLE_LEN = 60;
+
+    /** 通知标题可能来自远程目录，统一去空白并截断，避免超长文本进入通知栏。 */
+    private static String safeTitle(String title) {
+        String t = (title == null) ? "" : title.trim();
+        if (t.isEmpty()) return "今晚的一集";
+        return t.length() > MAX_TITLE_LEN ? t.substring(0, MAX_TITLE_LEN) : t;
+    }
 
     public static void start(Context ctx, String title) {
         Intent i = new Intent(ctx, ForegroundPlaybackService.class);
-        i.putExtra("title", title == null ? "今晚的一集" : title);
+        i.putExtra("title", safeTitle(title));
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             ctx.startForegroundService(i);
         } else {
@@ -35,8 +43,12 @@ public class ForegroundPlaybackService extends Service {
 
     @Override
     public int onStartCommand(Intent intent, int flags, int startId) {
-        String title = (intent != null && intent.getStringExtra("title") != null)
-                ? intent.getStringExtra("title") : "今晚的一集";
+        // 进程被杀后系统用 null intent 重启时，音频其实已停：不显示「正在播放」的假通知。
+        if (intent == null) {
+            stopSelf();
+            return START_NOT_STICKY;
+        }
+        String title = safeTitle(intent.getStringExtra("title"));
         NotificationManager nm = (NotificationManager) getSystemService(Context.NOTIFICATION_SERVICE);
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && nm != null) {
             NotificationChannel ch = new NotificationChannel(
@@ -58,7 +70,7 @@ public class ForegroundPlaybackService extends Service {
                 .setCategory(NotificationCompat.CATEGORY_SERVICE)
                 .build();
         startForeground(NOTIFY_ID, n);
-        return START_STICKY;
+        return START_NOT_STICKY;
     }
 
     @Override

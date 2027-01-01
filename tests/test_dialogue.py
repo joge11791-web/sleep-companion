@@ -509,6 +509,39 @@ class TestAgentAndWeb(unittest.TestCase):
         self.assertNotIn("localStorage", html)
         self.assertNotIn("sessionStorage", html)
         self.assertNotIn("data-mode", html)
+        # 安全加固：分享口径与远程目录时长校验
+        self.assertIn("六集随便挑", html)
+        self.assertNotIn("好几集随便挑", html)
+        self.assertIn("dur <= 0 || dur > 86400", html)
+
+    def test_android_security_hardening(self):
+        """安卓侧最小暴露面：禁备份、禁明文、不导出未用 provider、通知不误报且标题限长。"""
+        root = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
+        def read(rel):
+            with open(os.path.join(root, rel), encoding="utf-8") as f:
+                return f.read()
+
+        manifest = read("app/android/app/src/main/AndroidManifest.xml")
+        self.assertIn('android:allowBackup="false"', manifest)
+        self.assertIn('android:usesCleartextTraffic="false"', manifest)
+        self.assertNotIn("FileProvider", manifest)
+        self.assertFalse(os.path.exists(os.path.join(root, "app/android/app/src/main/res/xml/file_paths.xml")))
+
+        service = read("app/android/app/src/main/java/com/github/joge11791/sleepcompanion/ForegroundPlaybackService.java")
+        self.assertIn("MAX_TITLE_LEN = 60", service)
+        self.assertIn("START_NOT_STICKY", service)
+        self.assertNotIn("START_STICKY", service)
+        self.assertIn("if (intent == null)", service)
+
+        ci = read(".github/workflows/build-android.yml")
+        self.assertNotIn("uses: actions/checkout@v4", ci)
+        self.assertNotIn("uses: softprops/action-gh-release@v2", ci)
+        self.assertIn("Prepare release signing", ci)
+        self.assertIn("assembleRelease", ci)
+        self.assertIn("mode=debug", ci)
+        gradle = read("app/android/app/build.gradle")
+        self.assertIn("signingConfigs", gradle)
+        self.assertIn("ANDROID_KEYSTORE_FILE", gradle)
 
     def test_audio_manifest_matches_page(self):
         """清单与页面必须指向同一份音频，换文件名时不会只剩一边生效。"""

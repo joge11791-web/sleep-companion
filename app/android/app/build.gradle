@@ -16,10 +16,29 @@ android {
             ignoreAssetsPattern '!.svn:!.git:!.ds_store:!*.scc:.*:!CVS:!thumbs.db:!picasa.ini:!*~'
         }
     }
+    signingConfigs {
+        release {
+            // 仅当 CI/本机提供完整签名环境变量时才启用 release 签名；
+            // 未配置时 buildTypes.release 不挂签名配置，方便未配 Secrets 前平滑过渡。
+            def ks = System.getenv("ANDROID_KEYSTORE_FILE")
+            def ksPass = System.getenv("ANDROID_KEYSTORE_PASSWORD")
+            def alias = System.getenv("ANDROID_KEY_ALIAS")
+            def keyPass = System.getenv("ANDROID_KEY_PASSWORD")
+            if (ks && ksPass && alias && keyPass && file(ks).exists()) {
+                storeFile file(ks)
+                storePassword ksPass
+                keyAlias alias
+                keyPassword keyPass
+            }
+        }
+    }
     buildTypes {
         release {
             minifyEnabled false
             proguardFiles getDefaultProguardFile('proguard-android.txt'), 'proguard-rules.pro'
+            if (signingConfigs.release.storeFile != null) {
+                signingConfig signingConfigs.release
+            }
         }
     }
 }

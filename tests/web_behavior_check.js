@@ -821,9 +821,10 @@ function checkCatalogMerge() {
     stories: [
       { id: "en_rain_window", title: "Rain on the Window", file: "story_en_rain_window.mp3",
         dur: 1203, lang: "en", warm: false, bg: "rain" },
-      { id: "rain", title: "重复内置", file: "story_dup.mp3", bg: "rain" },
-      { id: "bad_path", title: "非法路径", file: "story_../../evil.mp3", bg: "rain" },
-      { id: "bad_bg", title: "背景回退测试", file: "story_bad_bg.mp3", bg: "unknown" },
+      { id: "rain", title: "重复内置", file: "story_dup.mp3", dur: 1200, bg: "rain" },
+      { id: "bad_path", title: "非法路径", file: "story_../../evil.mp3", dur: 1200, bg: "rain" },
+      { id: "bad_dur", title: "非法时长", file: "story_bad_dur.mp3", dur: 0, bg: "rain" },
+      { id: "bad_bg", title: "背景回退测试", file: "story_bad_bg.mp3", dur: 1200, bg: "unknown" },
     ],
   };
   const r = runScenario({ catalog });
@@ -972,7 +973,7 @@ ok(result.multiBase.noise === true, "所有在线候选都不可用时才退为�
 ok(result.catalogMerge.addedTitle === "今晚 · Rain on the Window" && result.catalogMerge.addedSrc === "../audio/story_en_rain_window.mp3" && result.catalogMerge.addedAlbum === "英文系列" && result.catalogMerge.bg === "rain", "增量目录只追加合法条目，背景复用内置雨夜图，换一集可轮到英文故事");
 ok(result.catalogMerge.deepTitle === "今晚 · Rain on the Window" && result.catalogMerge.deepSrc === "../audio/story_en_rain_window.mp3", "?story=<id> 深链可直接定位并播放增量故事");
 ok(result.catalogMerge.enReferral.indexOf("Let's pause here") === 0 && result.catalogMerge.enReferral.indexOf("12356") === -1, "英文输入命中边界时返回英文提示，不混用中文热线");
-ok(result.catalogMerge.note.indexOf("最近上新 · 2026-12-31 · 背景回退测试") === 0 && !result.catalogMerge.noteHidden && result.catalogMerge.note.indexOf("非法路径") === -1, "更新通道应显示目录最近上新，且不展示被拒绝的条目");
+ok(result.catalogMerge.note.indexOf("最近上新 · 2026-12-31 · 背景回退测试") === 0 && !result.catalogMerge.noteHidden && result.catalogMerge.note.indexOf("非法路径") === -1 && result.catalogMerge.note.indexOf("非法时长") === -1, "更新通道应显示目录最近上新，且不展示被拒绝的条目（含非正时长）");
 ok(result.localImport.extBlocked && result.localImport.mimeBlocked && result.localImport.sizeBlocked, "导入本地音频应挡住非法扩展名、非音频类型和超过 100 MB 的文件");
 ok(result.localImport.title === "今晚 · 自己的音频" && result.localImport.album === "本地导入" && result.localImport.src === "blob:local/1" && result.localImport.created === 1, "合法本地音频应只以内存 blob 播放，标题与专辑不暴露文件名");
 ok(result.localImport.noNameLeak && result.localImport.tip.indexOf("不保存、不上传") > 0, "导入音频的文件名不得出现在标题、锁屏、提示或背景标识中");
