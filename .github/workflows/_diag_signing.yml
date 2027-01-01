@@ -25,8 +25,8 @@ jobs:
           else
             echo "storepass=BAD"
           fi
-          if keytool -list -keystore /tmp/check.jks -storepass "$STORE_PASSWORD" -alias "$KEY_ALIAS" -keypass "$KEY_PASSWORD" >/dev/null 2>&1; then
-            echo "keypass=OK"
+          if keytool -exportcert -keystore /tmp/check.jks -alias "$KEY_ALIAS" -storepass "$STORE_PASSWORD" -keypass "$KEY_PASSWORD" -file /tmp/cert.pem >/dev/null 2>&1; then
+            echo "exportcert_keypass=OK"
           else
-            echo "keypass=BAD"
+            echo "exportcert_keypass=BAD"
           fi
